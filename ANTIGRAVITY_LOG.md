@@ -87,3 +87,15 @@
 - **Fix trong vòng**: Mở rộng `t5()` gọi trực tiếp lexical `tr(...)` + fallback 5 nhánh `State.language` để `#nbShareCompareBtn` và `#nbSkipLink` dịch chuẩn đủ 5 ngôn ngữ khi đổi `#langSelector`.
 - **File thay đổi**: `features/nb-share-a11y.js` (mới), `index.html` (+1 `<script defer>`).
 - **Test & Sync**: `JS_PASS=15/15`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`; 0 lỗi JS/WebGL trên Desktop `1440×900` & Mobile `390×844` (`bodyWidth = 375.2px ≤ 390px`), nạp đủ 3 món từ `#/compare/1-3-5`, nút chia sẻ `44px` + toast OK. Đã commit & push `origin main` (GitHub) + đồng bộ Google Drive. Supabase: chỉ sửa frontend → bỏ qua deploy.
+
+
+---
+
+## Sprint 8 (2026-12-06 22:52 +07:00) — Live Shop Cart Nutrition & Freeship Bar + Guest Quick-Bag Drawer + Seller 1-Tap Smart Restock & Expiry Hub
+- **Tính năng đã thêm**:
+  - Xây dựng module độc lập [features/nb-cart-macro-restock.js](file:///d:/bitfe/features/nb-cart-macro-restock.js):
+    - **Thanh Dinh dưỡng & Tiến độ Freeship trực tiếp trên Cửa hàng (`#nbLiveCartMacroBar`)**: Tự hiện ngay trên lưới sản phẩm khi giỏ `>= 1` món, tóm tắt tổng số món, tổng Kcal, tổng Đạm, tổng tiền và thanh tiến độ Freeship theo `State.settings.free_shipping_min` (`300.000 ₫`).
+    - **Ngăn kéo Giỏ dinh dưỡng nhanh (`#nbQuickBagDrawer`)**: Hoạt động mượt cho cả khách vãng lai chưa đăng nhập Google, hiển thị phân bổ Đạm / Tinh bột / Chất béo của cả giỏ, tăng/giảm số lượng trực tiếp (`updateCartQty`) đồng bộ tức thì với Header & thanh Freeship, đóng bằng `Esc` hoặc bấm nền ngoài.
+    - **Trung tâm Xử lý Tồn kho thấp (≤5) & Cận Date 1 chạm (`#nbSmartRestockHub`)**: Chèn trong `renderStockTab` cho Seller/Staff — gom sản phẩm Hết hàng (`0`), Sắp hết (`≤5`), Cận date (`near`), Đã hết hạn (`expired`) kèm nút nhập nhanh `+10` / `+20` (`quickRestockProduct`), ẩn món hết hạn (`toggleArchiveProduct`) và nút `📋 Chép phiếu nhập hàng (Zalo)`.
+- **File thay đổi**: `features/nb-cart-macro-restock.js` (mới), `index.html` (+1 `<script defer>`).
+- **Test & Sync**: `JS_PASS=16/16`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`; 0 lỗi JS/WebGL trên Desktop `1440×900` & Mobile `390×844` (`bodyWidth = 375.2px`, `#nbLiveCartMacroBar = 343.2px ≤ 390px`); xác nhận tăng số lượng trong drawer (`2 → 3`, `770 → 1025 kcal`, `204k → 279k ₫`) và xác nhận i18n Sprint 7 (`vi ↔ en` trên `#nbShareCompareBtn`). Đã backup `_backup_daily/latest_stable/`, commit & push `origin main` (GitHub) + đồng bộ Google Drive. Supabase: chỉ sửa frontend → bỏ qua deploy.
