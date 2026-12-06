@@ -1,0 +1,77 @@
+# ANTIGRAVITY LOG — NourishBitfe Organics Autonomous Improvement Sprints
+
+> **Role:** Senior Full-Stack & UX Engineer (Autonomous Continuous Improvement Loop)  
+> **Workspace:** `d:\bitfe` | **Google Drive Sync:** `Project bitfe` (`12X-yiwnoF8RyTxwpFUHorTMxzNoJoxK8`)  
+> **Architecture Guardrails:** Plug-and-play modules in `./features/`, 0 modifications to 3D engine (`3d-engine.js`, `food-3d-viewer.js`, `3d-effects.css`), 100% preservation of Supabase (`nb2_*`), Auth/Role, VietQR, `State`, and 5 languages (`vi`, `en`, `zh`, `ko`, `ja`).
+
+---
+
+## Baseline State (2026-12-06 19:15 +07:00)
+- **M1 3D Core:** Photorealistic Soft-PBR 3D (`ACESFilmic`, `exposure 1.12`, real photo bowl projection, `ior: 1.45` glass, `.glb` admin input `#ed_model_3d_url`, `WEBGL_RENDERERS=4`, `OVERFLOW_HIDDEN=0`).
+- **M2 Feature Suite + AI Vision (`./features/`):** `nb-features.css`, `nb-m2-core.js`, `nb-smart-search.js`, `nb-food-diary-ai.js`, `nb-smart-checkout.js`, `nb-admin-tools.js`, `nb-ai-vision.js`.
+- **Static Check Baseline:** `8/8` JS files `EXIT=0`, `0` Console/WebGL errors, `0px` Mobile horizontal overflow.
+
+
+---
+
+## Sprint 1 (2026-12-06 19:24 +07:00) — Smart Budget & TDEE Meal Planner + Group Meal URL Hash (`#/?nb_plan=...`)
+- **Tính năng đã thêm**:
+  - Xây dựng module độc lập [features/nb-meal-planner.js](file:///d:/bitfe/features/nb-meal-planner.js): công cụ **Lập thực đơn thông minh theo Ngân sách & Kcal** (`#nbBudgetPlannerCard`) cho phép chọn ngân sách/ngày (`150k / 200k / 280k` hoặc nhập tay), mục tiêu Kcal (`650 / 900 / 1200`), mục tiêu dinh dưỡng (`Giảm cân / Giữ dáng / Tăng cơ`), tự tối ưu tổ hợp 2–3 món từ `State.products` (lọc còn hàng, còn hạn, loại trừ chất dị ứng `nbUserAllergens()`), có nút `3D`, `↻ Đổi gợi ý khác`, `+ Thêm trọn bộ` (phát `nb:cart:smart-reorder` rung giỏ 3D) và `🔗 Chia sẻ thực đơn nhóm`.
+  - Hỗ trợ **Chia sẻ thực đơn / giỏ hàng qua URL hash** (`#/?nb_plan=id:qty,...`) kèm banner `#nbSharedPlanBanner` thêm trọn bộ 1 chạm và nút chia sẻ ngay trên trang `#/cart`.
+- **File đã thay đổi**: `features/nb-meal-planner.js` (mới), `index.html` (+1 dòng `<script defer>`).
+- **Kết quả kiểm thử**: `JS_PASS=9/9`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, **0 lỗi JS/WebGL Console** trên Desktop `1440×900` & Mobile `390×844`, **0px tràn ngang** (`375.2px ≤ 390px`), đã xác nhận thêm trọn bộ (`6 → 9`), mở URL nhóm (`9 → 12`), đủ 5 ngôn ngữ và đồng bộ lên Google Drive **Project bitfe**.
+
+
+---
+
+## Sprint 2 (2026-12-06 19:29 +07:00) — Visual 4-Axis SVG Macro Radar (#/compare) & Time-of-Day Smart Meal Strip (`Sáng / Trưa / Chiều / Tối`)
+- **Tính năng đã thêm**:
+  - Xây dựng module độc lập [features/nb-visual-compare-time.js](file:///d:/bitfe/features/nb-visual-compare-time.js):
+    - **Biểu đồ Radar SVG 4 trục (`#nbMacroRadarCard`)** trên trang `#/compare`: vẽ đa giác chuẩn hóa (`Giàu Đạm / Giàu Xơ / Nhẹ Calo / Ít Đường`) cho 2–3 món kèm thanh ngang so sánh `Đạm / Tinh bột / Chất béo / Chất xơ` và tự động gắn huy hiệu **`🏆 Đáng tiền nhất / 10g Đạm`** (`#nbBestProteinValueBadge`, VD: *Salad ức gà cải Kale — 21.231 ₫/10g Đạm*).
+    - **Thanh gợi ý theo khung giờ Việt Nam UTC+7 (`#nbTimeOfDayStrip`)** trên `#/`: tự nhận diện khung giờ hiện tại (`Sáng / Trưa / Chiều / Tối`) kèm 4 tab chuyển khung giờ 1 chạm, nút `3D` & `+ Giỏ`.
+- **File đã thay đổi**: `features/nb-visual-compare-time.js` (mới), `features/nb-meal-planner.js` (tối ưu `hashchange` re-render), `index.html` (+1 dòng `<script defer>`).
+- **Kết quả kiểm thử**: `JS_PASS=10/10`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, **0 lỗi Console/WebGL** trên Desktop `1440×900` & Mobile `390×844`, **0px tràn ngang** (`375.2px ≤ 390px`), xác nhận bản địa hóa tiếng Hàn (`ko → vi`) và đồng bộ lên Google Drive **Project bitfe**.
+
+
+---
+
+## Sprint 3 (2026-12-06 19:36 +07:00) — Proactive Allergen Shield on Product Cards & Add-to-Cart Guard + Healthy Streak Gamification
+- **Tính năng đã thêm**:
+  - Xây dựng module độc lập [features/nb-allergen-streak.js](file:///d:/bitfe/features/nb-allergen-streak.js):
+    - **Lá chắn Dị ứng chủ động (`#nbAllergenShieldBar`)**: 7 chip chọn nhanh chất dị ứng (`Cá / Hải sản / Hạt / Sữa / Trứng / Gluten / Đậu nành`) lưu `localStorage` và tự gộp vào `nbUserAllergens()` (dùng ngay cả khi chưa đăng nhập).
+    - **Hộp thoại chặn nhầm `#nbAllergenGuardModal` (Refine Pass)**: Bọc cả `nbAddToCartWithFeedback` lẫn `addToCart` để chặn trước hiệu ứng `+1` / `"✓ Đã thêm"` nếu món chứa chất người dùng tránh, yêu cầu xác nhận rõ ràng (`✕ Không thêm (An toàn)` / `Vẫn thêm vào giỏ`), đồng thời tránh lặp thẻ cảnh báo trên card đã có nhãn đỏ của lõi.
+    - **Chuỗi ngày ăn lành Healthy Streak (`nb_healthy_streak_v1`)**: Tự động cộng chuỗi khi gọi `nbAddDiary()` hoặc bấm điểm danh hàng ngày trên `#/diary` và `#/account` kèm 4 cấp huy hiệu 5 ngôn ngữ (`🌱 / 🔥 / 🏆 / 💎`).
+- **File đã thay đổi**: `features/nb-allergen-streak.js` (mới), `index.html` (+1 dòng `<script defer>`).
+- **Kết quả kiểm thử**: `JS_PASS=11/11`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, **0 lỗi Console/WebGL** trên Desktop `1440×900` & Mobile `390×844`, **0px tràn ngang** (`375.2px ≤ 390px`), xác nhận chặn/tiếp tục giỏ hàng (`12 → 12` khi hủy, `12 → 13` khi xác nhận) và đủ 5 ngôn ngữ (`vi/en/ko/ja`).
+
+
+---
+
+## Sprint 4 (2026-12-06 19:44 +07:00) — Weekly Meal Subscription Picker at Checkout + Seller Kitchen Display (KDS) & 1-Tap Zalo EOD Report
+- **Tính năng đã thêm**:
+  - Xây dựng module độc lập [features/nb-subscription-kds.js](file:///d:/bitfe/features/nb-subscription-kds.js):
+    - **Chọn Lịch giao ăn định kỳ theo tuần tại Checkout (`#nbWeeklySubCard`)**: 4 gói nhanh (`Đặt 1 lần / Thứ 2-4-6 / Thứ 2–6 Văn phòng / Cả tuần T2–CN`) + chọn thời hạn (`1 / 2 / 4 tuần`), tự ghép và đồng bộ 2 chiều tag chuẩn `[LỊCH ĐỊNH KỲ: Thứ 2-4-6 · 2 tuần · Ca Trưa]` vào ô `#ck_notes` (bảo toàn ghi chú riêng của khách & không thay đổi schema `nb2_place_order`), tự lưu cục bộ `nb_weekly_sub_v1` và reset về `1 lần` sau khi đặt hàng thành công.
+    - **Màn hình Bếp trực tiếp KDS (`#nbKdsModal`)**: Bảng chế biến toàn màn hình chữ lớn tương phản cao trên nền tối dịu (`#0f1f17`) dành cho Seller/Staff trên `#/orders`, lọc theo ca giao hàng (`Tất cả / Sáng / Trưa / Chiều tối`), đồng hồ trực tiếp, tick hoàn thành từng SKU theo ngày (`nb_kds_done_YYYY-MM-DD`), hiển thị phiếu đơn + badge `🔄 Lịch định kỳ` + `[Bếp: ...]`, hỗ trợ nút Toàn màn hình và phím `Esc`.
+    - **Xuất báo cáo cuối ngày chuẩn Zalo 1 chạm (`nbCopyZaloEodSummary`)**: Tự động tổng hợp đơn trong ngày (UTC+7) hoặc toàn bộ đơn đang tải (tổng đơn, doanh thu hợp lệ/đã thu, AOV, cơ cấu VietQR/COD, cơ cấu ca giao, đơn định kỳ, Top 5 món bán chạy), copy tức thì vào clipboard kèm modal xem trước `#nbZaloEodModal`.
+- **File đã thay đổi**: `features/nb-subscription-kds.js` (mới), `index.html` (+1 dòng `<script defer>`).
+- **Kết quả kiểm thử**:
+  - Static audit: `JS_PASS=12/12`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`.
+  - Browser live test (Desktop `1440×900` & Mobile `390×844`): **0 lỗi JS/WebGL Console** trên `#/`, `#/health`, `#/policy`; xác nhận hoàn thiện Sprint 3 Refine Pass (nút `+ Thêm` trên **Bowl cá hồi gạo lứt** giữ nguyên `"Thêm"` khi `#nbAllergenGuardModal` mở, **0 false-flash `✓ Đã thêm`**, giỏ hàng giữ nguyên `14` khi hủy); Mobile `390×844` đạt `bodyBox.width = 375.2px ≤ 390px` (**0px tràn ngang**).
+  - Đã sao lưu vào `_backup_daily/latest_stable/` và đồng bộ sạch Sprints 1–4 lên Google Drive **Project bitfe**.
+
+
+---
+
+## Sprint 5 (2026-12-06 19:50 +07:00) — Global Keyboard Shortcuts, Scroll Progress Bar & 5-Language nbT Enhancer
+- **Tính năng**: [features/nb-ux-shortcuts.js](file:///d:/bitfe/features/nb-ux-shortcuts.js) — `/` focus tìm kiếm (không lọt ký tự), `?` mở `#nbShortcutsModal`, `Esc` đóng modal, `Alt+1..6` điều hướng (Shop/Compare/Health/Diary/Cart/Policy, tôn trọng auth gate), hint `<kbd>/</kbd>` trên Desktop (ẩn trên Mobile), nút `⌨️ Phím tắt (?)` ở footer, thanh tiến trình cuộn 2.5px, bổ sung zh/ko/ja cho 33 chuỗi `nbT(vi,en)` 2 ngôn ngữ ở Checkout.
+- **File**: `features/nb-ux-shortcuts.js` (mới), `index.html` (+1 `<script defer>`).
+- **Test**: `JS_PASS=13/13`, 0 lỗi Console, `/` → giá trị rỗng, `Alt+6` → `#/policy`, Mobile `375.2px ≤ 390px`, i18n `vi/en/ja` OK.
+
+---
+
+## Sprint 6 (2026-12-06 19:53 +07:00) — Live Portion & Macro Calculator + Smart Pairing on #/detail
+- **Tính năng**: [features/nb-detail-enhancer.js](file:///d:/bitfe/features/nb-detail-enhancer.js) — `#nbPortionCalcCard` (`0.5× / 1× / 1.5× / 2×`, SVG Donut P/C/F, % TDEE, giá/10g đạm, ước tính giá) + `#nbSmartPairCard` (2 món bổ trợ theo danh mục, lọc hết hàng/hết hạn/dị ứng, `+ Thêm đôi` phát `nb:cart:smart-reorder`).
+- **Fix**: Tinh bột hiển thị `0g` do dùng sai trường `carbs_g` → sửa thành `carbohydrate_g ?? carbs_g` (1× = `38.5g`, 2× = `77g`).
+- **File**: `features/nb-detail-enhancer.js` (mới), `index.html` (+1 `<script defer>`).
+- **Test**: `JS_PASS=14/14`, 0 lỗi Console, `1× → 2×` = `515 → 1030 kcal`, `+ Thêm đôi` = `+2` giỏ, 3D Detail vẫn render, Mobile `335.2px` card / `375.2px` body.
+- **Git**: Khởi tạo repo `main` + `.gitignore`; commit cục bộ. **Push chờ URL remote GitHub từ người dùng.** Supabase: không có thay đổi backend → bỏ qua deploy.

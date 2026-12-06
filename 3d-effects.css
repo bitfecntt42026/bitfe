@@ -1,0 +1,1640 @@
+/* ============================================================================
+ * NourishBitfe Organics — Spatial / Tactile 3D UI System (3d-effects.css)
+ * GPU-accelerated 3D depth, multi-layer natural lighting shadows, glassmorphism,
+ * interactive 3D tilt, Quick View 3D Inspect Stage & tactile micro-interactions.
+ * ============================================================================ */
+
+:root {
+  /* 3D Spatial Perspective & Depth Tokens */
+  --nb-3d-persp: 1050px;
+  --nb-3d-persp-stage: 1200px;
+  --nb-3d-z-1: 12px;
+  --nb-3d-z-2: 24px;
+  --nb-3d-z-3: 36px;
+
+  /* Natural Top-Left Daylight Multi-Layer Shadows (Ambient + Directional) */
+  --nb-shadow-3d-rest:
+    0 1px 2px rgba(23, 55, 39, 0.05),
+    0 6px 14px -4px rgba(35, 77, 56, 0.08),
+    0 14px 28px -12px rgba(35, 77, 56, 0.06);
+
+  --nb-shadow-3d-lift:
+    0 2px 4px rgba(23, 55, 39, 0.06),
+    0 14px 28px -8px rgba(35, 77, 56, 0.16),
+    0 26px 46px -16px rgba(23, 55, 39, 0.14),
+    0 4px 12px -2px rgba(234, 88, 12, 0.07);
+
+  --nb-shadow-3d-float:
+    0 4px 10px -2px rgba(23, 55, 39, 0.10),
+    0 20px 40px -14px rgba(23, 55, 39, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+  /* Frosted Organic Glass Surfaces */
+  --nb-glass-bg: rgba(255, 255, 255, 0.78);
+  --nb-glass-bg-strong: rgba(250, 252, 247, 0.88);
+  --nb-glass-border: rgba(255, 255, 255, 0.75);
+  --nb-glass-rim: rgba(35, 77, 56, 0.12);
+}
+
+/* ----------------------------------------------------------------------------
+ * 1. TACTILE GLASS, HAIRLINE SPECULAR BORDERS & AMBIENT ORGANIC MESH
+ * ---------------------------------------------------------------------------- */
+
+/* Ambient slow-breathing organic mesh backdrop (Stage 6 Visual Craft) */
+@keyframes nbMeshDrift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(18px, -12px, 0) scale(1.04); }
+}
+
+.nb-organic-mesh-bg {
+  position: absolute;
+  inset: -40px -24px auto -24px;
+  height: 760px;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 46% 38% at 15% 18%, rgba(214, 240, 220, 0.45) 0%, transparent 70%),
+    radial-gradient(ellipse 44% 36% at 86% 22%, rgba(255, 237, 213, 0.5) 0%, transparent 72%),
+    radial-gradient(ellipse 52% 40% at 50% 72%, rgba(232, 245, 233, 0.36) 0%, transparent 75%);
+  filter: blur(22px);
+  animation: nbMeshDrift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Sticky Glass Header Dynamic Scroll Depth */
+header.nb-header-scrolled {
+  background-color: rgba(250, 250, 245, 0.84) !important;
+  backdrop-filter: blur(18px) saturate(1.25) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.25) !important;
+  border-bottom-color: rgba(35, 77, 56, 0.16) !important;
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.65),
+    0 10px 28px -14px rgba(23, 55, 39, 0.18),
+    0 2px 8px -2px rgba(23, 55, 39, 0.06) !important;
+}
+
+#langSelector {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+}
+#langSelector::picker-icon {
+  display: none !important;
+}
+
+@media (max-width: 639px) {
+  header.nb-header-scrolled > div:not(.nb-scroll-progress-bar) {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+    row-gap: 0.35rem !important;
+  }
+}
+
+/* Hairline Specular Top-Light Border for Studio Surfaces */
+.nb-specular-edge {
+  position: relative;
+}
+.nb-specular-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.18) 38%, rgba(35, 77, 56, 0.12) 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.nb-glass-card {
+  background: var(--nb-glass-bg);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  border: 1px solid var(--nb-glass-rim);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(35, 77, 56, 0.04),
+    var(--nb-shadow-3d-rest);
+}
+
+.nb-metric-card-3d {
+  position: relative;
+  background: linear-gradient(165deg, #ffffff 0%, #f8fbf5 100%);
+  border: 1px solid rgba(35, 77, 56, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 4px rgba(23, 55, 39, 0.04),
+    0 10px 22px -10px rgba(35, 77, 56, 0.13);
+  transition:
+    transform 0.32s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 0.32s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color 0.25s ease;
+}
+
+.nb-metric-card-3d:hover {
+  transform: translateY(-3px);
+  border-color: rgba(35, 77, 56, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 6px 14px -4px rgba(23, 55, 39, 0.1),
+    0 18px 34px -14px rgba(35, 77, 56, 0.18);
+}
+
+/* Tactile 3D Primary CTA Button (physical depth + press compression) */
+.nb-tactile-btn {
+  position: relative;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+    0 3px 0 #132d20,
+    0 8px 18px -6px rgba(23, 55, 39, 0.42);
+  transition:
+    transform 0.18s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 0.18s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 0.2s ease;
+}
+
+.nb-tactile-btn:not(:disabled):hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+    0 4.5px 0 #132d20,
+    0 12px 24px -6px rgba(23, 55, 39, 0.48);
+}
+
+.nb-tactile-btn:not(:disabled):active {
+  transform: translateY(2px) scale(0.985) !important;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.22),
+    0 1px 0 #132d20,
+    0 3px 8px -3px rgba(23, 55, 39, 0.35);
+}
+
+/* Subtle specular hover sheen on tactile primary CTA buttons */
+.nb-tactile-btn {
+  overflow: hidden;
+}
+.nb-tactile-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.22) 50%, transparent 75%);
+  transform: translateX(-125%);
+  transition: transform 0.65s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: none;
+}
+.nb-tactile-btn:not(:disabled):hover::before {
+  transform: translateX(125%);
+}
+
+/* Magnetic 3D Button (desktop fine-pointer attraction + cursor-tracking specular edge) */
+[data-nb-magnetic] {
+  --nb-mx: 0px;
+  --nb-my: 0px;
+  --nb-mag-x: 50%;
+  --nb-mag-y: 50%;
+  --nb-mag-o: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-nb-magnetic] {
+    transform: translate3d(var(--nb-mx), var(--nb-my), 0);
+  }
+  [data-nb-magnetic].nb-tactile-btn:not(:disabled):hover {
+    transform: translate3d(var(--nb-mx), calc(var(--nb-my) - 1.5px), 0);
+  }
+  [data-nb-magnetic].nb-tactile-btn-light:not(:disabled):hover {
+    transform: translate3d(var(--nb-mx), calc(var(--nb-my) - 1.5px), 0);
+  }
+  [data-nb-magnetic]::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(circle 68px at var(--nb-mag-x) var(--nb-mag-y), rgba(255, 255, 255, 0.42), transparent 72%);
+    opacity: var(--nb-mag-o);
+    transition: opacity 0.22s ease;
+  }
+}
+
+/* Smooth 3D Category/Diet Filter Card Flip-In */
+@keyframes nbFilterFlip3D {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) rotateY(-7deg) translateY(14px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) rotateY(0deg) translateY(0) scale(1);
+  }
+}
+.nb-filter-flip-in {
+  animation: nbFilterFlip3D 0.44s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  animation-delay: calc(min(var(--nb-stagger, 0), 7) * 42ms);
+}
+
+/* 3D Tactile Shimmer Skeleton Cards */
+.nb-skeleton-3d {
+  background: linear-gradient(160deg, #ffffff 0%, #f6faf3 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 10px 24px -12px rgba(23, 55, 39, 0.14);
+}
+
+/* Smart Combos Interactive 3D Rattan/Oak Tray Stage */
+.nb-combo-3d-stage {
+  position: relative;
+  width: 100%;
+  height: 220px;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(35, 77, 56, 0.13);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.94) 0%, rgba(232, 245, 233, 0.56) 58%, rgba(255, 243, 224, 0.48) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 14px 30px -16px rgba(23, 55, 39, 0.18);
+  overflow: hidden;
+  margin-bottom: 1.15rem;
+  transition: background 0.55s ease, border-color 0.55s ease;
+}
+
+.nb-combo-3d-stage.nb-stage-golden {
+  border-color: rgba(234, 148, 56, 0.28);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 250, 238, 0.96) 0%, rgba(254, 235, 200, 0.68) 58%, rgba(253, 215, 162, 0.52) 100%);
+}
+
+.nb-combo-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  opacity: 0;
+  transition: opacity 0.55s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.nb-combo-3d-canvas:active {
+  cursor: grabbing;
+}
+
+/* Soft Ceramic 3D Tactile Category Medallions */
+.nb-cat-orb-3d {
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.9),
+    inset 0 -3px 6px rgba(23, 55, 39, 0.08),
+    0 6px 14px -6px rgba(23, 55, 39, 0.16);
+  transition:
+    transform 0.28s var(--nb-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)),
+    box-shadow 0.28s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color 0.22s ease;
+}
+.group:hover .nb-cat-orb-3d {
+  transform: translateY(-3px) scale(1.06);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 6px rgba(23, 55, 39, 0.1),
+    0 12px 22px -8px rgba(23, 55, 39, 0.24);
+}
+.nb-combo-3d-canvas.nb-canvas-ready {
+  opacity: 1;
+}
+
+.nb-combo-card-active {
+  border-color: #234d38 !important;
+  background: linear-gradient(165deg, #ffffff 0%, #f4faf1 100%) !important;
+  box-shadow:
+    0 0 0 2px rgba(35, 77, 56, 0.18),
+    0 18px 34px -12px rgba(23, 55, 39, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+/* 3D Spatial Glass Progress Ring Cards (BMI / TDEE / Food Diary) */
+.nb-spatial-ring-card {
+  position: relative;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 249, 242, 0.86) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(35, 77, 56, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 14px 28px -14px var(--nb-ring-glow, rgba(35, 77, 56, 0.24));
+  transition: transform 0.3s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow 0.3s ease;
+}
+.nb-spatial-ring-card:hover {
+  transform: translateY(-3px);
+}
+.nb-ring-3d-wrap {
+  filter: drop-shadow(0 6px 10px var(--nb-ring-glow, rgba(35, 77, 56, 0.24)));
+}
+.nb-ring-progress {
+  transition: stroke-dashoffset 0.85s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Secondary / Light Tactile 3D Button */
+.nb-tactile-btn-light {
+  position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #f5f8f2 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2.5px 0 rgba(35, 77, 56, 0.14),
+    0 6px 14px -6px rgba(35, 77, 56, 0.16);
+  transition:
+    transform 0.18s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    box-shadow 0.18s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.nb-tactile-btn-light:not(:disabled):hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 4px 0 rgba(35, 77, 56, 0.18),
+    0 10px 20px -8px rgba(35, 77, 56, 0.22);
+}
+
+.nb-tactile-btn-light:not(:disabled):active {
+  transform: translateY(1.5px) scale(0.985) !important;
+  box-shadow:
+    inset 0 2px 4px rgba(35, 77, 56, 0.08),
+    0 1px 0 rgba(35, 77, 56, 0.12);
+}
+
+/* Price & Organic Badges with Subtle Tactile Elevation */
+.nb-price-badge-3d {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.nb-pill-3d {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 4px 10px -3px rgba(23, 55, 39, 0.22);
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. SPATIAL 3D ORGANIC HERO SECTION
+ * ---------------------------------------------------------------------------- */
+
+.nb-hero-3d {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid rgba(35, 77, 56, 0.14);
+  background:
+    radial-gradient(circle at 14% 18%, rgba(232, 245, 233, 0.92) 0%, rgba(232, 245, 233, 0) 48%),
+    radial-gradient(circle at 86% 24%, rgba(255, 243, 224, 0.9) 0%, rgba(255, 243, 224, 0) 52%),
+    radial-gradient(circle at 72% 88%, rgba(220, 236, 222, 0.72) 0%, rgba(220, 236, 222, 0) 48%),
+    linear-gradient(135deg, #f6fbf5 0%, #fafaf5 55%, #fff8ee 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 18px 42px -22px rgba(23, 55, 39, 0.24),
+    0 4px 14px -4px rgba(35, 77, 56, 0.08);
+  isolation: isolate;
+}
+
+.nb-hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.75s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.nb-hero-canvas.nb-canvas-ready {
+  opacity: 0.92;
+}
+
+@media (max-width: 639px) {
+  .nb-hero-canvas.nb-canvas-ready {
+    opacity: 0.38;
+  }
+}
+
+/* Graceful CSS 3D Organic Fallback (shown before WebGL ready or on fallback/reduced-motion) */
+.nb-hero-fallback-3d {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  perspective: 900px;
+  overflow: hidden;
+  transition: opacity 0.6s ease;
+}
+
+.nb-hero-3d.nb-webgl-active .nb-hero-fallback-3d {
+  opacity: 0.22;
+}
+
+.nb-orb-3d {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+  transform: translate3d(
+    calc(var(--nb-px, 0) * var(--nb-orb-depth, 16px)),
+    calc(var(--nb-py, 0) * var(--nb-orb-depth, 16px)),
+    0
+  );
+  transition: transform 0.25s ease-out;
+}
+
+.nb-orb-3d--mint {
+  width: 150px;
+  height: 150px;
+  right: 8%;
+  top: -28px;
+  --nb-orb-depth: 18px;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.92), rgba(167, 215, 180, 0.55) 48%, rgba(35, 77, 56, 0.22) 100%);
+  box-shadow:
+    inset -8px -12px 24px rgba(23, 55, 39, 0.12),
+    inset 6px 8px 16px rgba(255, 255, 255, 0.85),
+    0 20px 36px -14px rgba(35, 77, 56, 0.2);
+  animation: nbOrbFloat 8s ease-in-out infinite;
+}
+
+.nb-orb-3d--citrus {
+  width: 88px;
+  height: 88px;
+  right: 34%;
+  bottom: -16px;
+  --nb-orb-depth: -14px;
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.9), rgba(253, 214, 173, 0.62) 52%, rgba(234, 88, 12, 0.22) 100%);
+  box-shadow:
+    inset -6px -8px 18px rgba(234, 88, 12, 0.14),
+    inset 4px 6px 12px rgba(255, 255, 255, 0.88),
+    0 16px 28px -12px rgba(234, 88, 12, 0.22);
+  animation: nbOrbFloat 10s ease-in-out -3s infinite;
+}
+
+.nb-orb-3d--dew {
+  width: 64px;
+  height: 64px;
+  left: 44%;
+  top: 14%;
+  --nb-orb-depth: 12px;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.96), rgba(232, 245, 233, 0.52) 55%, rgba(100, 131, 88, 0.16) 100%);
+  box-shadow:
+    inset 3px 4px 10px rgba(255, 255, 255, 0.95),
+    0 12px 22px -10px rgba(35, 77, 56, 0.16);
+  animation: nbOrbFloat 7.5s ease-in-out -1.5s infinite;
+}
+
+@keyframes nbOrbFloat {
+  0%, 100% { margin-top: 0px; }
+  50% { margin-top: -10px; }
+}
+
+/* Hero Scroll Parallax Layers (desktop side-by-side layout only to avoid vertical stack overlap on mobile) */
+@media (min-width: 1024px) {
+  .nb-hero-layer-text {
+    transform: translate3d(0, calc(var(--nb-hero-scroll, 0px) * 0.06), 0);
+    will-change: transform;
+  }
+  .nb-hero-layer-badges {
+    transform: translate3d(0, calc(var(--nb-hero-scroll, 0px) * 0.09), 0);
+    will-change: transform;
+  }
+  .nb-hero-layer-stage {
+    transform: translate3d(0, calc(var(--nb-hero-scroll, 0px) * -0.06), 0);
+    will-change: transform;
+  }
+}
+
+/* Hero 3D Featured Food Showcase Stage */
+.nb-hero-food-stage {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  min-height: 290px;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.92) 0%, rgba(232, 245, 233, 0.62) 56%, rgba(255, 243, 224, 0.45) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 22px 44px -18px rgba(23, 55, 39, 0.24),
+    0 6px 16px -6px rgba(35, 77, 56, 0.1);
+  overflow: hidden;
+  cursor: grab;
+  transition: background 0.55s ease, border-color 0.55s ease;
+}
+
+.nb-hero-food-stage:active {
+  cursor: grabbing;
+}
+
+.nb-hero-food-stage.nb-stage-golden {
+  border-color: rgba(254, 215, 162, 0.9);
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 251, 240, 0.95) 0%, rgba(254, 236, 202, 0.68) 56%, rgba(253, 212, 158, 0.52) 100%);
+}
+
+.nb-hero-food-canvas {
+  display: block;
+  width: 100%;
+  height: 270px;
+  touch-action: pan-y;
+  opacity: 0;
+  transition: opacity 0.65s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.nb-hero-food-canvas.nb-canvas-ready {
+  opacity: 1;
+}
+
+.nb-hero-food-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+  pointer-events: none;
+}
+
+.nb-hero-food-stage.nb-food-3d-ready .nb-hero-food-fallback {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Hero Right Floating Spatial Showcase Card */
+.nb-hero-showcase-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(244, 249, 242, 0.78) 100%);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 18px 38px -16px rgba(23, 55, 39, 0.24),
+    0 4px 12px -2px rgba(35, 77, 56, 0.08);
+}
+
+/* ----------------------------------------------------------------------------
+ * 3. INTERACTIVE 3D TILT CARDS (Product Cards, Smart Combos, Hero Card)
+ * ---------------------------------------------------------------------------- */
+
+.nb-tilt-card {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  --nb-rx: 0deg;
+  --nb-ry: 0deg;
+  --nb-tz: 0px;
+  --nb-scale: 1;
+  --nb-reveal-y: 0px;
+  --nb-reveal-rx: 0deg;
+  --nb-sh-x: 0px;
+  --nb-sh-y: 12px;
+  --nb-glare-x: 50%;
+  --nb-glare-y: 50%;
+  --nb-glare-o: 0;
+  transform: perspective(var(--nb-3d-persp)) rotateX(calc(var(--nb-rx) + var(--nb-reveal-rx))) rotateY(var(--nb-ry)) translate3d(0, calc(var(--nb-tz) + var(--nb-reveal-y)), 0) scale3d(var(--nb-scale), var(--nb-scale), 1);
+  box-shadow: var(--nb-shadow-3d-rest);
+  transition:
+    border-color 0.28s ease,
+    box-shadow 0.28s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* Scroll-triggered 3D Reveal (sections, Smart Combos, Product Cards) */
+.nb-reveal-3d {
+  opacity: 0;
+  --nb-reveal-y: 26px;
+  --nb-reveal-rx: 7deg;
+  transition:
+    opacity 0.58s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 0.62s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color 0.28s ease,
+    box-shadow 0.28s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  transition-delay: calc(min(var(--nb-stagger, 0), 8) * 52ms);
+}
+
+.nb-reveal-3d:not(.nb-tilt-card) {
+  transform: perspective(var(--nb-3d-persp)) translate3d(0, var(--nb-reveal-y), 0) rotateX(var(--nb-reveal-rx));
+}
+
+.nb-reveal-3d.nb-revealed {
+  opacity: 1;
+  --nb-reveal-y: 0px;
+  --nb-reveal-rx: 0deg;
+}
+
+.nb-reveal-3d.nb-reveal-settled {
+  transition-delay: 0ms !important;
+}
+
+/* When actively tilted by pointer, use dynamic opposing light shadow */
+.nb-tilt-card.nb-tilting {
+  border-color: rgba(35, 77, 56, 0.42);
+  box-shadow:
+    var(--nb-sh-x) var(--nb-sh-y) 34px -10px rgba(23, 55, 39, 0.25),
+    0 4px 14px -4px rgba(234, 88, 12, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Prevent old 2D hover rule from conflicting with JS rAF 3D tilt */
+.nb-card-hover.nb-tilt-card:hover {
+  transform: perspective(var(--nb-3d-persp)) rotateX(calc(var(--nb-rx) + var(--nb-reveal-rx))) rotateY(var(--nb-ry)) translate3d(0, calc(var(--nb-tz) + var(--nb-reveal-y)), 0) scale3d(var(--nb-scale), var(--nb-scale), 1);
+}
+
+/* Glare wrapper clipped to card radius without flattening preserve-3d on outer card */
+.nb-tilt-glare-wrap {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.nb-tilt-glare {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    circle at var(--nb-glare-x) var(--nb-glare-y),
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(255, 252, 240, 0.18) 28%,
+    rgba(255, 255, 255, 0) 64%
+  );
+  opacity: var(--nb-glare-o);
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+}
+
+/* Layered 3D Z-elevation inside tilt cards */
+.nb-depth-1 {
+  transform: translateZ(var(--nb-3d-z-1));
+  transform-style: preserve-3d;
+}
+
+.nb-depth-2 {
+  transform: translateZ(var(--nb-3d-z-2));
+  transform-style: preserve-3d;
+}
+
+.nb-depth-3 {
+  transform: translateZ(var(--nb-3d-z-3));
+  transform-style: preserve-3d;
+}
+
+/* Rounded top media container inside overflow-visible tilt card (keeps badges in 3D space) */
+.nb-tilt-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  flex-shrink: 0;
+  transform-style: preserve-3d;
+}
+
+.nb-card-hover .nb-tilt-media-crop,
+.nb-tilt-media-crop {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-top-left-radius: calc(1rem - 1px);
+  border-top-right-radius: calc(1rem - 1px);
+  overflow: hidden;
+}
+
+/* ----------------------------------------------------------------------------
+ * 4. QUICK VIEW 3D INSPECT STAGE & MODAL DEPTH
+ * ---------------------------------------------------------------------------- */
+
+@keyframes nbModalPop3D {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(6deg) translateY(20px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes nbModalClose3D {
+  0% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(5deg) translateY(16px) scale(0.95);
+  }
+}
+
+.nb-modal-3d {
+  animation: nbModalPop3D 0.34s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+  box-shadow:
+    0 28px 64px -18px rgba(15, 36, 25, 0.38),
+    0 8px 20px -6px rgba(23, 55, 39, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.nb-modal-3d.nb-modal-3d-closing {
+  animation: nbModalClose3D 0.2s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)) forwards;
+}
+
+/* Quick View 2D / 3D 360° Mode Switcher */
+.nb-qv-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: #edf2e8;
+  border: 1px solid rgba(35, 77, 56, 0.12);
+  margin-bottom: 0.65rem;
+}
+
+.nb-qv-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #526348;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)), color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nb-qv-mode-tab:hover {
+  color: #234d38;
+}
+
+.nb-qv-mode-tab.nb-tab-active {
+  background: #234d38;
+  color: #ffffff;
+  box-shadow: 0 4px 10px -3px rgba(23, 55, 39, 0.38);
+}
+
+/* Quick View 360° Interactive Three.js Viewport */
+@keyframes nbStageCrossfade {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.nb-qv-3d-panel {
+  position: relative;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(35, 77, 56, 0.15);
+  background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #eff5ec 62%, #e0ebdc 100%);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 12px 26px -18px rgba(23, 55, 39, 0.22);
+  transition: background 0.55s ease, border-color 0.55s ease, box-shadow 0.4s ease;
+  animation: nbStageCrossfade 0.28s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.nb-qv-3d-panel.nb-stage-golden {
+  border-color: rgba(234, 148, 56, 0.3);
+  background: radial-gradient(ellipse at 50% 35%, #fffdf8 0%, #fef0d6 62%, #f9ddb1 100%);
+}
+
+.nb-qv-3d-viewport {
+  width: 100%;
+  height: 272px;
+  position: relative;
+}
+
+/* Spacious Apple-style Product Detail 3D Studio Viewport */
+.nb-detail-3d-viewport {
+  width: 100%;
+  height: 310px;
+  position: relative;
+}
+
+@media (min-width: 640px) {
+  .nb-detail-3d-viewport {
+    height: 400px;
+  }
+}
+
+.nb-qv-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.nb-qv-3d-canvas:active {
+  cursor: grabbing;
+}
+
+/* Quick View 3D Floating Hotspots (projected via vector.project(camera)) */
+.nb-qv-hotspots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  overflow: hidden;
+}
+
+.nb-qv-hotspot-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(23, 55, 39, 0.2);
+  color: #173727;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow:
+    0 6px 16px -4px rgba(15, 36, 25, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  opacity: 0;
+  transition: opacity 0.24s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  will-change: transform, opacity;
+}
+
+.nb-qv-hotspot-pill:hover {
+  background: #ffffff;
+  border-color: rgba(35, 77, 56, 0.48);
+  box-shadow:
+    0 8px 20px -4px rgba(15, 36, 25, 0.32),
+    0 0 0 2px rgba(100, 131, 88, 0.18);
+}
+
+.nb-qv-hotspot-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+  flex-shrink: 0;
+}
+
+.nb-qv-hotspot-dot--amber {
+  background: #ea580c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.22);
+}
+
+/* Quick View Smooth Camera Presets (Front / Close-up / Top-down / Back 180°) */
+.nb-qv-presets {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 5px 8px;
+  border-top: 1px solid rgba(35, 77, 56, 0.09);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.nb-qv-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3.5px 6.5px;
+  border-radius: 9999px;
+  border: 1px solid rgba(35, 77, 56, 0.16);
+  background: #ffffff;
+  color: #234d38;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+}
+
+.nb-qv-preset-btn:hover {
+  border-color: #234d38;
+  background: #e8f5e9;
+}
+
+.nb-qv-preset-btn.nb-preset-active {
+  background: #234d38;
+  border-color: #234d38;
+  color: #ffffff;
+  box-shadow: 0 4px 10px -3px rgba(23, 55, 39, 0.35);
+}
+
+.nb-qv-stage {
+  position: relative;
+  perspective: var(--nb-3d-persp-stage);
+  border-radius: 1.25rem;
+  border: 1px solid rgba(35, 77, 56, 0.14);
+  background:
+    radial-gradient(ellipse at 50% 28%, #ffffff 0%, #f1f6ee 62%, #e3ede0 100%);
+  padding: 1.1rem 1.1rem 1.85rem;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+  overflow: visible;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.nb-qv-stage.nb-qv-dragging {
+  cursor: grabbing;
+}
+
+.nb-qv-card-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  --nb-qv-rx: 0deg;
+  --nb-qv-ry: 0deg;
+  --nb-qv-gx: 50%;
+  --nb-qv-gy: 45%;
+  --nb-qv-go: 0.15;
+  transform: rotateX(var(--nb-qv-rx)) rotateY(var(--nb-qv-ry)) translateZ(8px);
+  border-radius: 1rem;
+  box-shadow:
+    0 16px 32px -12px rgba(23, 55, 39, 0.28),
+    0 4px 12px -4px rgba(23, 55, 39, 0.12);
+}
+
+.nb-qv-card-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: #f4f6f0;
+}
+
+.nb-qv-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--nb-qv-gx) var(--nb-qv-gy),
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.14) 32%,
+    rgba(255, 255, 255, 0) 68%
+  );
+  opacity: var(--nb-qv-go);
+  transition: opacity 0.2s ease;
+}
+
+/* Floating 3D badges inside Quick View Stage */
+.nb-qv-float-badge {
+  transform: translateZ(34px);
+  box-shadow:
+    0 8px 18px -4px rgba(23, 55, 39, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Grounded studio pedestal & dynamic soft floor shadow */
+.nb-qv-pedestal {
+  position: relative;
+  margin: 0.9rem auto 0;
+  width: 74%;
+  height: 16px;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse at center, rgba(23, 55, 39, 0.28) 0%, rgba(23, 55, 39, 0.08) 55%, transparent 78%);
+  filter: blur(5px);
+  transform: translate3d(var(--nb-qv-ped-x, 0px), 0, 0) scaleX(var(--nb-qv-ped-s, 1));
+  pointer-events: none;
+}
+
+.nb-qv-controls {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.nb-qv-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 62%;
+  padding: 0.22rem 0.6rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(35, 77, 56, 0.14);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--nb-green-main, #234d38);
+  box-shadow: 0 3px 8px -3px rgba(23, 55, 39, 0.14);
+}
+
+.nb-qv-hint-pill > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nb-qv-reset-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem 0.58rem;
+  border-radius: 9999px;
+  background: rgba(35, 77, 56, 0.9);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 10px -3px rgba(23, 55, 39, 0.32);
+  transition: transform 0.16s ease, background-color 0.16s ease;
+}
+
+.nb-qv-reset-btn:hover {
+  background: #173727;
+  transform: scale(1.04);
+}
+
+.nb-qv-spin-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(35, 77, 56, 0.2);
+  color: #173727;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 8px -3px rgba(23, 55, 39, 0.18);
+  transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.nb-qv-spin-btn:hover {
+  background: #e8f5e9;
+  transform: scale(1.06);
+}
+
+.nb-qv-spin-btn.nb-spin-active {
+  background: #234d38;
+  color: #ffffff;
+  border-color: #234d38;
+}
+
+/* Future-ready <model-viewer> container for .glb/.gltf models */
+model-viewer.nb-model-viewer {
+  width: 100%;
+  height: 250px;
+  border-radius: 1rem;
+  background: transparent;
+  --poster-color: transparent;
+}
+
+/* ----------------------------------------------------------------------------
+ * 5. 3D PARABOLIC FLY-TO-CART ELEMENT
+ * ---------------------------------------------------------------------------- */
+
+.nb-flyer-3d {
+  position: fixed;
+  pointer-events: none;
+  z-index: 99999;
+  border-radius: 9999px;
+  object-fit: cover;
+  border: 2.5px solid #ffffff;
+  box-shadow:
+    0 12px 24px -6px rgba(23, 55, 39, 0.36),
+    0 0 0 3px rgba(234, 88, 12, 0.25);
+  will-change: transform, opacity;
+  transform-style: preserve-3d;
+}
+
+@keyframes nbCartRippleExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.45);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.45);
+    opacity: 0;
+  }
+}
+
+.nb-cart-ripple-ring {
+  position: fixed;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  border: 2.5px solid rgba(35, 77, 56, 0.65);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.25);
+  pointer-events: none;
+  z-index: 99998;
+  animation: nbCartRippleExpand 0.62s var(--nb-ease-out, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+@keyframes nbCartSparkleBurst {
+  0% {
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate3d(var(--nb-sx, 24px), var(--nb-sy, -24px), 0) scale(0.15);
+    opacity: 0;
+  }
+}
+
+.nb-cart-sparkle-dot {
+  position: fixed;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 99999;
+  box-shadow: 0 0 8px currentColor;
+  animation: nbCartSparkleBurst 0.58s var(--nb-ease-out, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+@keyframes nbCartPlusFloat {
+  0% {
+    transform: translate(-50%, 0) scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(-50%, -14px) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -40px) scale(0.92);
+    opacity: 0;
+  }
+}
+
+.nb-cart-plus-one {
+  position: fixed;
+  pointer-events: none;
+  z-index: 99999;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #234d38;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 14px -4px rgba(23, 55, 39, 0.38);
+  animation: nbCartPlusFloat 0.7s var(--nb-ease-out, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+/* Organic emerald-to-gold hairline scroll progress bar tucked under sticky header */
+.nb-scroll-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  padding: 0 !important;
+  background: linear-gradient(90deg, #234d38 0%, #529b59 55%, #ea580c 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, background 0.45s ease;
+  will-change: transform, opacity;
+  z-index: 30;
+}
+
+.nb-scroll-progress-bar.nb-progress-golden {
+  background: linear-gradient(90deg, #b45309 0%, #f59e0b 52%, #ea580c 100%);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.42);
+}
+
+header.nb-header-scrolled.nb-header-golden {
+  border-bottom-color: rgba(234, 148, 56, 0.3) !important;
+}
+
+/* ----------------------------------------------------------------------------
+ * 5B. LIGHTING MOOD TOGGLE, 3D CART TOTE, TACTILE PAYMENT CARDS, VIETQR REVEAL & AR
+ * ---------------------------------------------------------------------------- */
+
+/* Hero Golden Hour atmospheric warmth sync */
+.nb-hero-3d {
+  transition: border-color 0.6s ease, box-shadow 0.6s ease;
+}
+.nb-hero-3d.nb-hero-golden {
+  border-color: rgba(234, 148, 56, 0.28);
+  box-shadow:
+    0 24px 52px -28px rgba(180, 95, 22, 0.24),
+    inset 0 1px 0 rgba(255, 248, 228, 0.9);
+}
+
+/* Studio Lighting Mood Switcher Pill (Morning Fresh <-> Golden Hour) */
+.nb-mood-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 30px;
+  padding: 0.24rem 0.68rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(35, 77, 56, 0.16);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 11px;
+  font-weight: 700;
+  color: #173727;
+  cursor: pointer;
+  box-shadow: 0 4px 12px -4px rgba(23, 55, 39, 0.18);
+  transition: transform 0.2s var(--nb-ease), background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+.nb-mood-toggle:hover {
+  transform: translateY(-1px) scale(1.03);
+  background: #ffffff;
+}
+
+.nb-mood-toggle.nb-mood-golden {
+  background: linear-gradient(135deg, rgba(255, 245, 224, 0.95), rgba(254, 229, 184, 0.94));
+  border-color: rgba(234, 88, 12, 0.32);
+  color: #9a3412;
+  box-shadow: 0 6px 16px -5px rgba(234, 88, 12, 0.28);
+}
+
+/* Living 2.5D/3D Organic Cart Tote Visual */
+.nb-cart-3d-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(35, 77, 56, 0.12);
+  background: linear-gradient(135deg, #f6f9f2 0%, #edf4e7 52%, #fff8ec 100%);
+  box-shadow:
+    0 14px 32px -20px rgba(23, 55, 39, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.nb-cart-3d-tote-stage {
+  position: relative;
+  width: 92px;
+  height: 82px;
+  perspective: 520px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nb-cart-3d-tote {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(7deg) rotateY(-10deg);
+  transition: transform 0.45s var(--nb-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  filter: drop-shadow(0 12px 14px rgba(23, 55, 39, 0.22));
+}
+
+.nb-cart-3d-banner:hover .nb-cart-3d-tote {
+  transform: rotateX(2deg) rotateY(8deg) translateY(-3px);
+}
+
+@keyframes nbCartToteBounce {
+  0% { transform: rotateX(7deg) rotateY(-10deg) scale(1); }
+  32% { transform: rotateX(-4deg) rotateY(6deg) translateY(-8px) scale(1.1); }
+  65% { transform: rotateX(6deg) rotateY(-6deg) translateY(2px) scale(0.96); }
+  100% { transform: rotateX(7deg) rotateY(-10deg) scale(1); }
+}
+
+@keyframes nbCartToteShrink {
+  0% { transform: rotateX(7deg) rotateY(-10deg) scale(1); }
+  45% { transform: rotateX(10deg) rotateY(-14deg) scale(0.92); }
+  100% { transform: rotateX(7deg) rotateY(-10deg) scale(1); }
+}
+
+.nb-cart-tote-bounce .nb-cart-3d-tote {
+  animation: nbCartToteBounce 0.48s var(--nb-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+.nb-cart-tote-shrink .nb-cart-3d-tote {
+  animation: nbCartToteShrink 0.36s var(--nb-ease);
+}
+
+/* 3D Tactile Payment Cards in Checkout */
+.nb-pay-card-3d {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.24s var(--nb-ease), box-shadow 0.24s var(--nb-ease), border-color 0.2s ease, background-color 0.2s ease;
+  box-shadow:
+    0 3px 0 rgba(35, 77, 56, 0.08),
+    0 8px 18px -10px rgba(23, 55, 39, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.nb-pay-card-3d:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 5px 0 rgba(35, 77, 56, 0.12),
+    0 14px 26px -12px rgba(23, 55, 39, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.nb-pay-card-3d.nb-pay-card-active {
+  box-shadow:
+    0 4px 0 rgba(35, 77, 56, 0.24),
+    0 14px 28px -12px rgba(35, 77, 56, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+.nb-pay-card-3d:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* 3D VietQR Card Entrance Reveal — settles 100% flat (transform: none) so QR scanning is crisp */
+@keyframes nbVietQrReveal3d {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateX(18deg) translateY(14px) scale(0.94);
+  }
+  70% {
+    opacity: 1;
+    transform: perspective(900px) rotateX(-2deg) translateY(-2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.nb-vietqr-reveal-3d {
+  animation: nbVietQrReveal3d 0.56s var(--nb-ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  box-shadow:
+    0 14px 28px -16px rgba(92, 74, 20, 0.28),
+    0 0 0 1px rgba(217, 197, 138, 0.55);
+}
+
+/* AR Table Preview CTA Button (shown only when product has model_3d_url) */
+.nb-ar-btn-3d {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.38rem 0.9rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #234d38 0%, #2f6c4c 100%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 3px 0 #153123,
+    0 8px 18px -6px rgba(23, 55, 39, 0.38);
+  cursor: pointer;
+  transition: transform 0.2s var(--nb-ease), filter 0.2s ease;
+}
+
+.nb-ar-btn-3d:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.nb-ar-btn-3d:active {
+  transform: translateY(1px);
+}
+
+/* ----------------------------------------------------------------------------
+ * 6. MOBILE / TOUCH & REDUCED-MOTION PERFORMANCE GUARDS
+ * ---------------------------------------------------------------------------- */
+
+@media (hover: none), (pointer: coarse) {
+  .nb-tilt-card,
+  .nb-card-hover.nb-tilt-card:hover {
+    transform: none !important;
+    transform-style: flat !important;
+    will-change: auto;
+  }
+  .nb-tilt-glare-wrap {
+    display: none !important;
+  }
+  .nb-depth-1,
+  .nb-depth-2,
+  .nb-depth-3 {
+    transform: none !important;
+  }
+}
+
+/* Spatial Specular Hairline Footer */
+.nb-footer-3d {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 -14px 36px -28px rgba(23, 55, 39, 0.16);
+}
+.nb-footer-3d a {
+  transition: transform 0.2s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)), color 0.2s ease;
+}
+.nb-footer-3d a:hover {
+  transform: translateX(2px);
+}
+
+/* 1-Tap Direct 3D 360° Discovery Pill on Product Cards */
+.nb-card-3d-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.22rem 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(35, 77, 56, 0.2);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #173727;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 6;
+  box-shadow:
+    0 4px 10px -4px rgba(23, 55, 39, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: transform 0.2s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.nb-card-3d-pill:hover {
+  background: #234d38;
+  border-color: #234d38;
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+/* 1-Tap Tactile Spatial Glass Quick-Search Chips */
+.nb-quick-chip-3d {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.68rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(35, 77, 56, 0.16);
+  background: rgba(255, 255, 255, 0.88);
+  color: #234d38;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow:
+    0 3px 8px -4px rgba(23, 55, 39, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: transform 0.2s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nb-quick-chip-3d:hover {
+  transform: translateY(-1.5px);
+  border-color: #234d38;
+  background: #edf6ec;
+  box-shadow: 0 6px 14px -6px rgba(23, 55, 39, 0.24);
+}
+
+.nb-quick-chip-3d.nb-chip-active {
+  background: #234d38;
+  border-color: #234d38;
+  color: #ffffff;
+  box-shadow: 0 6px 14px -5px rgba(23, 55, 39, 0.36);
+}
+
+/* Crisp WCAG AA/AAA Keyboard Focus-Visible Rings on 3D Studio Controls */
+.nb-qv-preset-btn:focus-visible,
+.nb-qv-spin-btn:focus-visible,
+.nb-qv-reset-btn:focus-visible,
+.nb-mood-toggle:focus-visible,
+.nb-qv-hotspot-pill:focus-visible,
+.nb-qv-mode-tab:focus-visible,
+.nb-card-3d-pill:focus-visible,
+.nb-quick-chip-3d:focus-visible,
+.nb-tactile-btn:focus-visible {
+  outline: 2px solid #234d38;
+  outline-offset: 2px;
+}
+
+@keyframes nbCompareRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.nb-compare-bar-3d {
+  animation: nbCompareRise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nbFlyTrailFade {
+  0% {
+    opacity: 0.88;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+}
+
+.nb-fly-trail-dot {
+  position: fixed;
+  z-index: 9998;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  pointer-events: none;
+  box-shadow: 0 0 8px rgba(35, 77, 56, 0.38);
+  animation: nbFlyTrailFade 360ms ease-out forwards;
+}
+
+@keyframes nbCartBump {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.14) translateY(-2px); }
+  70% { transform: scale(0.95) translateY(0); }
+  100% { transform: scale(1); }
+}
+
+.nb-cart-land-bump {
+  animation: nbCartBump 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-compare-bar-3d,
+  .nb-fly-trail-dot,
+  .nb-cart-land-bump,
+  .nb-tilt-card,
+  .nb-card-hover.nb-tilt-card:hover,
+  .nb-metric-card-3d:hover,
+  .nb-tactile-btn:hover,
+  .nb-tactile-btn:active,
+  .nb-tactile-btn::before,
+  .nb-tactile-btn-light:hover,
+  .nb-tactile-btn-light:active,
+  .nb-qv-card-3d,
+  .nb-qv-3d-panel,
+  .nb-modal-3d,
+  .nb-modal-3d.nb-modal-3d-closing,
+  .nb-orb-3d,
+  .nb-hero-layer-text,
+  .nb-hero-layer-badges,
+  .nb-hero-layer-stage,
+  .nb-cart-ripple-ring,
+  .nb-cart-sparkle-dot,
+  .nb-organic-mesh-bg,
+  .nb-filter-flip-in,
+  .nb-cart-3d-tote,
+  .nb-cart-tote-bounce .nb-cart-3d-tote,
+  .nb-cart-tote-shrink .nb-cart-3d-tote,
+  .nb-pay-card-3d,
+  .nb-vietqr-reveal-3d,
+  .nb-footer-3d a,
+  [data-nb-magnetic] {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+  .nb-reveal-3d {
+    opacity: 1 !important;
+    --nb-reveal-y: 0px !important;
+    --nb-reveal-rx: 0deg !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .nb-depth-1,
+  .nb-depth-2,
+  .nb-depth-3,
+  .nb-qv-float-badge {
+    transform: none !important;
+  }
+  .nb-tilt-glare-wrap,
+  .nb-qv-glare {
+    display: none !important;
+  }
+  .nb-hero-canvas {
+    display: none !important;
+  }
+}

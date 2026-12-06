@@ -1,0 +1,22 @@
+# Secrets & env
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dependencies & logs
+node_modules/
+*.log
+npm-debug.log*
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# Local backup snapshots (kept on disk / Google Drive, not in git)
+_backup_daily/
+_backup_overnight/
