@@ -99,3 +99,14 @@
     - **Trung tâm Xử lý Tồn kho thấp (≤5) & Cận Date 1 chạm (`#nbSmartRestockHub`)**: Chèn trong `renderStockTab` cho Seller/Staff — gom sản phẩm Hết hàng (`0`), Sắp hết (`≤5`), Cận date (`near`), Đã hết hạn (`expired`) kèm nút nhập nhanh `+10` / `+20` (`quickRestockProduct`), ẩn món hết hạn (`toggleArchiveProduct`) và nút `📋 Chép phiếu nhập hàng (Zalo)`.
 - **File thay đổi**: `features/nb-cart-macro-restock.js` (mới), `index.html` (+1 `<script defer>`).
 - **Test & Sync**: `JS_PASS=16/16`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`; 0 lỗi JS/WebGL trên Desktop `1440×900` & Mobile `390×844` (`bodyWidth = 375.2px`, `#nbLiveCartMacroBar = 343.2px ≤ 390px`); xác nhận tăng số lượng trong drawer (`2 → 3`, `770 → 1025 kcal`, `204k → 279k ₫`) và xác nhận i18n Sprint 7 (`vi ↔ en` trên `#nbShareCompareBtn`). Đã backup `_backup_daily/latest_stable/`, commit & push `origin main` (GitHub) + đồng bộ Google Drive. Supabase: chỉ sửa frontend → bỏ qua deploy.
+
+
+---
+
+## Sprint 9 (2026-12-06 22:57 +07:00) — Guest 5-Second BMI/TDEE Quick Calculator (Syncs Meal Planner) + Best-Coupon Auto-Apply Engine
+- **Tính năng đã thêm**:
+  - Xây dựng module độc lập [features/nb-coupon-quick-tdee.js](file:///d:/bitfe/features/nb-coupon-quick-tdee.js):
+    - **Tính nhanh BMI & TDEE 5 giây không cần đăng nhập (`#nbQuickTdeeStrip` + `#nbQuickTdeeModal`)**: Tính trực tiếp theo công thức Mifflin-St Jeor + chuẩn BMI Châu Á WHO (`Thiếu cân / Cân đối / Hơi thừa cân / Cần giảm mỡ`), tự cập nhật tức thì BMI, phân loại, TDEE, Mục tiêu Kcal và Đạm gợi ý (g/ngày), lưu `nb_guest_tdee_v1` và đổ thẳng 1 chạm sang Lập thực đơn (`#nbBudgetPlannerCard`) + `State.profile.target_kcal`.
+    - **Động cơ Tự động Áp mã giảm giá tốt nhất (`#nbBestCouponAutoBar`)**: Chèn trên `renderCart` & `renderCheckout`, tự tính mức tiết kiệm thực (`percent / fixed / freeship`) trên `State.coupons` và tự động áp mã giảm cao nhất (có công tắc bật/tắt lưu `nb_auto_coupon_v1`).
+- **File thay đổi**: `features/nb-coupon-quick-tdee.js` (mới), `index.html` (+1 `<script defer>`).
+- **Test & Sync**: `JS_PASS=17/17`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`; 0 lỗi JS/WebGL trên Desktop `1440×900` & Mobile `390×844` (`bodyWidth = 375.2px`, `#nbQuickTdeeStrip = 343.2px`, `#nbQuickTdeeModal = 343.2px ≤ 390px`); xác nhận tính toán chính xác (`Nam / 175cm / 72kg / Tăng cơ` → `BMI 23.5`, `TDEE 2322`, `Mục tiêu 2622 kcal`, `Đạm 144g`) và đổ vào Lập thực đơn thành công. Đã backup `_backup_daily/latest_stable/`, commit & push `origin main` (GitHub) + đồng bộ Google Drive. Supabase: chỉ sửa frontend → bỏ qua deploy.
