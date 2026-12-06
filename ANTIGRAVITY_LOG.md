@@ -110,3 +110,16 @@
     - **Động cơ Tự động Áp mã giảm giá tốt nhất (`#nbBestCouponAutoBar`)**: Chèn trên `renderCart` & `renderCheckout`, tự tính mức tiết kiệm thực (`percent / fixed / freeship`) trên `State.coupons` và tự động áp mã giảm cao nhất (có công tắc bật/tắt lưu `nb_auto_coupon_v1`).
 - **File thay đổi**: `features/nb-coupon-quick-tdee.js` (mới), `index.html` (+1 `<script defer>`).
 - **Test & Sync**: `JS_PASS=17/17`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`; 0 lỗi JS/WebGL trên Desktop `1440×900` & Mobile `390×844` (`bodyWidth = 375.2px`, `#nbQuickTdeeStrip = 343.2px`, `#nbQuickTdeeModal = 343.2px ≤ 390px`); xác nhận tính toán chính xác (`Nam / 175cm / 72kg / Tăng cơ` → `BMI 23.5`, `TDEE 2322`, `Mục tiêu 2622 kcal`, `Đạm 144g`) và đổ vào Lập thực đơn thành công. Đã backup `_backup_daily/latest_stable/`, commit & push `origin main` (GitHub) + đồng bộ Google Drive. Supabase: chỉ sửa frontend → bỏ qua deploy.
+
+
+---
+
+## Sprint 10 (2026-12-06 23:02 +07:00) — Nutrition-Value Pro Sorter (`₫/10g P`, `P/100kcal`, Low Kcal, High Fiber) + Memoized Filter Cache + Mobile Compact Rhythm
+- **Tính năng đã thêm**:
+  - Xây dựng module độc lập [features/nb-value-sorter.js](file:///d:/bitfe/features/nb-value-sorter.js):
+    - **Thanh Sắp xếp chuyên sâu theo Hiệu quả Dinh dưỡng (`#nbProSortBar`)**: 5 chế độ 1 chạm (`Mặc định`, `💪 Đạm rẻ nhất (₫/10g P)`, `🎯 Đạm / 100 kcal`, `🔥 Calo thấp nhất`, `🥦 Giàu chất xơ`) hỗ trợ đủ 5 ngôn ngữ (`vi/en/zh/ko/ja`).
+    - **Huy hiệu Quán quân tương tác (`#nbProSortLeaderPill`)**: Tự tính và hiển thị món dẫn đầu kèm chỉ số định lượng (VD: *Salad ức gà cải Kale — 21.231 ₫ / 10g Đạm*, *Tôm áp chảo — 17.9g Đạm / 100 kcal*, *Quinoa bowl — 8g chất xơ*), bấm để mở thẳng `#/detail/:id`.
+    - **Bộ đệm lọc Memoized (`getFilteredProducts`)**: Giảm tính toán lặp khi bộ lọc không thay đổi và tự làm mới khi danh sách `State.products` hoặc tiêu chí lọc đổi.
+  - Bổ sung **Mobile Compact Rhythm** vào [features/nb-features.css](file:///d:/bitfe/features/nb-features.css) cho `@media (max-width: 639px)` (giữ nhịp xếp chồng gọn hơn trên màn hình nhỏ trong khi đảm bảo nút bấm `min-height: 44px`).
+- **File thay đổi**: `features/nb-value-sorter.js` (mới), `features/nb-features.css` (cập nhật), `index.html` (+1 `<script defer>`).
+- **Test & Sync**: `JS_PASS=18/18`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`; 0 lỗi JS/WebGL trên Desktop `1440×900` & Mobile `390×844` (`bodyWidth = 375.2px ≤ 390px`), kiểm chứng đủ 5 chế độ sort, click leader pill điều hướng `#/detail/1`, và i18n `en ↔ vi`. Đã backup `_backup_daily/latest_stable/`, commit & push `origin main` (GitHub) + đồng bộ Google Drive. Supabase: chỉ sửa frontend → bỏ qua deploy.

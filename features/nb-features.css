@@ -316,3 +316,18 @@ body.nb-m2-mood-golden .nb-m2-bmi-bar {
     transition: none !important;
   }
 }
+
+
+/* Sprint 10: Mobile compact vertical rhythm for stacked shop utility strips */
+@media (max-width: 639px) {
+  #nbTimeOfDayStrip,
+  #nbBudgetPlannerCard,
+  #nbAllergenShieldBar,
+  #nbLiveCartMacroBar,
+  #nbQuickTdeeStrip {
+    margin-bottom: 0.75rem !important;
+  }
+  #nbProSortBar button[data-nb-pro-sort] {
+    min-height: 44px;
+  }
+}
