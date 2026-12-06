@@ -383,13 +383,18 @@
       let summary = "";
       let isFallback = false;
 
-      if (!error && data && typeof data === "object" && !data.error) {
-        const rawIds = data.matchedIds || data.matched_ids || data.recommended_ids || [];
+      let parsed = data;
+      if (typeof parsed === "string") {
+        try { parsed = JSON.parse(parsed); } catch (_) {}
+      }
+
+      if (!error && parsed && typeof parsed === "object" && !parsed.error) {
+        const rawIds = parsed.matchedIds || parsed.matched_ids || parsed.recommended_ids || [];
         matchedIds = (Array.isArray(rawIds) ? rawIds : [])
           .map((x) => Number(x))
           .filter((id, idx, arr) => Number.isFinite(id) && validIds.has(id) && arr.indexOf(id) === idx);
-        detectedFood = String(data.detectedFood || data.detected_food || data.food || "").trim();
-        summary = String(data.summary || data.description || data.reason || "").trim();
+        detectedFood = String(parsed.detectedFood || parsed.detected_food || parsed.food || "").trim();
+        summary = String(parsed.summary || parsed.description || parsed.reason || "").trim();
       } else {
         // Smart graceful fallback: keyword-match filename if possible, else top in-stock bestseller meals
         isFallback = true;
@@ -998,10 +1003,20 @@
             history
           });
 
-          if (!error && data && typeof data === "object" && !data.error) {
-            const replyText = String(data.reply || data.answer || data.message || "").trim();
-            const recIds = data.recommended_ids || data.recommendedIds || [];
-            const estMeal = data.estimated_meal || data.estimatedMeal || null;
+          let parsed = data;
+          if (typeof parsed === "string") {
+            const trimmed = parsed.trim();
+            try {
+              parsed = JSON.parse(trimmed);
+            } catch (_) {
+              parsed = trimmed ? { reply: trimmed } : null;
+            }
+          }
+
+          if (!error && parsed && typeof parsed === "object" && !parsed.error) {
+            const replyText = String(parsed.reply || parsed.answer || parsed.message || parsed.text || "").trim();
+            const recIds = parsed.recommended_ids || parsed.recommendedIds || [];
+            const estMeal = parsed.estimated_meal || parsed.estimatedMeal || null;
 
             if (replyText || (Array.isArray(recIds) && recIds.length) || estMeal) {
               const richHtml =

@@ -145,3 +145,20 @@
   - Static check: `JS_PASS=18/18`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`.
   - Browser live test (Desktop `1440×900` & Mobile `390×844`): **0 lỗi JS/pageerror**, **0 chuỗi mojibake hiển thị**, **0px tràn ngang Mobile** (`body.width = 375.2px ≤ 390px`), upload `salmon-salad-test.png` ưu tiên chuẩn **Bowl cá hồi gạo lứt → Salad ức gà cải Kale → Tôm áp chảo bơ tỏi mùi tây → Quinoa bowl và rau củ**.
   - Đã commit & push `origin main` (GitHub) + đồng bộ Google Drive.
+
+
+---
+
+## Hotfix (2026-12-06 23:24 +07:00) — Fix AI Chat Edge Function Integration & Greeting Fallback
+- **1. Kết quả test trực tiếp Endpoint `nb-ai-nutrition` (`POST`)**:
+  - URL: `https://ezerqiqwaxmnifvqvlul.supabase.co/functions/v1/nb-ai-nutrition` (`mode: "chat"`, `message: "chào bạn"`)
+  - **HTTP Status**: `500 Internal Server Error`
+  - **Response Body**: `{"error":"Invalid URL: '[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){model}:generateContent?key=***'"}`
+  - **Nguyên nhân phía Supabase Edge Function**: Trong mã nguồn `nb-ai-nutrition` trên Supabase Dashboard, URL gọi Gemini bị dính cú pháp Markdown link (`[https://...](https://...)`) và dùng dấu nháy đơn `'...'` thay vì backtick `` `...` `` nên `${model}` không nội suy thành tên model hợp lệ. Máy chưa cài/link Supabase CLI nên cần sửa trực tiếp chuỗi URL này trong Edge Function trên Supabase Dashboard và bấm **Deploy**.
+- **2. Vá Frontend**:
+  - [features/nb-ai-vision.js](file:///d:/bitfe/features/nb-ai-vision.js): Bổ sung parse an toàn nếu `functions.invoke` trả về JSON string hoặc plain text string (`parsed.reply || parsed.answer || parsed.message || parsed.text`) cho cả `chat` và `visual_search` để không rơi nhầm về fallback khi Edge Function trả `200 OK`.
+  - [features/nb-food-diary-ai.js](file:///d:/bitfe/features/nb-food-diary-ai.js): Thêm nhận diện câu chào xã giao / cảm ơn (`chào bạn`, `hi`, `hello`, `cảm ơn`, `ok`...) trong `buildSmartAiReply()` — trả lời chào hỏi ngắn gọn, thân thiện kèm gợi ý câu hỏi mẫu thay vì in ra bảng thực đơn 3 món cứng.
+- **3. Kiểm thử & Git**:
+  - `node --check`: `19/19` file JS đạt `0` lỗi cú pháp.
+  - Unit check `buildSmartAiReply`: `"chào bạn"` trả lời chào hỏi ngắn gọn (`GREET_HAS_3D_BTN=false`), `"gợi ý món giảm cân"` trả về 3 món giảm cân đầy đủ (`LOSE_HAS_CARDS=true`).
+  - Browser preview (`1440×900`): **0 lỗi JS/pageerror**, `#/advice` bảo vệ bởi auth gate chuẩn xác.

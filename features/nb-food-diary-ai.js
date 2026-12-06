@@ -598,8 +598,25 @@
 
   // Enhanced AI Nutrition Reply Engine (5 languages + accent-free VN + live catalog + TDEE gap)
   function buildSmartAiReply(rawQuestion) {
-    const qNorm = M2.stripVN(rawQuestion);
-    const qRaw = String(rawQuestion || "").toLowerCase();
+    const qNorm = M2.stripVN(rawQuestion).trim();
+    const qRaw = String(rawQuestion || "").trim().toLowerCase();
+
+    // Handle casual greetings & polite acknowledgments cleanly without dumping a 3-dish table
+    const isGreetingOnly = /^(?:(?:xin )?chao(?: ban| shop| ad| nhe| a| em| anh| chi)?|alo+|hi+|hello+|hey+|good (?:morning|afternoon|evening)|cam on(?: ban| shop| nhieu)?|thanks?(?: you)?|ok(?:e|i|la)?|tam biet|bye+|你好|您好|谢谢|안녕(?:하세요)?|감사(?:합니다)?|こんにちは|おはよう|こんばんは|ありがとう)$/.test(qNorm) ||
+      /^(?:chao|hi|hello|hey)\b[^a-z0-9]*(?:ban|shop|ad|moi nguoi)?[!?. ]*$/.test(qNorm);
+    if (isGreetingOnly) {
+      const targetKcal = (M2.getHealthMetrics().target || 1800);
+      const replyGreeting = {
+        vi: `<p class="font-bold text-[#234d38]">🌿 Xin chào bạn! Mình là Trợ lý Dinh dưỡng NourishBitfe Organics.</p><p class="mt-1 text-xs text-[#526348]">Mình có thể gợi ý thực đơn theo mục tiêu của bạn (hiện tại ~<b>${targetKcal} kcal/ngày</b>): thử hỏi <i>"Gợi ý món giảm cân dưới 300 kcal"</i>, <i>"Món giàu đạm tăng cơ"</i>, hoặc <i>"Lập thực đơn 3 bữa hôm nay"</i> nhé!</p>`,
+        en: `<p class="font-bold text-[#234d38]">🌿 Hello! I'm the NourishBitfe Organics Nutrition Assistant.</p><p class="mt-1 text-xs text-[#526348]">I can recommend meals tailored to your goal (~<b>${targetKcal} kcal/day</b>): try asking <i>"Fat-loss meals under 300 kcal"</i>, <i>"High-protein dishes"</i>, or <i>"Plan 3 meals for today"</i>!</p>`,
+        zh: `<p class="font-bold text-[#234d38]">🌿 您好！我是 NourishBitfe Organics 营养助手。</p><p class="mt-1 text-xs text-[#526348]">可根据您的目标（约 <b>${targetKcal} 千卡/天</b>）推荐餐单，欢迎提问减脂、增肌或纯素搭配！</p>`,
+        ko: `<p class="font-bold text-[#234d38]">🌿 안녕하세요! NourishBitfe Organics 영양 어시스턴트입니다.</p><p class="mt-1 text-xs text-[#526348]">목표(약 <b>${targetKcal} kcal/일</b>)에 맞춰 감량·고단백·비건 식단을 추천해 드릴 수 있어요!</p>`,
+        ja: `<p class="font-bold text-[#234d38]">🌿 こんにちは！NourishBitfe Organics 栄養アシスタントです。</p><p class="mt-1 text-xs text-[#526348]">目標（約 <b>${targetKcal} kcal/日</b>）に合わせて、減量・高タンパク・ヴィーガン食をご提案できます！</p>`
+      };
+      M2.emit3DEvent("nb:ai:replied", { intent: "greeting", recommendedIds: [], totalKcal: 0, language: M2.lang() });
+      return replyGreeting;
+    }
+
     const health = M2.getHealthMetrics();
     const diaryStats = computeDiaryStats(getActiveDiaryRows());
     const allergens = health.allergens || [];
