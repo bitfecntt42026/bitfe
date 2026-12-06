@@ -75,3 +75,15 @@
 - **File**: `features/nb-detail-enhancer.js` (mới), `index.html` (+1 `<script defer>`).
 - **Test**: `JS_PASS=14/14`, 0 lỗi Console, `1× → 2×` = `515 → 1030 kcal`, `+ Thêm đôi` = `+2` giỏ, 3D Detail vẫn render, Mobile `335.2px` card / `375.2px` body.
 - **Git**: Khởi tạo repo `main` + `.gitignore`; commit cục bộ. **Push chờ URL remote GitHub từ người dùng.** Supabase: không có thay đổi backend → bỏ qua deploy.
+
+
+---
+
+## Sprint 7 (2026-12-06 22:47 +07:00) — Shareable Compare URL (`#/compare/1-3-5`) & Accessibility Pass (Skip Link + ARIA Live Region)
+- **Tính năng đã thêm**:
+  - Xây dựng module độc lập [features/nb-share-a11y.js](file:///d:/bitfe/features/nb-share-a11y.js):
+    - **URL chia sẻ bảng so sánh (`#/compare/1-3-5`)**: Mở trực tiếp liên kết tự nạp 2–3 món vào `State.compare`, đồng bộ ngược URL hash khi đổi danh sách món so sánh, hỗ trợ đổi hash trực tiếp trên cùng trang (`hashchange`), thêm nút `#nbShareCompareBtn` (`min-h-[44px]`, 5 ngôn ngữ `vi/en/zh/ko/ja`, hỗ trợ Web Share trên cảm ứng & Clipboard trên Desktop).
+    - **Nâng chuẩn Accessibility (WCAG)**: Thêm `#nbSkipLink` ("Bỏ qua đến nội dung chính", đồng bộ 5 ngôn ngữ khi đổi `selectLanguage`), `#nbA11yLive` (`role="status"`, `aria-live="polite"`, `aria-atomic="true"`) tự đọc thông báo khi thêm giỏ hàng (`nb:cart-added`), và gắn `role="status"` / `aria-live="polite"` cho `#nbToastContainer`.
+- **Fix trong vòng**: Mở rộng `t5()` gọi trực tiếp lexical `tr(...)` + fallback 5 nhánh `State.language` để `#nbShareCompareBtn` và `#nbSkipLink` dịch chuẩn đủ 5 ngôn ngữ khi đổi `#langSelector`.
+- **File thay đổi**: `features/nb-share-a11y.js` (mới), `index.html` (+1 `<script defer>`).
+- **Test & Sync**: `JS_PASS=15/15`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`; 0 lỗi JS/WebGL trên Desktop `1440×900` & Mobile `390×844` (`bodyWidth = 375.2px ≤ 390px`), nạp đủ 3 món từ `#/compare/1-3-5`, nút chia sẻ `44px` + toast OK. Đã commit & push `origin main` (GitHub) + đồng bộ Google Drive. Supabase: chỉ sửa frontend → bỏ qua deploy.
