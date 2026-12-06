@@ -141,8 +141,78 @@
         fat_g: p.fat_g ?? null,
         fiber_g: p.fiber_g ?? null,
         ingredients_vi: String(p.ingredients_vi || "").slice(0, 140),
+        stock_quantity: Number(p.stock_quantity) || 0,
+        is_bestseller: !!(p.is_bestseller || p.bestseller || p.featured),
+        sales_count: Number(p.sales_count || p.sold_count || 0),
         is_sample: typeof window.isSample === "function" ? !!window.isSample(p) : false
       }));
+  }
+
+  function stripAccents(str) {
+    return String(str || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
+      .toLowerCase();
+  }
+
+  function pickSmartVisualFallback(activeCatalog, fileName) {
+    const inStock = (activeCatalog || []).filter((p) => !p.is_sample && Number(p.stock_quantity) > 0);
+    const pool = inStock.length ? inStock : (activeCatalog || []).filter((p) => !p.is_sample);
+    if (!pool.length) return { matchedIds: [], matchedByKeyword: false };
+
+    const rawBase = stripAccents(String(fileName || "").replace(/\.[^.]+$/, "")).replace(/[^a-z0-9]+/g, " ").trim();
+    const stopWords = new Set(["img", "image", "photo", "pic", "picture", "screenshot", "capture", "meal", "food", "dish", "jpg", "jpeg", "png", "webp", "test", "upload", "camera", "dcim"]);
+    const tokens = rawBase.split(/\s+/).filter((t) => t.length >= 2 && !stopWords.has(t) && !/^\d+$/.test(t));
+
+    // Keyword alias map (VN <-> EN) to match common photo filenames
+    const aliasMap = {
+      salmon: ["ca hoi", "salmon"],
+      chicken: ["uc ga", "ga", "chicken"],
+      shrimp: ["tom", "shrimp", "prawn"],
+      avocado: ["bo", "avocado"],
+      smoothie: ["sinh to", "smoothie"],
+      almond: ["hanh nhan", "almond", "hat"],
+      granola: ["granola", "yen mach", "oat"],
+      salad: ["salad", "kale", "rau"],
+      quinoa: ["quinoa", "diem mach"],
+      veggie: ["rau cu", "veggie", "vegan"],
+      protein: ["dam", "protein"]
+    };
+    const expandedTokens = new Set(tokens);
+    tokens.forEach((tk) => {
+      Object.entries(aliasMap).forEach(([k, vals]) => {
+        if (tk === k || vals.some((v) => v.includes(tk) || tk.includes(v))) {
+          expandedTokens.add(k);
+          vals.forEach((v) => expandedTokens.add(v));
+        }
+      });
+    });
+
+    const scored = pool.map((p) => {
+      const hay = stripAccents(`${p.name_vi} ${p.name_en} ${p.ingredients_vi} ${p.category}`);
+      let kwScore = 0;
+      expandedTokens.forEach((tk) => {
+        if (tk && hay.includes(tk)) kwScore += tk.length >= 4 ? 3 : 2;
+      });
+      const mealBonus = p.category === "meals" ? 20 : (p.category === "drinks" ? 6 : 2);
+      const bestBonus = p.is_bestseller ? 12 : 0;
+      const salesBonus = Math.min(10, Number(p.sales_count) || 0);
+      const proteinBonus = Math.min(8, (Number(p.protein_g) || 0) / 5);
+      return {
+        id: p.id,
+        kwScore,
+        rank: kwScore * 30 + mealBonus + bestBonus + salesBonus + proteinBonus
+      };
+    });
+
+    scored.sort((a, b) => b.rank - a.rank);
+    const matchedByKeyword = scored.some((s) => s.kwScore > 0);
+    return {
+      matchedIds: scored.slice(0, 4).map((s) => s.id),
+      matchedByKeyword
+    };
   }
 
   function invokeEdgeWithTimeout(body) {
@@ -321,30 +391,35 @@
         detectedFood = String(data.detectedFood || data.detected_food || data.food || "").trim();
         summary = String(data.summary || data.description || data.reason || "").trim();
       } else {
-        // Safe graceful fallback when Edge Function is not deployed / offline / missing key
+        // Smart graceful fallback: keyword-match filename if possible, else top in-stock bestseller meals
         isFallback = true;
-        const ranked = activeCatalog
-          .filter((p) => !p.is_sample)
-          .slice(0, 4)
-          .map((p) => p.id);
-        matchedIds = ranked;
-        detectedFood = tr5(
-          "Ảnh bữa ăn của bạn",
-          "Your uploaded food photo",
-          "您上传的餐品图片",
-          "업로드한 음식 사진",
-          "アップロードした料理写真"
-        );
+        const fb = pickSmartVisualFallback(activeCatalog, file && file.name);
+        matchedIds = fb.matchedIds;
+        detectedFood = fb.matchedByKeyword
+          ? tr5(
+              "Gợi ý theo ảnh bữa ăn",
+              "Matched from your photo",
+              "根据图片匹配的推荐餐品",
+              "사진 기반 추천 메뉴",
+              "写真に基づくおすすめ"
+            )
+          : tr5(
+              "Gợi ý món nổi bật trong bếp",
+              "Top kitchen meal picks",
+              "店内人气健康主食推荐",
+              "매장 인기 건강 식사 추천",
+              "当店人気のヘルシーメニュー"
+            );
         summary = tr5(
-          "AI nhận diện ảnh trực tuyến tạm thời chưa phản hồi — đang gợi ý các món bán chạy tương đồng trong cửa hàng.",
-          "Online AI image recognition is temporarily unavailable — showing top healthy picks from our store instead.",
-          "在线 AI 识图暂时无响应 — 已为您展示店内人气健康推荐。",
-          "온라인 AI 이미지 인식이 일시적으로 응답하지 않아 매장 인기 건강 메뉴를 추천합니다.",
-          "オンラインAI画像認識が一時応答しないため、おすすめヘルシーメニューを表示しています。"
+          "AI nhận diện ảnh trực tuyến tạm gián đoạn — đang hiển thị các món chính bán chạy còn hàng phù hợp nhất để bạn tham khảo nhanh.",
+          "Online visual AI is temporarily interrupted — showing our top in-stock bestseller meals so you can browse right away.",
+          "在线 AI 识图暂时中断 — 当前为您展示在库热销主食推荐。",
+          "온라인 이미지 AI가 일시 중단되어 인기 재고 식사 메뉴를 우선 추천해 드립니다.",
+          "オンライン画像AIが一時中断しているため、人気の在庫メニューを優先表示しています。"
         );
         safeShowNotice(
-          "AI nhận diện ảnh tạm chưa kết nối — đang hiển thị gợi ý dự phòng.",
-          "Visual AI unavailable — showing fallback store picks."
+          "AI ảnh tạm gián đoạn — đang hiển thị gợi ý món nổi bật.",
+          "Visual AI temporarily unavailable — showing featured meal picks."
         );
       }
 
@@ -429,6 +504,10 @@
           "完全一致がないため全メニューを表示しています"
         );
 
+    const fallbackBadge = vs.isFallback
+      ? `<span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">⚡ ${tr5("Gợi ý nổi bật · AI ảnh tạm gián đoạn", "Featured picks · Visual AI paused", "人气推荐 · 识图暂歇", "인기 추천 · 이미지 AI 지연", "人気提案・画像AI一時停止")}</span>`
+      : "";
+
     return `
       <div id="nbVisualSearchBanner" class="nb-glass-card nb-specular-edge nb-m2-panel relative z-10 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 rounded-2xl border border-[#234d38]/20 p-3.5 sm:p-4">
         <div class="flex items-center gap-3.5 min-w-0">
@@ -440,12 +519,13 @@
                 <span>${titlePrefix}</span>
               </span>
               <strong class="text-sm sm:text-base font-bold text-[#173727] truncate">${escHtml(vs.detectedFood || "")}</strong>
+              ${fallbackBadge}
             </div>
             ${vs.summary ? `<p class="mt-1 text-xs text-[#526348] leading-relaxed">${escHtml(vs.summary)}</p>` : ""}
             <p class="mt-0.5 text-[11px] font-semibold text-[#234d38]">${matchCountLabel}</p>
           </div>
         </div>
-        <button type="button" onclick="nbClearVisualSearch()" class="nb-tactile-btn-light shrink-0 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#dce2d4] bg-white px-4 py-1.5 text-xs font-semibold text-[#234d38] hover:border-[#ea580c] hover:text-[#ea580c] cursor-pointer">
+        <button type="button" onclick="nbClearVisualSearch()" class="nb-tactile-btn-light shrink-0 inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#dce2d4] bg-white px-4 py-1.5 text-xs font-semibold text-[#234d38] hover:border-[#ea580c] hover:text-[#ea580c] cursor-pointer">
           <span>✕</span>
           <span>${clearLabel}</span>
         </button>
@@ -667,27 +747,52 @@
   }
 
   function buildLocalFallbackMessage(q, hasImage) {
+    const query = (q || "").trim() || "gợi ý thực đơn cân bằng giàu đạm";
     let baseReply = null;
-    if (typeof window.nbAdviceReply === "function") {
+    let usedSmartM2 = false;
+
+    // Priority 1: Rich TDEE/Macro/Product-Card smart engine from nb-food-diary-ai.js
+    if (window.NBM2 && typeof window.NBM2.buildSmartAiReply === "function") {
       try {
-        baseReply = window.nbAdviceReply(q || "gợi ý thực đơn cân bằng");
+        baseReply = window.NBM2.buildSmartAiReply(query);
+        usedSmartM2 = !!(baseReply && typeof baseReply === "object");
       } catch (_) {}
     }
-    const note = `<div class="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800">⚡ ${tr5(
-      hasImage
-        ? "AI phân tích ảnh trực tuyến tạm gián đoạn — đang dùng Trợ lý dinh dưỡng nội bộ."
-        : "AI trực tuyến tạm gián đoạn — đang dùng Trợ lý dinh dưỡng nội bộ.",
-      hasImage
-        ? "Online Vision AI temporarily unavailable — using built-in nutrition assistant."
-        : "Online AI temporarily unavailable — using built-in nutrition assistant.",
-      "在线 AI 暂时无响应 — 已自动切换为本地营养顾问。",
-      "온라인 AI 응답 지연 — 내장 영양 어시스턴트로 자동 전환되었습니다.",
-      "オンラインAIが一時利用不可のため、内蔵栄養アシスタントで回答しています。"
-    )}</div>`;
+
+    // Priority 2: Core fallback nbAdviceReply only if M2 smart engine is unavailable
+    if (!baseReply && typeof window.nbAdviceReply === "function") {
+      try {
+        baseReply = window.nbAdviceReply(query);
+      } catch (_) {}
+    }
+
+    const badgeText = usedSmartM2
+      ? tr5(
+          hasImage
+            ? "Chế độ Trợ lý TDEE nội bộ · AI ảnh trực tuyến tạm gián đoạn"
+            : "Chế độ Trợ lý TDEE nội bộ · AI trực tuyến tạm gián đoạn",
+          hasImage
+            ? "Built-in TDEE Engine · Online Vision AI paused"
+            : "Built-in TDEE Engine · Online AI paused",
+          "内置 TDEE 营养引擎 · 在线 AI 暂时中断",
+          "내장 TDEE 엔진 · 온라인 AI 일시 지연",
+          "内蔵TDEEエンジン・オンラインAI一時停止"
+        )
+      : tr5(
+          "Trợ lý nội bộ · AI trực tuyến tạm gián đoạn",
+          "Built-in assistant · Online AI temporarily unavailable",
+          "本地营养顾问 · 在线 AI 暂时无响应",
+          "내장 어시스턴트 · 온라인 AI 일시 지연",
+          "内蔵アシスタント・オンラインAI一時停止"
+        );
+
+    const note = `<div class="mt-2.5 flex items-center"><span class="nb-ai-fallback-badge inline-flex items-center gap-1 rounded-full bg-amber-50/90 border border-amber-200/80 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800">⚡ ${escHtml(badgeText)}</span></div>`;
 
     if (baseReply && typeof baseReply === "object") {
       return {
         role: "assistant",
+        __fallback: true,
+        __usedSmartM2: usedSmartM2,
         vi: (baseReply.vi || "") + note,
         en: (baseReply.en || baseReply.vi || "") + note,
         zh: (baseReply.zh || baseReply.en || baseReply.vi || "") + note,
@@ -703,7 +808,7 @@
       "죄송합니다. AI가 잠시 바쁩니다. 매장의 고단백·고식이섬유 메뉴를 둘러보세요!",
       "申し訳ありません。AIが一時混み合っています。高タンパク・高食物繊維メニューをご覧ください。"
     );
-    return { role: "assistant", ...buildMultimodalBubbleObj(fallbackTxt + note) };
+    return { role: "assistant", __fallback: true, ...buildMultimodalBubbleObj(fallbackTxt + note) };
   }
 
   // ============================================================================
@@ -801,13 +906,20 @@
         if (fIdx !== -1 && previewHtml) {
           html = html.slice(0, fIdx) + previewHtml + "\n" + html.slice(fIdx);
         }
+        // Ensure compact, aligned flex layout on mobile (<640px) without overflow
+        html = html.replace(
+          '<form onsubmit="submitAdviceChat(event)" class="mt-4 flex gap-3 border-t border-[#dce2d4] pt-4">',
+          '<form onsubmit="submitAdviceChat(event)" class="mt-4 flex items-center gap-2 sm:gap-3 border-t border-[#dce2d4] pt-4">'
+        );
 
-        // Inject attach button right before <input id="adviceInput" and allow photo-only submission
+        // Inject attach button right before <input id="adviceInput" and allow photo-only submission + min-w-0
         const inputAnchor = '<input id="adviceInput"';
         const iIdx = html.indexOf(inputAnchor);
         if (iIdx !== -1) {
           html = html.slice(0, iIdx) + attachBtnHtml + "\n" + html.slice(iIdx);
           html = html.replace('<input id="adviceInput" required ', '<input id="adviceInput" ');
+          html = html.replace('class="min-h-[44px] flex-1 rounded-full', 'class="min-h-[44px] min-w-0 flex-1 rounded-full');
+          html = html.replace('px-6 py-3 text-sm font-semibold text-white', 'shrink-0 px-4 sm:px-6 py-3 text-sm font-semibold text-white');
         }
 
         return html;
@@ -933,6 +1045,8 @@
     __loaded: true,
     compressImageToBase64: nbCompressImageToBase64,
     clearVisualSearch: () => window.nbClearVisualSearch(),
+    buildLocalFallbackMessage,
+    pickSmartVisualFallback,
     isBusy: () => _visualSearchBusy || _adviceBusy
   };
 

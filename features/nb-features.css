@@ -256,7 +256,13 @@ body.nb-m2-mood-golden .nb-m2-bmi-bar {
 
 /* Real AI Visual Search camera trigger inside #headerSearch */
 #headerSearch.nb-has-vision-btn {
-  padding-right: 2.75rem !important;
+  padding-right: 2.9rem !important;
+}
+
+@media (min-width: 1280px) {
+  #headerSearch.nb-has-vision-btn {
+    padding-right: 4.5rem !important;
+  }
 }
 
 #headerSearch.nb-has-vision-btn::-webkit-search-cancel-button {

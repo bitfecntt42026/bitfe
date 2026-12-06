@@ -123,3 +123,25 @@
   - Bổ sung **Mobile Compact Rhythm** vào [features/nb-features.css](file:///d:/bitfe/features/nb-features.css) cho `@media (max-width: 639px)` (giữ nhịp xếp chồng gọn hơn trên màn hình nhỏ trong khi đảm bảo nút bấm `min-height: 44px`).
 - **File thay đổi**: `features/nb-value-sorter.js` (mới), `features/nb-features.css` (cập nhật), `index.html` (+1 `<script defer>`).
 - **Test & Sync**: `JS_PASS=18/18`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`; 0 lỗi JS/WebGL trên Desktop `1440×900` & Mobile `390×844` (`bodyWidth = 375.2px ≤ 390px`), kiểm chứng đủ 5 chế độ sort, click leader pill điều hướng `#/detail/1`, và i18n `en ↔ vi`. Đã backup `_backup_daily/latest_stable/`, commit & push `origin main` (GitHub) + đồng bộ Google Drive. Supabase: chỉ sửa frontend → bỏ qua deploy.
+
+
+---
+
+## Priority Fix Sprint (2026-12-06 23:12 +07:00) — Unified AI Vision/Diary Fallback (Hướng B), Header Camera UX & UTF-8 Emoji Audit + Supabase Edge Function Diagnosis
+- **1. Hợp nhất luồng AI (`nb-food-diary-ai.js` + `nb-ai-vision.js`)**:
+  - Expose `buildSmartAiReply(q)`, `generateDayPlan`, `generateBudgetPlan` lên `window.NBM2` trong [features/nb-food-diary-ai.js](file:///d:/bitfe/features/nb-food-diary-ai.js).
+  - Nâng cấp `buildLocalFallbackMessage(q, hasImage)` trong [features/nb-ai-vision.js](file:///d:/bitfe/features/nb-ai-vision.js): ưu tiên gọi `window.NBM2.buildSmartAiReply(q)` (có đầy đủ phân tích TDEE/Macro, thẻ sản phẩm `+ Giỏ`, `+ Nhật ký`, `3D`) trước khi mới rơi về `nbAdviceReply()`, kèm badge trạng thái 5 ngôn ngữ gọn đẹp (`.nb-ai-fallback-badge`).
+  - Nâng cấp Visual Search fallback (`pickSmartVisualFallback`): tự trích từ khóa tên file ảnh (hỗ trợ song ngữ VN/EN) và ưu tiên nhóm `meals` bán chạy còn hàng (`stock_quantity > 0`, `!is_sample`) thay vì lấy ngẫu nhiên 4 món đầu; gắn badge minh bạch `⚡ Gợi ý nổi bật · AI ảnh tạm gián đoạn` trên `#nbVisualSearchBanner`.
+  - Tối ưu bố cục nút Camera `#nbVisualSearchBtn` trong `#headerSearch` (`padding-right: 2.9rem`, `xl: 4.5rem` trong [features/nb-features.css](file:///d:/bitfe/features/nb-features.css) — tuyệt đối không đè chữ hay `<kbd>/</kbd>`) và thêm `min-w-0` + `items-center gap-2 sm:gap-3` cho form chat `#adviceInput` trên Mobile `390px`.
+- **2. Kiểm toán & Chuẩn hóa UTF-8 toàn dự án**:
+  - Quét nghiêm ngặt (strict `TextDecoder('utf-8', { fatal: true })` + regex C1/mojibake `ðŸ`, `Ã`, `Â`, `â€`, `\uFFFD`, BOM) trên toàn bộ **30/30 file** (`index.html`, `3d-*.js/css`, `features/*.js/css`, `*.md`): **0 file lỗi**, **0 chuỗi mojibake**, tất cả lưu chuẩn **UTF-8 (no BOM)**.
+- **3. Kết quả kiểm tra trực tiếp Supabase Edge Function `nb-ai-nutrition`**:
+  - Endpoint: `https://ezerqiqwaxmnifvqvlul.supabase.co/functions/v1/nb-ai-nutrition`
+  - `OPTIONS` preflight: **HTTP 200 OK**, `Access-Control-Allow-Origin: *` (CORS & Auth key hợp lệ).
+  - `POST` thực tế: **HTTP 502 Bad Gateway** với thông báo gốc từ Google Gemini API:
+    > `{"error":"This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-started)."}`
+  - **Khuyến nghị phía Supabase Dashboard**: Cập nhật tên model trong mã nguồn Edge Function `nb-ai-nutrition` từ `models/gemini-2.5-flash` sang `models/gemini-3.5-flash-lite` (hoặc model Gemini đang được mở cho project) rồi redeploy Edge Function; frontend đã sẵn sàng nhận phản hồi ngay lập tức mà không cần sửa thêm.
+- **4. Kiểm thử, Git & Drive**:
+  - Static check: `JS_PASS=18/18`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`, `TW_BAD=0`.
+  - Browser live test (Desktop `1440×900` & Mobile `390×844`): **0 lỗi JS/pageerror**, **0 chuỗi mojibake hiển thị**, **0px tràn ngang Mobile** (`body.width = 375.2px ≤ 390px`), upload `salmon-salad-test.png` ưu tiên chuẩn **Bowl cá hồi gạo lứt → Salad ức gà cải Kale → Tôm áp chảo bơ tỏi mùi tây → Quinoa bowl và rau củ**.
+  - Đã commit & push `origin main` (GitHub) + đồng bộ Google Drive.

@@ -1182,6 +1182,10 @@
     }
   }
 
+  M2.buildSmartAiReply = buildSmartAiReply;
+  M2.generateDayPlan = window.nbM2GenerateDayPlan;
+  M2.generateBudgetPlan = window.nbM2GenerateBudgetPlan;
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", installDiaryAiHooks);
   } else {
