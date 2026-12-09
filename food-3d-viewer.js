@@ -7783,10 +7783,17 @@
       syncBackgroundLoopsForModal();
     },
     setEcoMode: (on) => {
-      if (on) {
+      const flag = !!on;
+      ["nbHeroCanvas", "nbHeroFoodCanvas", "nbCombo3dCanvas"].forEach((id) => {
+        const el = typeof document !== "undefined" ? document.getElementById(id) : null;
+        if (el) el.style.display = flag ? "none" : "";
+      });
+      if (flag) {
         try { unmountHeroCaustics(); } catch (_) {}
         try { unmountHeroShowcase(); } catch (_) {}
         try { unmountComboTray(); } catch (_) {}
+      } else if (typeof window !== "undefined" && window.State && window.State.route === "shop") {
+        try { mountHeroShowcase(); } catch (_) {}
       }
     },
     getStats: () => ({

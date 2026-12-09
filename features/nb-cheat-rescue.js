@@ -544,7 +544,7 @@
                     const pm = getMacros(p);
                     return `
                       <div data-nb-cr-pid="${p.id}" class="flex items-center gap-2.5 rounded-xl border border-[#dce2d4] bg-white p-2.5">
-                        <img src="${esc(imgOf(p, "card"))}" alt="${esc(prodName(p))}" class="size-12 rounded-lg object-cover shrink-0">
+                        <img src="${esc(imgOf(p, "thumb"))}" alt="${esc(prodName(p))}" loading="lazy" decoding="async" class="size-12 rounded-lg object-cover shrink-0">
                         <div class="min-w-0 flex-1">
                           <p class="text-xs font-bold text-[#173727] truncate">${esc(prodName(p))}</p>
                           <p class="text-[11px] text-[#526348] tabular-nums">${pm.kcal} kcal · ${pm.protein}g P</p>
@@ -725,22 +725,20 @@
           <p class="text-[11px] font-bold text-[#526348] mb-2">
             ✏️ ${t5("Hoặc nhập món bất kỳ:", "Or enter a custom meal:", "或手动输入任意餐食：", "또는 직접 입력:", "または自由入力:")}
           </p>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <input id="nbCrCustomName" type="text" value="${esc(state.customName)}"
               placeholder="${esc(t5("VD: Bánh kem 1 lát", "e.g. 1 slice of cake", "例如：蛋糕1块", "예: 케이크 1조각", "例: ケーキ1切れ"))}"
-              class="sm:col-span-2 rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
+              class="sm:col-span-5 rounded-xl border border-[#dce2d4] bg-white px-3 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
             <input id="nbCrCustomKcal" type="number" min="50" max="4000" value="${esc(state.customKcal)}"
               placeholder="${esc(t5("Kcal (VD: 450)", "Kcal (e.g. 450)", "热量 (如 450)", "Kcal (예: 450)", "Kcal (例: 450)"))}"
-              class="rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-            <div class="flex gap-1.5">
-              <input id="nbCrCustomSugar" type="number" min="0" max="300" value="${esc(state.customSugar)}"
-                placeholder="${esc(t5("Đường (g)", "Sugar (g)", "糖 (g)", "당 (g)", "糖 (g)"))}"
-                class="w-full min-w-0 rounded-xl border border-[#dce2d4] bg-white px-2.5 py-1.5 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-              <button id="nbCrApplyCustomBtn" type="button"
-                class="shrink-0 rounded-xl bg-[#234d38] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
-                ${t5("Tính", "Calc", "计算", "계산", "計算")}
-              </button>
-            </div>
+              class="sm:col-span-3 rounded-xl border border-[#dce2d4] bg-white px-3 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
+            <input id="nbCrCustomSugar" type="number" min="0" max="300" value="${esc(state.customSugar)}"
+              placeholder="${esc(t5("Đường (g)", "Sugar (g)", "糖 (g)", "당 (g)", "糖 (g)"))}"
+              class="sm:col-span-2 w-full min-w-0 rounded-xl border border-[#dce2d4] bg-white px-2.5 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
+            <button id="nbCrApplyCustomBtn" type="button"
+              class="sm:col-span-2 shrink-0 rounded-xl bg-[#234d38] px-3 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
+              ${t5("Tính", "Calc", "计算", "계산", "計算")}
+            </button>
           </div>
         </div>
       </div>

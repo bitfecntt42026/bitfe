@@ -467,7 +467,7 @@
                   </div>` : ""}
                 <div>
                   <p class="text-[11px] font-bold uppercase tracking-wider text-[#526348] mb-1.5">
-                    🔥 ${M2.tr5("Từ khóa tìm nhiều (không dấu)", "Trending Organic Keywords", "热门有机搜索词", "인기 유기농 키워드", "人気の検索キーワード")}
+                    🔥 ${M2.tr5("Từ khóa tìm nhiều", "Trending Organic Keywords", "热门有机搜索词", "인기 유기농 키워드", "人気の検索キーワード")}
                   </p>
                   <div class="flex flex-wrap gap-1.5">
                     ${trending.map(t => `
@@ -1269,9 +1269,9 @@
 
   const prodName = (p) => (window.NBM2 && window.NBM2.prodName ? window.NBM2.prodName(p) : (window.pname ? window.pname(p) : (p && (p.name_vi || p.name_en)) || ""));
 
-  function prodImg(p) {
+  function prodImg(p, size) {
     if (!p) return "";
-    if (typeof window.imgSrc === "function") return window.imgSrc(p, "card");
+    if (typeof window.imgSrc === "function") return window.imgSrc(p, size || "card");
     return p.image_url || "";
   }
 
@@ -1399,7 +1399,7 @@
             return `
               <div class="flex items-center justify-between gap-2.5 rounded-xl border border-[#dce2d4] bg-white/95 p-2.5 shadow-2xs hover:border-[#234d38]/35 transition-colors">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <img src="${escHtml(prodImg(p))}" alt="${escHtml(prodName(p))}" class="size-12 shrink-0 rounded-lg object-cover bg-[#f4f6f0]">
+                  <img src="${escHtml(prodImg(p, "thumb"))}" alt="${escHtml(prodName(p))}" loading="lazy" decoding="async" class="size-12 shrink-0 rounded-lg object-cover bg-[#f4f6f0]">
                   <div class="min-w-0">
                     <a href="#/products/${p.id}" onclick="event.preventDefault(); navigate('detail', ${p.id})" class="block text-xs font-bold text-[#173727] hover:text-[#ea580c] truncate">${escHtml(prodName(p))}</a>
                     <div class="text-[11px] text-[#526348] tabular-nums">
@@ -2775,7 +2775,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261209k";
+      s.src = "./features/nb-fridge-chef.js?v=20261209m";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2815,7 +2815,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261209k";
+      s.src = "./features/nb-cheat-rescue.js?v=20261209m";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

@@ -137,12 +137,35 @@ async function callGeminiWithFallback(
   throw new Error(lastError);
 }
 
+const _rateBuckets = new Map<string, number[]>();
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_REQ = 24;
+
+function checkRateLimit(req: Request): boolean {
+  const fwd = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "anon";
+  const key = fwd.split(",")[0].trim() || "anon";
+  const now = Date.now();
+  const list = (_rateBuckets.get(key) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (list.length >= RATE_MAX_REQ) return false;
+  list.push(now);
+  _rateBuckets.set(key, list);
+  if (_rateBuckets.size > 500) {
+    for (const [k, ts] of _rateBuckets.entries()) {
+      if (!ts.some((t) => now - t < RATE_WINDOW_MS)) _rateBuckets.delete(k);
+    }
+  }
+  return true;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { status: 200, headers: corsHeaders });
   }
   if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+  if (!checkRateLimit(req)) {
+    return jsonResponse({ error: "Too many requests. Please wait a minute and try again." }, 429);
   }
 
   const apiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
@@ -151,8 +174,15 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const rawLen = Number(req.headers.get("content-length") || 0);
+    if (rawLen > 4_500_000) {
+      return jsonResponse({ error: "Request body too large." }, 413);
+    }
     const body = await req.json();
     const mode = String(body?.mode || "chat");
+    if (!["chat", "visual_search", "fridge_chef"].includes(mode)) {
+      return jsonResponse({ error: "Unsupported mode." }, 400);
+    }
     const language = String(body?.language || "vi");
     const targetLang = langLabel(language);
     const catalogJson = summarizeCatalog(body?.catalog);

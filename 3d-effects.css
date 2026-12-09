@@ -88,8 +88,8 @@ header.nb-header-scrolled {
   }
 }
 
-/* Hairline Specular Top-Light Border for Studio Surfaces */
-.nb-specular-edge {
+/* Hairline Specular Top-Light Border for Studio Surfaces (preserve .fixed elements like #nbBackToTop) */
+.nb-specular-edge:not(.fixed) {
   position: relative;
 }
 .nb-specular-edge::after {
@@ -197,8 +197,10 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
 }
 
 /* Tactile 3D Primary CTA Button (physical depth + press compression) */
-.nb-tactile-btn {
+.nb-tactile-btn:not(.fixed):not(.absolute) {
   position: relative;
+}
+.nb-tactile-btn {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.26),
     inset 0 -2px 0 rgba(0, 0, 0, 0.18),
@@ -654,7 +656,13 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
     box-shadow 0.28s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
-/* Scroll-triggered 3D Reveal (sections, Smart Combos, Product Cards) */
+/* Scroll-triggered 3D Reveal (sections, Smart Combos) — product grid cards remain immediately visible */
+#nbShopGridArea article.nb-reveal-3d,
+#nbShopGridArea article.nb-tilt-card.nb-reveal-3d {
+  opacity: 1;
+  --nb-reveal-y: 0px;
+  --nb-reveal-rx: 0deg;
+}
 .nb-reveal-3d {
   opacity: 0;
   --nb-reveal-y: 26px;
@@ -826,6 +834,9 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
   border: none;
   cursor: pointer;
   transition: background-color 0.2s var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1)), color 0.2s ease, box-shadow 0.2s ease;
+}
+.nb-qv-mode-tab.hidden {
+  display: none !important;
 }
 
 .nb-qv-mode-tab:hover {
@@ -1550,7 +1561,8 @@ header.nb-header-scrolled.nb-header-golden {
 .nb-quick-chip-3d {
   display: inline-flex;
   align-items: center;
-  padding: 0.22rem 0.68rem;
+  min-height: 36px;
+  padding: 0.35rem 0.78rem;
   border-radius: 9999px;
   border: 1px solid rgba(35, 77, 56, 0.16);
   background: rgba(255, 255, 255, 0.88);
@@ -1734,4 +1746,12 @@ header.nb-header-scrolled.nb-header-golden {
 }
 html.nb-eco-mode .nb-hero-bg-video {
   display: none !important;
+}
+
+@media (max-width: 767px) {
+  .nb-glass-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(255, 255, 255, 0.96);
+  }
 }

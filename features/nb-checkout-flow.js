@@ -1692,6 +1692,9 @@
           </div>
         </div>
 
+        <!-- Live Validation Message -->
+        <p id="nbQtValidationErr" class="hidden rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700"></p>
+
         <!-- Live Result Card -->
         <div id="nbQtResultBox" class="rounded-2xl border border-[#c6dcc8] bg-white p-4 space-y-3 tabular-nums">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1739,6 +1742,7 @@
       modal.id = "nbQuickTdeeModal";
       modal.setAttribute("role", "dialog");
       modal.setAttribute("aria-modal", "true");
+      modal.setAttribute("aria-label", "Quick BMI & TDEE Calculator");
       modal.className = "fixed inset-0 z-[87] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs";
       modal.addEventListener("click", (e) => { if (e.target === modal) window.nbCloseQuickTdeeModal(); });
       document.body.appendChild(modal);
@@ -1761,8 +1765,46 @@
   };
 
   window.nbUpdateQuickTdeeField = function (field, val) {
-    if (field === "gender" || field === "goal") tdeeForm[field] = String(val);
-    else tdeeForm[field] = Number(val) || tdeeForm[field];
+    const rawStr = String(val ?? "").trim();
+    const numVal = Number(rawStr);
+    const bounds = {
+      age: { min: 14, max: 95, id: "nbQtAge", label: t5("Tuổi (14–95)", "Age (14–95)", "年龄 (14–95)", "나이 (14–95)", "年齢 (14–95)") },
+      height: { min: 120, max: 230, id: "nbQtHeight", label: t5("Chiều cao (120–230 cm)", "Height (120–230 cm)", "身高 (120–230 cm)", "키 (120–230 cm)", "身長 (120–230 cm)") },
+      weight: { min: 30, max: 220, id: "nbQtWeight", label: t5("Cân nặng (30–220 kg)", "Weight (30–220 kg)", "体重 (30–220 kg)", "체중 (30–220 kg)", "体重 (30–220 kg)") }
+    };
+    const errEl = document.getElementById("nbQtValidationErr");
+    const errMsgs = [];
+
+    if (field === "gender" || field === "goal") {
+      tdeeForm[field] = String(val);
+    } else if (field === "activity") {
+      tdeeForm[field] = Number(val) || 1.375;
+    } else if (bounds[field]) {
+      const b = bounds[field];
+      const inp = document.getElementById(b.id);
+      if (!rawStr || !Number.isFinite(numVal) || numVal < b.min || numVal > b.max) {
+        if (inp) inp.classList.add("nb-m2-field-err");
+        errMsgs.push(t5(
+          `${b.label} không hợp lệ — đang tạm tính theo giới hạn an toàn.`,
+          `${b.label} is out of range — preview uses safe bounds.`,
+          `${b.label} 超出有效范围，当前按安全边界估算。`,
+          `${b.label} 범위가 올바르지 않아 안전 범위로 임시 계산합니다.`,
+          `${b.label} が範囲外のため安全範囲で試算しています。`
+        ));
+      } else {
+        if (inp) inp.classList.remove("nb-m2-field-err");
+        tdeeForm[field] = numVal;
+      }
+    }
+    if (errEl) {
+      if (errMsgs.length) {
+        errEl.textContent = errMsgs[0];
+        errEl.classList.remove("hidden");
+      } else {
+        errEl.textContent = "";
+        errEl.classList.add("hidden");
+      }
+    }
     saveTdeeProfile(tdeeForm);
     // Re-render only result box & apply button to keep input focus intact
     const m = computeMetrics(tdeeForm);

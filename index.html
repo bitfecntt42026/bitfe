@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209k">
+  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209m">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="importmap">
     {
@@ -43,15 +43,15 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./3d-effects.css?v=20261209k">
-  <script defer src="./app-core.js?v=20261209k"></script>
-  <script defer src="./food-3d-viewer.js?v=20261209k"></script>
-  <script defer src="./3d-engine.js?v=20261209k"></script>
+  <link rel="stylesheet" href="./3d-effects.css?v=20261209m">
+  <script defer src="./app-core.js?v=20261209m"></script>
+  <script defer src="./food-3d-viewer.js?v=20261209m"></script>
+  <script defer src="./3d-engine.js?v=20261209m"></script>
   <!-- [M2 Features] Consolidated architecture (nb-nutrition-ai.js lazy-loaded on demand) -->
-  <link rel="stylesheet" href="./features/nb-features.css?v=20261209k">
-  <script defer src="./features/nb-core.js?v=20261209k"></script>
-  <script defer src="./features/nb-shop-ux.js?v=20261209k"></script>
-  <script defer src="./features/nb-checkout-flow.js?v=20261209k"></script>
+  <link rel="stylesheet" href="./features/nb-features.css?v=20261209m">
+  <script defer src="./features/nb-core.js?v=20261209m"></script>
+  <script defer src="./features/nb-shop-ux.js?v=20261209m"></script>
+  <script defer src="./features/nb-checkout-flow.js?v=20261209m"></script>
   <style>
     /* BẢNG 10 MÀU CHUẨN ĐỒNG NHẤT CỦA NOURISHBITFE */
     :root {
@@ -454,16 +454,16 @@
     </div>
 
     <div
-      class="relative z-10 mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:py-3.5 sm:px-8 lg:px-16">
+      class="relative z-10 mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:gap-2.5 px-3 py-2 sm:py-3.5 sm:px-8 lg:px-16">
       <a href="#/" onclick="event.preventDefault(); navigate('shop')"
-        class="order-1 inline-flex min-h-[44px] items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-[#234d38]">
-        <span class="flex size-10 items-center justify-center rounded-2xl bg-[#e8f5e9] text-[#234d38] shadow-xs">
-          <svg class="size-6 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        class="order-1 inline-flex min-h-[40px] sm:min-h-[44px] items-center gap-2 sm:gap-2.5 min-w-0 focus-visible:outline-2 focus-visible:outline-[#234d38]">
+        <span class="flex size-8 sm:size-10 shrink-0 items-center justify-center rounded-2xl bg-[#e8f5e9] text-[#234d38] shadow-xs">
+          <svg class="size-5 sm:size-6 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
             <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
           </svg>
         </span>
-        <span class="font-heading text-lg font-bold tracking-tight text-[#234d38] sm:text-xl">NourishBitfe <span class="font-normal text-[#4d6342]">Organics</span></span>
+        <span class="font-heading text-base font-bold tracking-tight text-[#234d38] sm:text-xl truncate">NourishBitfe <span class="font-normal text-[#4d6342] hidden xs:inline sm:inline">Organics</span></span>
       </a>
 
       <!-- Ô tìm kiếm trên Header (giữa logo và cụm nút ngôn ngữ/giỏ hàng, xuống dòng riêng rộng 100% trên điện thoại) -->
@@ -474,33 +474,33 @@
             <circle cx="11" cy="11" r="7"></circle>
             <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
           </svg>
-          <input id="headerSearch" type="search" oninput="handleHeaderSearch(this.value)"
+          <input id="headerSearch" type="search" oninput="handleHeaderSearch(this.value)" onfocus="if(!this.value.trim()&&typeof handleHeaderSearch==='function')handleHeaderSearch('')"
             placeholder="Tìm món ăn, thành phần, dinh dưỡng..."
-            class="min-h-[42px] w-full rounded-full border border-[#cfe8d5] bg-white/95 pl-10 pr-4 py-2 text-xs sm:text-sm text-[#30382e] placeholder:text-[#526348] shadow-sm focus:border-[#234d38] focus:outline-none focus:ring-2 focus:ring-[#cfe8d5]">
-          <div id="nbSearchDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border border-[#dce2d4] nb-glass-card nb-specular-edge p-2 shadow-xl max-h-[380px] overflow-y-auto"></div>
+            class="min-h-[38px] sm:min-h-[42px] w-full rounded-full border border-[#cfe8d5] bg-white/95 pl-10 pr-4 py-1.5 sm:py-2 text-xs sm:text-sm text-[#30382e] placeholder:text-[#526348] shadow-sm focus:border-[#234d38] focus:outline-none focus:ring-2 focus:ring-[#cfe8d5]">
+          <div id="nbSearchDropdown" class="hidden absolute left-0 right-0 top-full mt-2.5 z-50 rounded-2xl border border-[#dce2d4] nb-glass-card nb-specular-edge p-2 shadow-xl max-h-[380px] overflow-y-auto"></div>
         </div>
       </div>
 
-      <div class="order-2 flex items-center justify-end gap-2 sm:gap-2.5 sm:order-3">
+      <div class="order-2 flex items-center justify-end gap-1.5 sm:gap-2.5 sm:order-3 shrink-0">
         <div class="relative flex items-center">
           <select id="langSelector" onchange="selectLanguage(this.value)" aria-label="Language"
-            class="min-h-[38px] max-w-[126px] sm:max-w-none truncate whitespace-nowrap appearance-none rounded-full border border-[#d9dfd2] bg-[#f0f3e8] pl-3 pr-7 py-1 text-xs font-semibold text-[#234d38] shadow-xs hover:border-[#648358] focus:outline-hidden transition-colors cursor-pointer">
+            class="min-h-[40px] max-w-[104px] sm:max-w-none truncate whitespace-nowrap appearance-none rounded-full border border-[#d9dfd2] bg-[#f0f3e8] pl-2.5 sm:pl-3 pr-6 sm:pr-7 py-1 text-xs font-semibold text-[#234d38] shadow-xs hover:border-[#648358] focus:outline-hidden transition-colors cursor-pointer">
             <option value="vi">Tiếng Việt (VI)</option>
             <option value="en">English (EN)</option>
             <option value="zh">简体中文 (ZH)</option>
             <option value="ko">한국어 (KO)</option>
             <option value="ja">日本語 (JA)</option>
           </select>
-          <div class="pointer-events-none absolute right-2.5 flex items-center text-[#234d38]">
+          <div class="pointer-events-none absolute right-2 flex items-center text-[#234d38]">
             <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
           </div>
         </div>
         <button id="authButton" type="button" onclick="handleGoogleAuth()" data-nb-magnetic
-          class="nb-tactile-btn inline-flex min-h-[42px] items-center justify-center rounded-full bg-[#234d38] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#193c2a] transition-colors">
+          class="nb-tactile-btn inline-flex min-h-[38px] sm:min-h-[42px] items-center justify-center whitespace-nowrap rounded-full bg-[#234d38] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#193c2a] transition-colors max-w-[148px] sm:max-w-none truncate">
           Đăng nhập bằng Google
         </button>
         <button id="headerCartButton" onclick="navigate('cart')" data-nb-magnetic
-          class="nb-tactile-btn-light inline-flex min-h-[42px] min-w-[42px] items-center justify-center gap-2 rounded-full border border-[#d9dfd2] bg-white px-3 sm:px-3.5 py-2 text-[#234d38] hover:bg-[#e8f5e9] transition-all" aria-label="Xem giỏ hàng / Shopping cart">
+          class="nb-tactile-btn-light inline-flex min-h-[38px] sm:min-h-[42px] min-w-[38px] sm:min-w-[42px] items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-[#d9dfd2] bg-white px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[#234d38] hover:bg-[#e8f5e9] transition-all" aria-label="Xem giỏ hàng / Shopping cart">
           <svg class="size-5 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
           </svg>
@@ -524,7 +524,7 @@
   <div id="nbToastContainer" class="fixed top-4 right-4 sm:top-auto sm:bottom-6 sm:right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <footer
-    class="nb-footer-3d relative overflow-hidden border-t border-[#dce2d4] bg-gradient-to-br from-[#fafaf5] via-[#e8f5e9]/40 to-[#fff3e0]/30 px-6 pt-12 pb-32 sm:pb-14 sm:px-8 lg:px-16 mt-16">
+    class="nb-footer-3d relative overflow-hidden border-t border-[#dce2d4] bg-gradient-to-br from-[#fafaf5] via-[#e8f5e9]/40 to-[#fff3e0]/30 px-6 pt-12 pb-40 sm:pb-14 sm:px-8 lg:px-16 mt-16">
     <!-- Họa tiết lá xanh nhạt nền footer -->
     <svg class="pointer-events-none select-none absolute -left-8 -bottom-8 size-44 text-[#88b394] opacity-20"
       viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">

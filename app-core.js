@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261209k");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261209m");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209k");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209m");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261209k")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261209m")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -209,7 +209,7 @@
         description_vi: "Kết hợp giòn ngon từ yến mạch, các loại hạt, quả sấy và mật ong, cung cấp 200-240 kcal cho mỗi khẩu phần 50g.",
         description_en: "A crunchy blend of oats, nuts, dried fruits, and honey, providing 200-240 kcal per 50g serving.",
         category: "snacks",
-        image_url: "https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=1000&q=85",
+        image_url: "https://images.unsplash.com/photo-1682622110332-d50f50b7146d?auto=format&fit=crop&w=1000&q=85",
         price_vnd: 89000,
         original_price_vnd: 109000,
         stock_quantity: 25,
@@ -414,7 +414,7 @@
         description_vi: "Tôm tươi bóc vỏ áp chảo cùng bơ nhạt hoặc dầu olive, tỏi băm và mùi tây thơm lừng, cung cấp 24-28g đạm nạc.",
         description_en: "Peeled fresh shrimp pan-seared with unsalted butter or olive oil, minced garlic, and parsley, delivering 24-28g of lean protein.",
         category: "meals",
-        image_url: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=1000&q=85",
+        image_url: "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=1000&q=85",
         price_vnd: 95000,
         original_price_vnd: 110000,
         stock_quantity: 14,
@@ -496,7 +496,7 @@
         description_vi: "SẢN PHẨM MẪU minh họa nhóm Gia vị & nguyên liệu lành mạnh.",
         description_en: "SAMPLE INVENTORY — catalog example only for clean-cooking seasonings & ingredients.",
         category: "ingredients",
-        image_url: "https://images.unsplash.com/photo-1581441363689-1f3c3c414635?auto=format&fit=crop&w=1000&q=85",
+        image_url: "https://images.unsplash.com/photo-1649127473471-6c6b78919415?auto=format&fit=crop&w=1000&q=85",
         price_vnd: 95000,
         original_price_vnd: null,
         stock_quantity: 0,
@@ -584,6 +584,16 @@
     let NB_AUTH_ROLE = null;
     let NB_AUTH_BUSY = false;
 
+    function nbSafeJsonParse(raw, fallback) {
+      if (!raw || typeof raw !== "string") return fallback;
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed === null || parsed === undefined ? fallback : parsed;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
     // ============================================================================
     // 3. STATE
     // ============================================================================
@@ -609,7 +619,7 @@
       cart: {},
       cartSelection: {},
       cartNotes: {},
-      recentViews: JSON.parse(localStorage.getItem("nb_recent_views") || '[]'),
+      recentViews: nbSafeJsonParse(localStorage.getItem("nb_recent_views"), []),
       paymentMethod: "cod",
       commissionBps: Number(localStorage.getItem("nb_comm_bps") ?? 235),
       signedIn: false,
@@ -634,8 +644,8 @@
       health: {}, healthForm: null, weekPlan: null, _avoidInit: false,
       reviews: {}, compare: [], compareMode: "serving",
       diary: [], diaryDate: "", coupons: [], couponInfo: null,
-      deletedCoupons: JSON.parse(localStorage.getItem("nb_deleted_coupons") || "[]"),
-      deletedReviews: JSON.parse(localStorage.getItem("nb_deleted_reviews") || "[]"),
+      deletedCoupons: nbSafeJsonParse(localStorage.getItem("nb_deleted_coupons"), []),
+      deletedReviews: nbSafeJsonParse(localStorage.getItem("nb_deleted_reviews"), []),
       orderFilter: "all", orderSearch: "",
       statsRange: "7d", statsData: null, statsLoading: false, printSelected: {}, orderMeta: {},
       editorOpen: false,
@@ -677,7 +687,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209k`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209m`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -783,9 +793,24 @@
     const NB_PLACEHOLDER_IMG = "data:image/svg+xml;utf8," + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e8f5e9"/><path d="M200 110 C160 140 150 200 200 240 C250 200 240 140 200 110 Z" fill="#234d38"/></svg>'
     );
+    const NB_BROKEN_OR_MISMATCHED_IMG_MAP = {
+      "photo-1517673132405-a56a62b18caf": "https://images.unsplash.com/photo-1682622110332-d50f50b7146d",
+      "photo-1565557623262-b51c2513a641": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b",
+      "photo-1581441363689-1f3c3c414635": "https://images.unsplash.com/photo-1649127473471-6c6b78919415"
+    };
     function safeImgUrl(url, size = 'card') {
-      const s = String(url || "").trim();
+      let s = String(url || "").trim();
       if (!s || !/^https?:\/\//i.test(s)) return NB_PLACEHOLDER_IMG;
+      if (/^https?:\/\/lh\d*\.google(?:usercontent)?\.com\//i.test(s)) {
+        s = "https://images.unsplash.com/photo-1540420828642-fca2c5c18abe";
+      } else {
+        for (const badId in NB_BROKEN_OR_MISMATCHED_IMG_MAP) {
+          if (s.includes(badId)) {
+            s = NB_BROKEN_OR_MISMATCHED_IMG_MAP[badId];
+            break;
+          }
+        }
+      }
       if (s.includes("images.unsplash.com")) {
         const base = s.split("?")[0];
         if (size === 'thumb') return `${base}?auto=format&fit=crop&w=160&q=75`;
@@ -803,6 +828,10 @@
     const pnotes = p => esc(trf(p && p.nutrition_notes_vi, p && p.nutrition_notes_en, p && p.nutrition_notes_zh, p && p.nutrition_notes_ko, p && p.nutrition_notes_ja));
     const porigin = p => esc(trf(p && p.origin_vi, p && p.origin_en, p && p.origin_zh, p && p.origin_ko, p && p.origin_ja));
     const pstorage = p => esc(trf(p && p.storage_vi, p && p.storage_en, p && p.storage_zh, p && p.storage_ko, p && p.storage_ja));
+    Object.assign(window, {
+      tr, trf, money, isSample, fmtNum, esc, nbT,
+      safeImgUrl, safeUrl, imgSrc, pname, pdesc, pingr, pvit, pnotes, porigin, pstorage
+    });
 
     // Bộ biểu tượng SVG thống nhất (nét mảnh, cùng độ dày stroke-width 2)
     function nbSvg(name, cls = "size-4 inline-block align-middle") {
@@ -916,6 +945,7 @@
       saveStorage();
       if (["zh", "ko", "ja"].includes(next) && !_nbLoadedDicts[next]) {
         await nbLoadLangDict(next);
+        if (State.language !== next) return;
       }
       renderAll();
     }
@@ -929,11 +959,11 @@
 
     function categoryName(cat) {
       const map = {
-        all: tr("Tất cả sản phẩm", "All products", "全部商品"),
-        meals: tr("Món nấu chín", "Ready meals", "熟食便当"),
-        snacks: tr("Đồ ăn nhẹ", "Healthy snacks", "健康零食"),
-        supplements: tr("Thực phẩm bổ sung", "Supplements", "营养补充"),
-        ingredients: tr("Gia vị & nguyên liệu", "Pantry & spices", "原料与调味")
+        all: tr("Tất cả sản phẩm", "All products", "全部商品", "전체 상품", "すべての商品"),
+        meals: tr("Món nấu chín", "Ready meals", "熟食便当", "간편 식사", "調理済みメニュー"),
+        snacks: tr("Đồ ăn nhẹ", "Healthy snacks", "健康零食", "건강 간식", "ヘルシースナック"),
+        supplements: tr("Thực phẩm bổ sung", "Supplements", "营养补充", "영양 보충제", "栄養補助食品"),
+        ingredients: tr("Gia vị & nguyên liệu", "Pantry & spices", "原料与调味", "식재료 및 양념", "調味料・食材")
       };
       return map[cat] || cat;
     }
@@ -1032,7 +1062,7 @@
       const navItem = (route, vi, en, zh, ko, ja) => {
         const active = State.route === route;
         return `
-          <a href="#/${route === 'shop' ? '' : route}" onclick="event.preventDefault(); navigate('${route}')" class="inline-flex min-h-[40px] items-center rounded-full px-3.5 py-1.5 text-xs sm:text-sm whitespace-nowrap transition-all duration-200 cursor-pointer select-none ${
+          <a href="#/${route === 'shop' ? '' : route}" onclick="event.preventDefault(); navigate('${route}')" class="inline-flex min-h-[34px] sm:min-h-[40px] items-center rounded-full px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-xs sm:text-sm whitespace-nowrap transition-all duration-200 cursor-pointer select-none ${
             active 
               ? 'bg-[#234d38] text-white font-bold shadow-xs scale-[1.02]' 
               : 'text-[#234d38] hover:bg-[#e8f5e9] font-medium'
@@ -1423,7 +1453,7 @@
       const track = document.getElementById("nbShowcaseCarouselTrack");
       if (track) {
         track.innerHTML = data.items.map(p => `
-          <div class="w-[230px] sm:w-[250px] flex-shrink-0 snap-start">
+          <div class="w-[230px] sm:w-[250px] flex-shrink-0 snap-start flex">
             ${renderProductCard(p, 10)}
           </div>
         `).join("");
@@ -1467,17 +1497,17 @@
               <p class="mt-0.5 text-xs text-[#526348]">${subtitle}</p>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="const c=document.getElementById('${id}');if(c)c.scrollBy({left:-280,behavior:'smooth'})" class="flex size-8 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors" aria-label="Cuộn danh sách sang trái">
+              <button type="button" onclick="const c=document.getElementById('${id}');if(c)c.scrollBy({left:-280,behavior:'smooth'})" class="flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="Cuộn danh sách sang trái">
                 ‹
               </button>
-              <button type="button" onclick="const c=document.getElementById('${id}');if(c)c.scrollBy({left:280,behavior:'smooth'})" class="flex size-8 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors" aria-label="Cuộn danh sách sang phải">
+              <button type="button" onclick="const c=document.getElementById('${id}');if(c)c.scrollBy({left:280,behavior:'smooth'})" class="flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="Cuộn danh sách sang phải">
                 ›
               </button>
             </div>
           </div>
           <div id="${id}" class="flex gap-4 overflow-x-auto pb-6 pt-2 px-1 no-scrollbar scroll-smooth snap-x nb-carousel-mask">
             ${products.map(p => `
-              <div class="w-[230px] sm:w-[250px] flex-shrink-0 snap-start">
+              <div class="w-[230px] sm:w-[250px] flex-shrink-0 snap-start flex">
                 ${renderProductCard(p, 10)}
               </div>
             `).join("")}
@@ -1760,8 +1790,8 @@
       const headingHtml = `
       <div id="nbMenuGridHeading" class="relative z-10 mb-4 flex items-center justify-between scroll-mt-28">
         <h2 class="text-lg sm:text-xl font-bold text-[#234d38] font-heading">
-          ${State.category === "all" ? tr("Tất cả thực đơn", "All Menu Items", "所有菜单商品") : categoryName(State.category)}
-          <span class="ml-1 text-xs font-normal text-[#526348]">(${filtered.length} ${tr("món", "items", "款")})</span>
+          ${State.category === "all" ? tr("Tất cả thực đơn", "All Menu Items", "所有菜单商品", "전체 메뉴", "すべてのメニュー") : categoryName(State.category)}
+          <span class="ml-1 text-xs font-normal text-[#526348]">(${filtered.length} ${tr("món", "items", "款", "개", "品")})</span>
         </h2>
       </div>
       ${proSortHtml}
@@ -2260,13 +2290,13 @@
                   <p id="nbShowcaseCarouselSubtitle" class="text-xs text-[#526348]">${sc.subtitle}</p>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="const c=document.getElementById('nbShowcaseCarouselTrack');if(c)c.scrollBy({left:-280,behavior:'smooth'})" class="flex size-8 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="${tr("Cuộn danh sách sang trái", "Scroll left")}">‹</button>
-                  <button type="button" onclick="const c=document.getElementById('nbShowcaseCarouselTrack');if(c)c.scrollBy({left:280,behavior:'smooth'})" class="flex size-8 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="${tr("Cuộn danh sách sang phải", "Scroll right")}">›</button>
+                  <button type="button" onclick="const c=document.getElementById('nbShowcaseCarouselTrack');if(c)c.scrollBy({left:-280,behavior:'smooth'})" class="flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="${tr("Cuộn danh sách sang trái", "Scroll left")}">‹</button>
+                  <button type="button" onclick="const c=document.getElementById('nbShowcaseCarouselTrack');if(c)c.scrollBy({left:280,behavior:'smooth'})" class="flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="${tr("Cuộn danh sách sang phải", "Scroll right")}">›</button>
                 </div>
               </div>
               <div id="nbShowcaseCarouselTrack" class="flex gap-4 overflow-x-auto pb-6 pt-2 px-1 no-scrollbar scroll-smooth snap-x nb-carousel-mask">
                 ${sc.items.map(p => `
-                  <div class="w-[230px] sm:w-[250px] flex-shrink-0 snap-start">
+                  <div class="w-[230px] sm:w-[250px] flex-shrink-0 snap-start flex">
                     ${renderProductCard(p, 10)}
                   </div>
                 `).join("")}
@@ -3580,12 +3610,7 @@
           }).catch(() => {})
         );
       } else {
-        const loadGuestCoupons = () => { nbLoadCoupons({ silent: true }).catch(() => {}); };
-        if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
-          window.requestIdleCallback(loadGuestCoupons, { timeout: 1500 });
-        } else {
-          setTimeout(loadGuestCoupons, 1200);
-        }
+        nbLoadCoupons({ silent: true, cacheOnly: true }).catch(() => {});
       }
       Promise.allSettled(bgTasks);
     }
@@ -3593,7 +3618,9 @@
     let NB_LAST_UID = undefined;
     if (typeof window !== "undefined" && !window._nbPromoTimer) {
       window._nbPromoTimer = setInterval(() => {
-        if (typeof nbAdvancePromoBanner === "function") nbAdvancePromoBanner();
+        if (State.route === "shop" && typeof document !== "undefined" && !document.hidden && typeof nbAdvancePromoBanner === "function") {
+          nbAdvancePromoBanner();
+        }
       }, 6000);
     }
 
@@ -3753,15 +3780,19 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (!h || !h.target || nbNutri(p) === null) return { kind: "none" };
       const per = Number(h.target) / 3;
       const kcal = Number(p.calories_kcal), pro = Number(p.protein_g) || 0, fib = Number(p.fiber_g) || 0;
-      if (h.goal === "lose" && kcal <= per && fib >= 3) return { kind: "fit", vi: "Hợp mục tiêu giảm cân", en: "Fits your weight-loss goal" };
-      if (h.goal === "gain" && pro >= 20) return { kind: "fit", vi: "Giàu đạm cho mục tiêu tăng cơ", en: "High protein for muscle gain" };
-      if (h.goal === "keep" && kcal <= per * 1.25 && kcal >= per * 0.5) return { kind: "fit", vi: "Hợp mục tiêu giữ cân", en: "Fits your maintenance goal" };
+      if (h.goal === "lose" && kcal <= per && fib >= 3) {
+        return kcal <= 350
+          ? { kind: "fit", vi: "Hợp mục tiêu giảm cân", en: "Fits your weight-loss goal", zh: "契合减脂目标", ko: "체중 감량 목표에 적합", ja: "減量目標にぴったり" }
+          : { kind: "fit", vi: "Hợp ngân sách calo giảm cân", en: "Fits your calorie budget", zh: "符合减脂热量预算", ko: "감량 칼로리 예산에 적합", ja: "減量カロリー予算に適合" };
+      }
+      if (h.goal === "gain" && pro >= 20) return { kind: "fit", vi: "Giàu đạm cho mục tiêu tăng cơ", en: "High protein for muscle gain", zh: "高蛋白助增肌", ko: "근성장용 고단백 식단", ja: "筋力アップ向け高タンパク" };
+      if (h.goal === "keep" && kcal <= per * 1.25 && kcal >= per * 0.5) return { kind: "fit", vi: "Hợp mục tiêu giữ cân", en: "Fits your maintenance goal", zh: "契合体重维持目标", ko: "체중 유지 목표에 적합", ja: "体型維持目標にぴったり" };
       return { kind: "none" };
     }
     function nbFitBadge(p) {
       const f = nbFit(p);
-      if (f.kind === "warn") return `<span class="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-800">${nbSvg('warn')} ${nbT("Có chất bạn dị ứng", "Contains your allergen")}: ${nbAllergenNames(f.conflicts)}</span>`;
-      if (f.kind === "fit") return `<span class="rounded-full bg-[#dff0d8] px-2 py-0.5 font-semibold text-[#2f6b3f]">✓ ${nbT(f.vi, f.en)}</span>`;
+      if (f.kind === "warn") return `<span class="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-800">${nbSvg('warn')} ${nbT("Có chất bạn dị ứng", "Contains your allergen", "含有您过敏的成分", "알레르기 유발 성분 포함", "アレルゲンを含みます")}: ${nbAllergenNames(f.conflicts)}</span>`;
+      if (f.kind === "fit") return `<span class="rounded-full bg-[#dff0d8] px-2 py-0.5 font-semibold text-[#2f6b3f]">✓ ${nbT(f.vi, f.en, f.zh, f.ko, f.ja)}</span>`;
       return "";
     }
 
@@ -4382,11 +4413,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
       const isFilteredGrid = !nbComputeShopFilterFlags().isDefaultView;
       return `
-        <article class="nb-card-hover nb-tilt-card ${isFilteredGrid ? 'nb-filter-flip-in' : 'nb-reveal-3d'} group relative min-w-0 rounded-2xl border border-[#e3e7db] bg-white flex flex-col cursor-pointer" style="--nb-idx:${Math.min(idx || 0, 10)}; --nb-stagger:${Math.min(idx || 0, 5)}" data-product-id="${p.id}" data-nb-tilt data-nb-tilt-max="8.5" onclick="openQuickView(${p.id})">
+        <article class="nb-card-hover nb-tilt-card ${isFilteredGrid ? 'nb-filter-flip-in' : 'nb-reveal-3d'} group relative w-full min-w-0 rounded-2xl border border-[#e3e7db] bg-white flex flex-col cursor-pointer" style="--nb-idx:${Math.min(idx || 0, 10)}; --nb-stagger:${Math.min(idx || 0, 5)}" data-product-id="${p.id}" data-nb-tilt data-nb-tilt-max="8.5" onclick="openQuickView(${p.id})">
           <div class="nb-tilt-glare-wrap" aria-hidden="true"><div class="nb-tilt-glare"></div></div>
           <div class="nb-tilt-media nb-depth-1 relative block aspect-[4/3]">
             <div class="nb-tilt-media-crop bg-[#f4f6f0] nb-img-sheen">
-              <img src="${imgSrc(p, 'card')}" alt="${pname(p)}" ${idx < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 nb-img-reveal" onload="this.classList.add('nb-img-loaded')">
+              <img src="${imgSrc(p, 'card')}" alt="${pname(p)}" ${idx < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 nb-img-reveal" onload="this.classList.add('nb-img-loaded')" onerror="if(!this.dataset.nbErr){this.dataset.nbErr='1';this.src=NB_PLACEHOLDER_IMG;this.classList.add('nb-img-loaded');}">
               <!-- Hover overlay button -->
               <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
                 <span class="nb-pill-3d inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-[#234d38] backdrop-blur-xs">
@@ -4424,10 +4455,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               </div>
               <div class="flex items-center gap-1">
                 ${p.avg_rating ? `<span class="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 mr-0.5">${nbSvg("star", "size-3 text-amber-500 fill-amber-500")} ${Number(p.avg_rating).toFixed(1)}</span>` : ""}
-                <button type="button" data-nb-cmp-btn="${p.id}" onclick="event.stopPropagation(); toggleCompare(${p.id})" class="inline-flex size-6 sm:size-7 items-center justify-center rounded-full bg-[#f4f6f0] text-[#234d38] hover:bg-[#edf2e7] hover:scale-110 transition-all" title="${cmp ? tr("Bỏ so sánh", "Remove compare", "取消对比") : tr("Thêm vào so sánh", "Compare", "对比")}">
+                <button type="button" data-nb-cmp-btn="${p.id}" onclick="event.stopPropagation(); toggleCompare(${p.id})" class="inline-flex size-8 sm:size-8 items-center justify-center rounded-full bg-[#f4f6f0] text-[#234d38] hover:bg-[#edf2e7] hover:scale-110 transition-all" title="${cmp ? tr("Bỏ so sánh", "Remove compare", "取消对比") : tr("Thêm vào so sánh", "Compare", "对比")}">
                   ${nbSvg("scale", "size-3.5 " + (cmp ? "text-[#ea580c] font-bold" : "text-[#526348]"))}
                 </button>
-                <button type="button" data-nb-wish-btn="${p.id}" onclick="event.stopPropagation(); toggleWish(${p.id})" class="inline-flex size-6 sm:size-7 items-center justify-center text-sm leading-none text-[#ea580c] hover:scale-125 transition-transform" aria-label="wishlist">
+                <button type="button" data-nb-wish-btn="${p.id}" onclick="event.stopPropagation(); toggleWish(${p.id})" class="inline-flex size-8 sm:size-8 items-center justify-center rounded-full text-sm leading-none text-[#ea580c] hover:scale-125 transition-transform" aria-label="wishlist">
                   ${State.wishlist.includes(p.id) ? nbSvg("heart", "size-4 text-rose-500 fill-rose-500") : nbSvg("heartEmpty", "size-4 text-[#526348]")}
                 </button>
               </div>
@@ -4667,14 +4698,18 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const pId = Number(productId);
       const deleted = State.deletedReviews || [];
       let fetchedReviews = [];
-      if (NB_SUPABASE_READY && !State.demo) {
+      if (NB_SUPABASE_READY && !State.demo && NB_AUTH_USER) {
         try {
           const { data, error } = await NB_SUPABASE.from("nb2_reviews")
             .select("*")
             .eq("product_id", pId)
             .order("created_at", { ascending: false })
             .limit(50);
-          if (!error && Array.isArray(data)) {
+          if (error) {
+            if (!NB_AUTH_USER && (error.code === "42501" || /permission denied/i.test(error.message || ""))) {
+              window._nbAnonReviewsDenied = true;
+            }
+          } else if (Array.isArray(data)) {
             fetchedReviews = data;
           }
         } catch (e) {
@@ -6345,6 +6380,15 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (!NB_SUPABASE_READY) return;
       const deleted = State.deletedCoupons || [];
       try {
+        if (!NB_AUTH_USER || opts.cacheOnly) {
+          const cached = nbSafeJsonParse(localStorage.getItem("nb_active_coupons_cache"), []);
+          const cachedTs = Number(localStorage.getItem("nb_active_coupons_cache_ts") || 0);
+          const cacheFresh = Array.isArray(cached) && cached.length > 0 && cachedTs > 0 && (Date.now() - cachedTs) < 600000;
+          if (cacheFresh) {
+            State.coupons = cached.filter(c => c && !deleted.includes(c.code));
+          }
+          return;
+        }
         if (NB_AUTH_ROLE === "seller") {
           const list = (await nbRpc("nb2_list_coupons")) || [];
           State.coupons = list.filter(c => c && !deleted.includes(c.code));
@@ -6555,11 +6599,19 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       window.addEventListener("hashchange", nbSyncHashRoute);
     }
 
-    function nbPublicRoute(route) { return ["shop", "detail", "compare", "policy"].includes(route); }
-    function nbBuyerRoute(route) { return ["cart", "checkout", "orders", "health", "advice", "account", "diary"].includes(route); }
+    function nbPublicRoute(route) { return ["shop", "detail", "compare", "policy", "cart"].includes(route); }
+    function nbBuyerRoute(route) { return ["checkout", "orders", "health", "advice", "account", "diary"].includes(route); }
     function nbSellerRoute(route) { return ["manage", "seller_orders", "seller_settings"].includes(route); }
 
     function navigate(route, param = null) {
+      const knownRoute = nbPublicRoute(route) || nbBuyerRoute(route) || nbSellerRoute(route);
+      if (!knownRoute) {
+        State.route = "shop";
+        try { history.replaceState(null, "", "#/"); } catch (e) { window.location.hash = "#/"; }
+        renderAll();
+        showToast(tr("Đường dẫn không tồn tại — đã đưa bạn về cửa hàng.", "Page not found — redirected to shop.", "页面不存在，已返回商城。", "존재하지 않는 페이지입니다. 상점으로 이동했습니다.", "ページが見つかりません。ショップへ戻りました。"), "info");
+        return;
+      }
       const loggedIn = !!NB_AUTH_USER;
       const isSeller = loggedIn && NB_AUTH_ROLE === "seller";
       const isStaff = loggedIn && NB_AUTH_ROLE === "staff";
@@ -6604,7 +6656,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (window.location.hash !== targetHash) {
         try { history.replaceState(null, "", targetHash); } catch (e) { window.location.hash = targetHash; }
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      try { window.scrollTo({ top: 0, behavior: "instant" }); } catch (_) { window.scrollTo(0, 0); }
       renderAll();
 
       const rootEl = document.getElementById("appRoot");
@@ -6615,7 +6667,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       }
 
       const still = fn => () => { if (State.route === route) fn(); };
-      if (route === "detail") nbLoadReviews(State.selectedProductId);
+      if (route === "detail") { /* nbLoadReviews triggered inside renderDetail when reviews[id] is undefined */ }
       else if (route === "orders") nbLoadOrders().then(still(renderAll));
       else if (route === "seller_orders") {
         (sellerReady || Promise.resolve()).then(() => {
@@ -7023,7 +7075,13 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       return true;
     }
 
-    function addToCart(id, qty) {
+    let _nbAddCartLastTs = {};
+    function addToCart(id, qty, opts = {}) {
+      const nowMs = Date.now();
+      if (!(opts && opts.bypassDebounce) && _nbAddCartLastTs[id] && (nowMs - _nbAddCartLastTs[id]) < 240) {
+        return false;
+      }
+      _nbAddCartLastTs[id] = nowMs;
       const p = State.products.find(x => x.id === id);
       if (State.demo) { showNotice("Cửa hàng đang ở chế độ xem thử, chưa đặt mua được.", "The shop is in preview mode; ordering is not available yet.", true); return false; }
       if (NB_AUTH_ROLE === "seller" || NB_AUTH_ROLE === "staff") { showNotice("Tài khoản chủ cửa hàng không đặt mua được. Hãy dùng tài khoản khách để thử mua hàng.", "Seller accounts cannot place orders. Use a buyer account to test purchasing.", true); return false; }
@@ -7775,7 +7833,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (!box) return;
       const isOpen = !!State.supportOpen;
       const hasCompareBar = State.compare && State.compare.length > 0 && !["compare", "cart", "checkout"].includes(State.route);
-      const sig = `${isOpen}|${hasCompareBar}|${State.language || "vi"}`;
+      const hotline = (State.settings && State.settings.store_phone) || "1900 6868";
+      const sig = `${isOpen}|${hasCompareBar}|${State.language || "vi"}|${hotline}`;
       if (sig === _nbFloatSig && box.childElementCount > 0) return;
       _nbFloatSig = sig;
       const popupBottom = hasCompareBar ? "bottom-[204px] sm:bottom-24" : "bottom-[140px] sm:bottom-24";
@@ -7801,11 +7860,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               </span>
               <span>${tr("Chat Zalo tư vấn", "Chat on Zalo", "Zalo 客服咨询", "Zalo 상담 채팅", "Zaloで相談する")}</span>
             </a>
-            <a href="tel:19006868" class="flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-[#234d38] hover:bg-[#edf4e7] transition-colors">
+            <a href="tel:${esc(hotline.replace(/[^0-9+]/g, ''))}" class="flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-[#234d38] hover:bg-[#edf4e7] transition-colors">
               <span class="flex size-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
                 ${nbSvg("phone", "size-4 text-emerald-600")}
               </span>
-              <span>${tr("Hotline: 1900 6868", "Hotline: 1900 6868", "热线电话：1900 6868", "핫라인: 1900 6868", "お電話：1900 6868")}</span>
+              <span>${tr(`Hotline: ${hotline}`, `Hotline: ${hotline}`, `热线电话：${hotline}`, `핫라인: ${hotline}`, `お電話：${hotline}`)}</span>
             </a>
             <button type="button" onclick="toggleSupportMenu(); navigate('policy')" class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-[#234d38] hover:bg-[#edf4e7] transition-colors text-left cursor-pointer">
               <span class="flex size-7 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
@@ -7971,6 +8030,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         }
       }
       nbInitScrollReveal();
+      document.querySelectorAll("#nbShopGridArea .nb-reveal-3d").forEach(el => {
+        el.classList.add("nb-revealed", "nb-reveal-settled");
+      });
       if (typeof nbMeasureScrollCache === "function") nbMeasureScrollCache();
       if (window.NB3D && typeof window.NB3D.onRouteRender === "function") {
         window.NB3D.onRouteRender(State.route);
