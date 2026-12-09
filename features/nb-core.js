@@ -247,7 +247,7 @@
 
     function prodName(p) {
       if (!p) return "";
-      if (typeof window.pname === "function") return window.pname(p);
+      if (typeof window.trf === "function") return window.trf(p.name_vi, p.name_en, p.name_zh, p.name_ko, p.name_ja);
       const l = lang();
       return p["name_" + l] || p.name_en || p.name_vi || "";
     }
@@ -722,20 +722,21 @@
       const ecoOn = M2.isEcoMode();
 
       const wrap = document.createElement("div");
-      wrap.className = "mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#526348]";
+      wrap.className = "mb-6 pb-4 border-b border-[#dce2d4] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#526348]";
       wrap.innerHTML = `
         <span id="nbShortcutsFooterHint">${M2.tr5("Mẹo nhanh: Nhấn phím / để tìm món, nhấn ? để xem toàn bộ phím tắt.", "Quick tip: Press / to search dishes, or ? for all keyboard shortcuts.", "快捷提示：按 / 搜索菜品，按 ? 查看全部快捷键。", "빠른 팁: / 키로 검색, ? 키로 단축키 보기.", "ヒント：/ で検索、? でショートカット一覧を表示。")}</span>
         <div class="flex flex-wrap items-center gap-2">
           <button id="nbEcoModeBtn" type="button" onclick="nbToggleEcoMode()" aria-pressed="${ecoOn ? "true" : "false"}" data-active="${ecoOn ? "true" : "false"}"
-            class="inline-flex items-center gap-1.5 rounded-full border border-[#d5decb] bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">
+            class="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#d5decb] bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">
             🌿 <span data-nb-eco-label>${ecoOn ? M2.tr5("Nhẹ: BẬT", "Eco: ON", "节能: 开", "에코: 켜짐", "エコ: ON") : M2.tr5("Chế độ Nhẹ", "Eco Mode", "轻量模式", "에코 모드", "エコモード")}</span>
           </button>
           <button id="nbShortcutsFooterBtn" type="button" onclick="nbToggleShortcutsModal()"
-            class="inline-flex items-center gap-1.5 rounded-full border border-[#d5decb] bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">
+            class="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#d5decb] bg-white/95 px-3 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">
             ⌨️ <span id="nbShortcutsFooterBtnText">${M2.tr5("Phím tắt (?)", "Shortcuts (?)", "快捷键 (?)", "단축키 (?)", "ショートカット (?)")}</span>
           </button>
         </div>`;
-      container.appendChild(wrap);
+      if (container.firstChild) container.insertBefore(wrap, container.firstChild);
+      else container.appendChild(wrap);
     }
 
     function refreshFooterShortcutTexts() {

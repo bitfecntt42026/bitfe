@@ -340,7 +340,7 @@
     const key = new THREE.DirectionalLight(init.keyColor, init.keyIntensity);
     key.position.set(4.5, 7.9, 5.2);
     key.castShadow = true;
-    const smSize = opts.shadowMapSize || ((opts.turntable && (typeof window === "undefined" || window.innerWidth >= 768)) ? 1024 : 512);
+    const smSize = opts.shadowMapSize || 512;
     key.shadow.mapSize.width = smSize;
     key.shadow.mapSize.height = smSize;
     key.shadow.camera.near = 1;

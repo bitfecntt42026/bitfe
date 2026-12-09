@@ -95,7 +95,8 @@
 
 /* Search suggestion dropdown width guardrail & highlight */
 #nbSearchDropdown {
-  min-width: min(340px, 90vw);
+  min-width: 100%;
+  width: max(100%, min(340px, 92vw));
   max-width: min(440px, 94vw);
 }
 
@@ -256,12 +257,12 @@ body.nb-m2-mood-golden .nb-m2-bmi-bar {
 
 /* Real AI Visual Search camera trigger inside #headerSearch */
 #headerSearch.nb-has-vision-btn {
-  padding-right: 2.9rem !important;
+  padding-right: 2.75rem !important;
 }
 
 @media (min-width: 1280px) {
   #headerSearch.nb-has-vision-btn {
-    padding-right: 4.5rem !important;
+    padding-right: 4rem !important;
   }
 }
 

@@ -529,6 +529,26 @@
       return { r, score };
     }).sort((a, b) => b.score - a.score);
 
+    const hasAnyUserInput = !!(ingredientsText.trim() || fcState.selectedChips.size > 0);
+    if (!hasAnyUserInput && imageName) {
+      // Only check explicit ingredient keywords in filename if user didn't type/select anything
+      const cleanName = M2.stripVN(imageName.replace(/\.[a-z0-9]+$/i, "").replace(/^(img|dsc|pxl|photo|image|screenshot)[_-]?\d*/i, ""));
+      if (!cleanName || cleanName.length < 3) {
+        return {
+          source: "fallback",
+          detected_ingredients: [t5("Ảnh nguyên liệu đã tải lên", "Uploaded ingredient photo", "已上传食材照片", "업로드된 식재료 사진", "アップロードされた食材写真")],
+          chef_note: t5(
+            "AI nhận diện ảnh trực tuyến tạm gián đoạn. Vui lòng chạm chọn 1–2 nguyên liệu bên trên (hoặc gõ tên món/hạt/rau) rồi bấm Phân tích lại để nhận công thức chính xác.",
+            "Online Vision AI is temporarily unavailable. Please tap 1–2 ingredient chips above (or type your ingredients) and analyze again for accurate recipes.",
+            "在线识图 AI 暂时不可用，请点击上方 1–2 个食材标签或输入食材名称后重新分析。",
+            "온라인 이미지 AI가 일시 중단되었습니다. 위 식재료 칩을 1~2개 선택하거나 직접 입력 후 다시 분석해 주세요.",
+            "オンライン画像AIが一時利用できません。上の食材チップを1〜2個選ぶか入力して再度お試しください。"
+          ),
+          recipes: []
+        };
+      }
+    }
+
     const picked = scored.slice(0, 3).map(x => {
       const rec = x.r;
       const haveList = [];
@@ -540,10 +560,6 @@
         if (hasChip || hasText) haveList.push(lbl);
         else missingList.push(lbl);
       });
-      if (!haveList.length && rec.ingredients.length) {
-        haveList.push(langField(rec.ingredients[0]));
-        missingList.shift();
-      }
       return {
         id: rec.id,
         title: langField(rec.title),

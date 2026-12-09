@@ -3198,13 +3198,13 @@
     // 16. TÍNH NĂNG MỚI: thương mại điện tử + thực phẩm sạch
     // ============================================================================
     const NB_ALLERGENS = {
-      fish: { vi: "Cá", en: "Fish", kw: ["cá", "fish", "salmon", "nước mắm", "anchovy", "鱼", "생선", "연어", "어류", "魚", "サーモン", "鮭"] },
-      shellfish: { vi: "Tôm/hải sản", en: "Shellfish", kw: ["tôm", "shrimp", "cua", "crab", "mực", "squid", "ngao", "sò", "hàu", "oyster", "clam", "虾", "蟹", "贝", "새우", "게", "갑각류", "조개", "えび", "海老", "カニ", "貝"] },
-      nuts: { vi: "Hạt/đậu phộng", en: "Nuts", kw: ["hạnh nhân", "almond", "almonds", "óc chó", "walnut", "đậu phộng", "peanut", "hạt điều", "cashew", "nuts", "hạt dẻ", "macadamia", "pistachio", "hazelnut", "hạt phỉ", "坚果", "杏仁", "腰果", "花生", "아몬드", "호두", "견과", "땅콩", "캐슈넛", "アーモンド", "くるみ", "ナッツ", "ピーナッツ"] },
-      dairy: { vi: "Sữa", en: "Dairy", kw: ["sữa", "milk", "whey", "phô mai", "cheese", "butter", "bơ nhạt", "bơ lạt", "kem tươi", "cream", "yogurt", "牛奶", "乳", "奶", "우유", "버터", "치즈", "유제품", "牛乳", "バター", "チーズ"] },
-      egg: { vi: "Trứng", en: "Egg", kw: ["trứng", "egg", "mayonnaise", "鸡蛋", "蛋", "계란", "달걀", "난류", "卵", "たまご"] },
-      soy: { vi: "Đậu nành", en: "Soy", kw: ["đậu nành", "soy", "tofu", "đậu hũ", "đậu phụ", "miso", "tương", "大豆", "黄豆", "豆", "대두", "두부", "콩", "豆腐"] },
-      gluten: { vi: "Gluten", en: "Gluten", kw: ["gluten", "lúa mì", "wheat", "bột mì", "lúa mạch", "barley", "麸质", "面筋", "小麦", "글루텐", "밀가루", "밀", "グルテン"] }
+      fish: { vi: "Cá", en: "Fish", zh: "鱼类", ko: "생선류", ja: "魚類", kw: ["cá", "fish", "salmon", "nước mắm", "anchovy", "鱼", "생선", "연어", "어류", "魚", "サーモン", "鮭"] },
+      shellfish: { vi: "Tôm/hải sản", en: "Shellfish", zh: "甲壳类海鲜", ko: "갑각류/해산물", ja: "甲殻類・魚介", kw: ["tôm", "shrimp", "cua", "crab", "mực", "squid", "ngao", "sò", "hàu", "oyster", "clam", "虾", "蟹", "贝", "새우", "게", "갑각류", "조개", "えび", "海老", "カニ", "貝"] },
+      nuts: { vi: "Hạt/đậu phộng", en: "Nuts", zh: "坚果/花生", ko: "견과류/땅콩", ja: "ナッツ・落花生", kw: ["hạnh nhân", "almond", "almonds", "óc chó", "walnut", "đậu phộng", "peanut", "hạt điều", "cashew", "nuts", "hạt dẻ", "macadamia", "pistachio", "hazelnut", "hạt phỉ", "坚果", "杏仁", "腰果", "花生", "아몬드", "호두", "견과", "땅콩", "캐슈넛", "アーモンド", "くるみ", "ナッツ", "ピーナッツ"] },
+      dairy: { vi: "Sữa", en: "Dairy", zh: "乳制品", ko: "유제품", ja: "乳製品", kw: ["sữa", "milk", "whey", "phô mai", "cheese", "butter", "bơ nhạt", "bơ lạt", "kem tươi", "cream", "yogurt", "牛奶", "乳", "奶", "우유", "버터", "치즈", "유제품", "牛乳", "バター", "チーズ"] },
+      egg: { vi: "Trứng", en: "Egg", zh: "蛋类", ko: "달걀", ja: "卵", kw: ["trứng", "egg", "mayonnaise", "鸡蛋", "蛋", "계란", "달걀", "난류", "卵", "たまご"] },
+      soy: { vi: "Đậu nành", en: "Soy", zh: "大豆", ko: "대두(콩)", ja: "大豆", kw: ["đậu nành", "soy", "tofu", "đậu hũ", "đậu phụ", "miso", "tương", "大豆", "黄豆", "豆", "대두", "두부", "콩", "豆腐"] },
+      gluten: { vi: "Gluten", en: "Gluten", zh: "麸质", ko: "글루텐", ja: "グルテン", kw: ["gluten", "lúa mì", "wheat", "bột mì", "lúa mạch", "barley", "麸质", "面筋", "小麦", "글루텐", "밀가루", "밀", "グルテン"] }
     };
     const NB_ALLERGEN_PATTERNS = Object.fromEntries(
       Object.entries(NB_ALLERGENS).map(([k, info]) => [
@@ -3431,24 +3431,39 @@
       const out = { ...d };
       NB_NUM_KEYS.forEach(k => { out[k] = nbNumOrNull(d[k]); });
       NB_TEXT_KEYS.forEach(k => { out[k] = d[k] === undefined || d[k] === null ? "" : String(d[k]); });
+      const id = Number(r.id);
+      const rNameVi = String(r.name_vi || "").trim().toLowerCase();
+      const rNameEn = String(r.name_en || "").trim().toLowerCase();
+      const seed = INITIAL_PRODUCTS.find(x =>
+        Number(x.id) === id ||
+        (rNameVi && String(x.name_vi || "").trim().toLowerCase() === rNameVi) ||
+        (rNameEn && String(x.name_en || "").trim().toLowerCase() === rNameEn)
+      ) || {};
       ["description", "ingredients", "vitamins", "nutrition_notes", "origin", "storage"].forEach(k => {
-        if (!out[k + "_en"]) out[k + "_en"] = out[k + "_vi"];
+        if (!out[k + "_zh"] && seed[k + "_zh"]) out[k + "_zh"] = seed[k + "_zh"];
+        if (!out[k + "_ko"] && seed[k + "_ko"]) out[k + "_ko"] = seed[k + "_ko"];
+        if (!out[k + "_ja"] && seed[k + "_ja"]) out[k + "_ja"] = seed[k + "_ja"];
+        if (!out[k + "_en"]) out[k + "_en"] = out[k + "_vi"] || seed[k + "_en"] || "";
         if (!out[k + "_zh"]) out[k + "_zh"] = out[k + "_en"] || out[k + "_vi"];
         if (!out[k + "_ko"]) out[k + "_ko"] = out[k + "_en"] || out[k + "_vi"];
         if (!out[k + "_ja"]) out[k + "_ja"] = out[k + "_en"] || out[k + "_vi"];
       });
       out.allergens_declared = Array.isArray(d.allergens_declared)
         ? d.allergens_declared.filter(k => Object.prototype.hasOwnProperty.call(NB_ALLERGENS, k)) : null;
-      const id = Number(r.id);
       const rt = ratings ? ratings[id] : null;
+      const pickLang = (dbVal, seedVal, enVal, cjkRe) => {
+        const s = String(dbVal || "").trim();
+        if (s && (!enVal || s !== enVal) && (!cjkRe || cjkRe.test(s))) return s;
+        return String(seedVal || s || enVal || "");
+      };
       return {
         ...out,
         id,
-        name_vi: String(r.name_vi || ""),
-        name_en: String(r.name_en || r.name_vi || ""),
-        name_zh: String(r.name_zh || r.data?.name_zh || r.name_en || r.name_vi || ""),
-        name_ko: String(r.name_ko || r.data?.name_ko || r.name_en || r.name_vi || ""),
-        name_ja: String(r.name_ja || r.data?.name_ja || r.name_en || r.name_vi || ""),
+        name_vi: String(r.name_vi || seed.name_vi || ""),
+        name_en: String(r.name_en || seed.name_en || r.name_vi || ""),
+        name_zh: pickLang(r.name_zh || r.data?.name_zh, seed.name_zh, r.name_en || r.name_vi, /[\u4e00-\u9fff]/),
+        name_ko: pickLang(r.name_ko || r.data?.name_ko, seed.name_ko, r.name_en || r.name_vi, /[\uac00-\ud7af]/),
+        name_ja: pickLang(r.name_ja || r.data?.name_ja, seed.name_ja, r.name_en || r.name_vi, /[\u3040-\u30ff\u4e00-\u9fff]/),
         category: r.category,
         price_vnd: Number(r.price_vnd) || 0,
         original_price_vnd: r.original_price_vnd === null || r.original_price_vnd === undefined ? null : Number(r.original_price_vnd),
@@ -3771,7 +3786,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       return val;
     }
     const nbAllergenDeclared = p => Array.isArray(p.allergens_declared);
-    const nbAllergenNames = list => esc(list.map(k => tr(NB_ALLERGENS[k].vi, NB_ALLERGENS[k].en)).join(", "));
+    const nbAllergenNames = list => esc(list.map(k => {
+      const a = NB_ALLERGENS[k];
+      return a ? tr(a.vi, a.en, a.zh, a.ko, a.ja) : k;
+    }).join(", "));
 
     function nbFit(p) {
       const conflicts = nbAllergens(p).filter(k => nbUserAllergens().includes(k));
@@ -4662,7 +4680,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           </button>
         </div>
         ${mine.length ? `<p class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-800">${nbSvg('warn')} ${nbT("Cảnh báo: sản phẩm này có chất bạn đã khai báo dị ứng", "Warning: this product contains an allergen you listed")}: ${nbAllergenNames(mine)}</p>` : ""}
-        ${al.length ? `<p class="mt-3 rounded-xl border border-[#ecd9b0] bg-[#fbf5e4] p-3 text-xs text-[#6b5320]">${nbSvg('warn')} ${nbT("Có thể chứa", "May contain")}: ${nbAllergenNames(al)} (${declared ? nbT("do người bán xác nhận", "confirmed by the seller") : nbT("ước tính tự động từ thành phần, hãy đọc kỹ nhãn", "auto-estimated from ingredients, read the label")})</p>`
+        ${al.length ? `<p class="mt-3 rounded-xl border border-[#ecd9b0] bg-[#fbf5e4] p-3 text-xs text-[#6b5320]">${nbSvg('warn')} ${nbT("Có thể chứa", "May contain", "可能含有", "포함 가능 성분", "含まれる可能性")}: ${nbAllergenNames(al)} (${declared ? nbT("do người bán xác nhận", "confirmed by the seller", "由商家确认", "판매자 확인 완료", "店舗確認済み") : nbT("ước tính tự động từ thành phần, hãy đọc kỹ nhãn", "auto-estimated from ingredients, read the label", "根据配料自动估算，请核对标签", "원재료 기반 자동 추정, 라벨 확인 권장", "原材料から自動推定・ラベルをご確認ください")})</p>`
           : (declared ? `<p class="mt-3 rounded-xl border border-[#d4dfcb] bg-[#edf4e7] p-3 text-xs text-[#234d38]">✓ ${nbT("Người bán xác nhận: không có chất gây dị ứng thường gặp trong danh sách.", "Seller confirms none of the listed common allergens.")}</p>` : "")}
         ${(p.origin_vi || p.shelf_life_days || p.storage_vi) ? `<div class="nb-glass-card nb-specular-edge mt-4 rounded-2xl border border-[#dce2d4] bg-white/95 p-4 text-xs leading-6 text-[#434f3d]">
           ${p.origin_vi ? `<p>${nbSvg('pin')} <b>${nbT("Xuất xứ", "Origin")}:</b> ${porigin(p)}</p>` : ""}
@@ -4907,20 +4925,22 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         && Number(p.calories_kcal) > 0 && !nbAllergens(p).some(k => (avoid || []).includes(k)));
     }
 
-    function nbMealPlan(target, goal, avoid, usage) {
+    function nbMealPlan(target, goal, avoid, usage, prevDayIds) {
       const all = nbCandidates(avoid, usage);
       if (all.length < 3) return null;
       const needMeal = all.some(p => p.category === "meals");
+      const prevSet = prevDayIds instanceof Set ? prevDayIds : new Set();
       const scored = all.map(p => {
         const k = Number(p.calories_kcal) || 0;
         const pr = Number(p.protein_g) || 0;
         const rep = usage ? (usage[p.id] || 0) : 0;
+        const isPrev = prevSet.has(p.id) ? 1 : 0;
         const dPen = nbNutri(p) === "D" ? 60 : 0;
-        const baseScore = pr * (goal === "gain" ? 3 : 1.5) - dPen - rep * 35 - Math.abs(k - target / 3.5) * 0.25;
-        return { p, k, pr, rep, dPen, isMeal: p.category === "meals", score: baseScore };
+        const baseScore = pr * (goal === "gain" ? 3 : 1.5) - dPen - rep * 140 - isPrev * 450 - Math.abs(k - target / 3.5) * 0.25;
+        return { p, k, pr, rep, isPrev, dPen, isMeal: p.category === "meals", score: baseScore };
       });
       scored.sort((a, b) => b.score - a.score);
-      const pool = scored.slice(0, 12);
+      const pool = scored.slice(0, Math.min(scored.length, 16));
       const n = pool.length;
       if (n < 3) return null;
 
@@ -4929,21 +4949,21 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       let bestKcal = 0;
       let bestPro = 0;
 
-      const evalCost = (kSum, pSum, dSum, rSum) =>
-        Math.abs(kSum - target) * 2 - pSum * (goal === "gain" ? 2 : 1) + dSum + rSum * 35;
+      const evalCost = (kSum, pSum, dSum, rSum, prevSum) =>
+        Math.abs(kSum - target) * 2 - pSum * (goal === "gain" ? 2 : 1) + dSum + rSum * 140 + prevSum * 500;
 
       for (let i = 0; i < n - 2; i++) {
         const a = pool[i];
         for (let j = i + 1; j < n - 1; j++) {
           const b = pool[j];
-          const k2 = a.k + b.k, p2 = a.pr + b.pr, d2 = a.dPen + b.dPen, r2 = a.rep + b.rep;
+          const k2 = a.k + b.k, p2 = a.pr + b.pr, d2 = a.dPen + b.dPen, r2 = a.rep + b.rep, pv2 = a.isPrev + b.isPrev;
           const m2 = a.isMeal || b.isMeal;
           for (let l = j + 1; l < n; l++) {
             const c = pool[l];
-            const k3 = k2 + c.k, p3 = p2 + c.pr, d3 = d2 + c.dPen, r3 = r2 + c.rep;
+            const k3 = k2 + c.k, p3 = p2 + c.pr, d3 = d2 + c.dPen, r3 = r2 + c.rep, pv3 = pv2 + c.isPrev;
             const m3 = m2 || c.isMeal;
             if (!needMeal || m3) {
-              const cost3 = evalCost(k3, p3, d3, r3);
+              const cost3 = evalCost(k3, p3, d3, r3, pv3);
               if (cost3 < bestCost) {
                 bestCost = cost3;
                 bestIndices = [i, j, l];
@@ -4957,8 +4977,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                 const d = pool[m];
                 const m4 = m3 || d.isMeal;
                 if (needMeal && !m4) continue;
-                const k4 = k3 + d.k, p4 = p3 + d.pr, d4 = d3 + d.dPen, r4 = r3 + d.rep;
-                const cost4 = evalCost(k4, p4, d4, r4);
+                const k4 = k3 + d.k, p4 = p3 + d.pr, d4 = d3 + d.dPen, r4 = r3 + d.rep, pv4 = pv3 + d.isPrev;
+                const cost4 = evalCost(k4, p4, d4, r4, pv4);
                 if (cost4 < bestCost) {
                   bestCost = cost4;
                   bestIndices = [i, j, l, m];
@@ -4981,10 +5001,16 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     function nbWeekPlan(target, goal, avoid) {
       const usage = {}, days = [];
+      let prevDayIds = new Set();
       for (let d = 0; d < 7; d++) {
-        const plan = nbMealPlan(target, goal, avoid, usage);
+        const plan = nbMealPlan(target, goal, avoid, usage, prevDayIds);
         if (!plan) break;
-        plan.set.forEach(p => { usage[p.id] = (usage[p.id] || 0) + 1; });
+        const nextPrev = new Set();
+        plan.set.forEach(p => {
+          usage[p.id] = (usage[p.id] || 0) + 1;
+          nextPrev.add(p.id);
+        });
+        prevDayIds = nextPrev;
         days.push(plan);
       }
       return { days, usage };
@@ -5105,7 +5131,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             <select id="h_goal" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm">${opt("lose", goal, tr("Giảm cân nhẹ", "Gentle fat loss"))}${opt("keep", goal, tr("Giữ cân", "Maintain"))}${opt("gain", goal, tr("Tăng cơ", "Build muscle"))}</select></div>
           <fieldset>
             <legend class="mb-2 block text-xs font-medium">${nbSvg('warn')} ${nbT("Tôi dị ứng / cần tránh", "I am allergic to / avoid")}</legend>
-            <div class="flex flex-wrap gap-2">${Object.entries(NB_ALLERGENS).map(([k, a]) => `<label class="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#dce2d4] bg-[#f6f8f1] px-3.5 py-2 text-xs"><input type="checkbox" class="h_allergen size-4" value="${k}" ${mine.includes(k) ? "checked" : ""}> ${esc(tr(a.vi, a.en))}</label>`).join("")}</div>
+            <div class="flex flex-wrap gap-2">${Object.entries(NB_ALLERGENS).map(([k, a]) => `<label class="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#dce2d4] bg-[#f6f8f1] px-3.5 py-2 text-xs"><input type="checkbox" class="h_allergen size-4" value="${k}" ${mine.includes(k) ? "checked" : ""}> ${esc(tr(a.vi, a.en, a.zh, a.ko, a.ja))}</label>`).join("")}</div>
           </fieldset>
           <button data-nb-magnetic type="submit" class="nb-tactile-btn nb-btn-shine inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[#234d38] py-3.5 text-sm font-semibold text-white hover:bg-[#173a29] transition-colors cursor-pointer">${nbT("Tính chỉ số sức khỏe", "Calculate estimates")}</button>
           <p class="text-xs leading-5 text-[#526348]">${nbT("Công thức Mifflin–St Jeor; BMI theo ngưỡng người châu Á. Dành cho người trưởng thành khỏe mạnh, không thay thế tư vấn y tế (đặc biệt nếu bạn mang thai, có bệnh nền hoặc rối loạn ăn uống).", "Mifflin–St Jeor equation; Asian BMI cut-offs. For healthy adults, not medical advice (especially if pregnant, with a medical condition, or an eating disorder).")}</p>
@@ -5120,13 +5146,21 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                 const bmiColor = bmiVal < 18.5 ? "#0284c7" : bmiVal < 23 ? "#16a34a" : bmiVal < 25 ? "#ea580c" : "#dc2626";
                 const bmiGlow = bmiVal < 18.5 ? "rgba(2,132,199,0.28)" : bmiVal < 23 ? "rgba(22,163,74,0.28)" : "rgba(234,88,12,0.28)";
                 const tdeePct = res.tdee ? Math.min(100, Math.round((res.target / res.tdee) * 85)) : 80;
+                const bmiLabelDyn = res.bmiKey
+                  ? ({
+                      under: tr("Thiếu cân", "Underweight", "偏瘦", "저체중", "低体重"),
+                      normal: tr("Cân đối", "Normal", "标准健康", "정상 체중", "適正体重"),
+                      over: tr("Thừa cân", "Overweight", "偏重", "과체중", "過体重"),
+                      obese: tr("Béo phì", "Obese", "肥胖", "비만", "肥満")
+                    }[res.bmiKey] || res.bmiLabel)
+                  : res.bmiLabel;
                 return `
                   <div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="nb-spatial-ring-card rounded-2xl p-4 flex items-center gap-4" style="--nb-ring-glow:${bmiGlow}">
                       ${nbSpatialRingSvg(bmiPct, bmiColor, bmiGlow, `<span data-nb-animate-num="${res.bmi}" data-nb-decimals="1">${res.bmi}</span>`, "BMI")}
                       <div class="min-w-0">
-                        <p class="text-xs font-bold uppercase tracking-wider text-[#526348]">${nbT("Chỉ số hình thể", "Body Mass Index")}</p>
-                        <p class="mt-0.5 text-base font-extrabold text-[#173727] font-heading">${esc(res.bmiLabel)}</p>
+                        <p class="text-xs font-bold uppercase tracking-wider text-[#526348]">${nbT("Chỉ số hình thể", "Body Mass Index", "身体质量指数", "체질량 지수", "体格指数")}</p>
+                        <p class="mt-0.5 text-base font-extrabold text-[#173727] font-heading">${esc(bmiLabelDyn)}</p>
                         <p class="text-xs text-[#526348] tabular-nums">${nbT("Lý tưởng", "Ideal")}: <b>${res.idealMin}–${res.idealMax} kg</b></p>
                       </div>
                     </div>
@@ -5179,11 +5213,17 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const floor = sex === "male" ? 1500 : 1200;
       const floored = target < floor;
       if (floored) target = floor;
-      const bmiLabel = bmiNum < 18.5 ? tr("Thiếu cân", "Underweight") : bmiNum < 23 ? tr("Cân đối", "Normal") : bmiNum < 25 ? tr("Thừa cân", "Overweight") : tr("Béo phì", "Obese");
+      const bmiKey = bmiNum < 18.5 ? "under" : bmiNum < 23 ? "normal" : bmiNum < 25 ? "over" : "obese";
+      const bmiLabel = {
+        under: tr("Thiếu cân", "Underweight", "偏瘦", "저체중", "低体重"),
+        normal: tr("Cân đối", "Normal", "标准健康", "정상 체중", "適正体重"),
+        over: tr("Thừa cân", "Overweight", "偏重", "과체중", "過体重"),
+        obese: tr("Béo phì", "Obese", "肥胖", "비만", "肥満")
+      }[bmiKey];
       const perKg = { lose: [1.2, 1.6], keep: [0.8, 1.2], gain: [1.6, 2.0] }[goal] || [0.8, 1.2];
       State.healthForm = { age, sex, height: hCm, weight: wKg, activity: act, goal, allergens };
       State.healthResult = {
-        bmi: bmiNum.toFixed(1), bmr, tdee, bmiLabel, goal, target, floored, allergens,
+        bmi: bmiNum.toFixed(1), bmr, tdee, bmiKey, bmiLabel, goal, target, floored, allergens,
         idealMin: (18.5 * hM * hM).toFixed(1), idealMax: (22.9 * hM * hM).toFixed(1),
         proLow: Math.round(wKg * perKg[0]), proHigh: Math.round(wKg * perKg[1]),
         waterL: (wKg * 0.033).toFixed(1)
@@ -7167,7 +7207,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     async function nbAddDiary(entry) {
       if (!NB_AUTH_USER) return;
       const row = { user_id: NB_AUTH_USER.id, log_date: State.diaryDate || nbTodayVN(), ...entry };
-      const { error } = await NB_SUPABASE.from("nb2_food_log").insert(row);
+      let { error } = await NB_SUPABASE.from("nb2_food_log").insert(row);
+      if (error && /(meal_type|schema cache)/i.test(error.message || "")) {
+        const { meal_type: _drop, ...fallbackRow } = row;
+        ({ error } = await NB_SUPABASE.from("nb2_food_log").insert(fallbackRow));
+      }
       if (error) { nbFail(error); return; }
       await nbLoadDiary();
       showNotice("Đã thêm vào nhật ký.", "Added to your diary.");

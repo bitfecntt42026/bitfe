@@ -627,7 +627,13 @@
     );
 
     let intent = "balanced";
-    if (/(giam can|giam mo|it calo|an kieng|diet|lose|fat loss|low cal|减脂|减肥|低卡|다이어트|감량|저칼로리|減量|ダイエット|低カロリー)/.test(qNorm + " " + qRaw)) {
+    if (/(ban chay|bestseller|best seller|hot|pho bien|noi bat|thinh hanh|duoc ua chuong|热销|爆款|人气|인기|베스트|人気|売れ筋)/.test(qNorm + " " + qRaw)) {
+      intent = "bestseller";
+    } else if (/(giam gia|khuyen mai|uu dai|sale|deal|discount|sap het han|特惠|折扣|할인|특가|セール|割引)/.test(qNorm + " " + qRaw)) {
+      intent = "deals";
+    } else if (/(mon moi|moi nhat|fresh arrival|new arrival|新品|신메뉴|新着)/.test(qNorm + " " + qRaw)) {
+      intent = "new_arrivals";
+    } else if (/(giam can|giam mo|it calo|an kieng|diet|lose|fat loss|low cal|减脂|减肥|低卡|다이어트|감량|저칼로리|減量|ダイエット|低カロリー)/.test(qNorm + " " + qRaw)) {
       intent = "lose";
     } else if (/(tang co|tap gym|tap ta|giau dam|protein|muscle|bulk|workout|增肌|高蛋白|健身|근육|단백질|헬스|筋肉|高タンパク|筋トレ)/.test(qNorm + " " + qRaw)) {
       intent = "muscle";
@@ -642,7 +648,20 @@
     }
 
     let picks = [];
-    if (intent === "lose") {
+    if (intent === "bestseller") {
+      picks = [...avail].sort((a, b) => {
+        const aBest = a.tag_badge === "bestseller" ? 1 : 0;
+        const bBest = b.tag_badge === "bestseller" ? 1 : 0;
+        if (bBest !== aBest) return bBest - aBest;
+        return ((Number(b.review_count) || 0) * 2 + (Number(b.avg_rating) || 0)) - ((Number(a.review_count) || 0) * 2 + (Number(a.avg_rating) || 0));
+      }).slice(0, 3);
+    } else if (intent === "deals") {
+      const dealItems = avail.filter(p => (p.original_price_vnd && p.original_price_vnd > M2.effectivePrice(p)) || M2.effectivePrice(p) < (Number(p.price_vnd) || 0));
+      picks = (dealItems.length ? dealItems : avail).slice(0, 3);
+    } else if (intent === "new_arrivals") {
+      const newItems = avail.filter(p => p.tag_badge === "new");
+      picks = (newItems.length ? newItems : [...avail].sort((a, b) => Number(b.id) - Number(a.id))).slice(0, 3);
+    } else if (intent === "lose") {
       picks = [...avail].sort((a, b) => (M2.getProductMacros(a).kcal || 999) - (M2.getProductMacros(b).kcal || 999)).slice(0, 3);
     } else if (intent === "muscle") {
       picks = [...avail].sort((a, b) => M2.getProductMacros(b).protein - M2.getProductMacros(a).protein).slice(0, 3);
@@ -716,6 +735,9 @@
     };
 
     const goalMap = {
+      bestseller: { vi: "Các món bán chạy nhất tuần này", en: "Top Best-Selling Dishes", zh: "本周热销人气餐品", ko: "이번 주 인기 베스트 메뉴", ja: "今週の人気ベストセラー" },
+      deals: { vi: "Các món đang giảm giá hôm nay", en: "Today's Special Deals", zh: "今日特惠折扣餐品", ko: "오늘의 특가 할인 메뉴", ja: "本日のお得なセール品" },
+      new_arrivals: { vi: "Các món mới cập nhật", en: "Fresh New Arrivals", zh: "最新上架新品", ko: "새로 출시된 신메뉴", ja: "新着メニュー" },
       lose: { vi: "Giảm cân / Thâm hụt Calo", en: "Fat Loss / Calorie Deficit", zh: "减脂低卡", ko: "체지방 감량 / 저칼로리", ja: "減量・低カロリー" },
       muscle: { vi: "Tăng cơ / Giàu Đạm", en: "Muscle Building / High Protein", zh: "增肌高蛋白", ko: "근육 증가 / 고단백", ja: "筋力アップ・高タンパク" },
       keto: { vi: "Keto / Ít tinh bột", en: "Keto / Low-Carb", zh: "生酮低碳", ko: "키토 / 저탄수화물", ja: "ケト・低糖質" },
@@ -1188,11 +1210,13 @@
       window.renderAdvice = wrappedRenderAdvice;
     }
 
-    // 5. Enhance renderAccount with Quick Allergy Shield & Nutrition Summary Card
+    // 5. Enhance renderAccount with Quick Allergy Shield & Nutrition Summary Card (Buyer only)
     if (typeof window.renderAccount === "function" && !window.renderAccount.__m2Patched) {
       const origAccount = window.renderAccount;
       const wrappedAccount = function () {
         const html = origAccount.apply(this, arguments) || "";
+        const role = window.NB_AUTH_ROLE || "";
+        if (role === "seller" || role === "staff") return html;
         const card = buildAccountHealthCard();
         const h1End = html.indexOf("</h1>");
         if (h1End !== -1) {
@@ -1308,16 +1332,17 @@
   }
 
   function safeProductName(p) {
-    if (typeof window.pname === "function") {
-      try { return window.pname(p); } catch (_) {}
+    if (!p) return "";
+    if (typeof window.trf === "function") {
+      try { return window.trf(p.name_vi, p.name_en, p.name_zh, p.name_ko, p.name_ja); } catch (_) {}
     }
     const l = curLang();
-    return (p && (p["name_" + l] || p.name_en || p.name_vi)) || "";
+    return p["name_" + l] || p.name_en || p.name_vi || "";
   }
 
   function safeImgSrc(p, size) {
-    if (typeof window.imgSrc === "function") {
-      try { return window.imgSrc(p, size || "card"); } catch (_) {}
+    if (typeof window.safeImgUrl === "function") {
+      try { return window.safeImgUrl(p && p.image_url, size || "card"); } catch (_) {}
     }
     return (p && p.image_url) || "";
   }
@@ -2357,7 +2382,7 @@
 
   function prodImg(p, size) {
     if (!p) return "";
-    if (typeof window.imgSrc === "function") return window.imgSrc(p, size || "card");
+    if (typeof window.safeImgUrl === "function") return window.safeImgUrl(p.image_url, size || "card");
     return p.image_url || "";
   }
 

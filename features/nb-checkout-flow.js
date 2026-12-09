@@ -1058,7 +1058,7 @@
   const prodName = (p) => (window.NBM2 && window.NBM2.prodName ? window.NBM2.prodName(p) : (window.pname ? window.pname(p) : (p && (p.name_vi || p.name_en)) || ""));
 
   function prodImg(p) {
-    if (typeof window.imgSrc === "function") return window.imgSrc(p, "thumb");
+    if (typeof window.safeImgUrl === "function") return window.safeImgUrl(p && p.image_url, "thumb");
     return (p && p.image_url) || "";
   }
 
@@ -1708,17 +1708,17 @@
             <div class="rounded-xl bg-[#f4f8f1] p-2.5">
               <p class="text-[10.5px] font-semibold text-[#526348]">TDEE</p>
               <p id="nbQtTdeeVal" class="text-sm sm:text-base font-extrabold text-[#173727]">${m.tdee}</p>
-              <p class="text-[10px] text-[#6b7c63]">kcal/ngày</p>
+              <p class="text-[10px] text-[#6b7c63]">${t5("kcal/ngày", "kcal/day", "千卡/天", "kcal/일", "kcal/日")}</p>
             </div>
             <div class="rounded-xl bg-[#fff7ed] p-2.5 border border-[#fed7aa]">
               <p class="text-[10.5px] font-semibold text-[#c2410c]">${t5("Mục tiêu", "Target", "目标", "목표", "目標")}</p>
               <p id="nbQtTargetKcal" class="text-sm sm:text-base font-extrabold text-[#ea580c]">${m.targetKcal}</p>
-              <p class="text-[10px] text-[#9a3412]">kcal/ngày</p>
+              <p class="text-[10px] text-[#9a3412]">${t5("kcal/ngày", "kcal/day", "千卡/天", "kcal/일", "kcal/日")}</p>
             </div>
             <div class="rounded-xl bg-[#e8f5e9] p-2.5 border border-[#c8e6c9]">
               <p class="text-[10.5px] font-semibold text-[#234d38]">${t5("Đạm gợi ý", "Protein", "推荐蛋白", "권장 단백질", "推奨P")}</p>
               <p id="nbQtProteinVal" class="text-sm sm:text-base font-extrabold text-[#173727]">${m.targetProtein}g</p>
-              <p class="text-[10px] text-[#43684f]">/ ngày</p>
+              <p class="text-[10px] text-[#43684f]">${t5("/ ngày", "/ day", "/ 天", "/ 일", "/ 日")}</p>
             </div>
           </div>
         </div>

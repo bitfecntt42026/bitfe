@@ -1271,7 +1271,7 @@
 
   function prodImg(p, size) {
     if (!p) return "";
-    if (typeof window.imgSrc === "function") return window.imgSrc(p, size || "card");
+    if (typeof window.safeImgUrl === "function") return window.safeImgUrl(p.image_url, size || "card");
     return p.image_url || "";
   }
 
@@ -1693,7 +1693,7 @@
   const prodName = (p) => (window.NBM2 && window.NBM2.prodName ? window.NBM2.prodName(p) : (window.pname ? window.pname(p) : (p && (p.name_vi || p.name_en)) || ""));
 
   function prodImg(p) {
-    if (typeof window.imgSrc === "function") return window.imgSrc(p, "thumb");
+    if (typeof window.safeImgUrl === "function") return window.safeImgUrl(p && p.image_url, "thumb");
     return (p && p.image_url) || "";
   }
 
@@ -2551,12 +2551,14 @@
       window.nbAddDiary = wrappedDiaryAdd;
     }
 
-    // 5. Inject Healthy Streak Card in renderDiary & renderAccount
+    // 5. Inject Healthy Streak Card in renderDiary & renderAccount (Buyer only)
     ["renderDiary", "renderAccount"].forEach((fnName) => {
       if (typeof window[fnName] === "function" && !window[fnName].__nbStreakPatched) {
         const prev = window[fnName];
         const wrapped = function () {
           const html = prev.apply(this, arguments) || "";
+          const role = window.NB_AUTH_ROLE || "";
+          if (fnName === "renderAccount" && (role === "seller" || role === "staff")) return html;
           const card = buildStreakCardHtml();
           const h1End = html.indexOf("</h1>");
           if (h1End !== -1) {

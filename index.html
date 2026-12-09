@@ -467,8 +467,8 @@
       </a>
 
       <!-- Ô tìm kiếm trên Header (giữa logo và cụm nút ngôn ngữ/giỏ hàng, xuống dòng riêng rộng 100% trên điện thoại) -->
-      <div class="order-3 w-full sm:order-2 sm:mx-3 sm:flex-1 sm:max-w-xs md:max-w-md">
-        <div class="relative flex items-center">
+      <div class="order-3 w-full min-w-0 sm:order-2 sm:mx-3 sm:flex-1 sm:min-w-[260px] sm:max-w-xs md:max-w-md">
+        <div class="relative flex items-center w-full min-w-0">
           <svg class="pointer-events-none absolute left-3.5 size-4 text-[#526348]" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7"></circle>
@@ -476,7 +476,7 @@
           </svg>
           <input id="headerSearch" type="search" oninput="handleHeaderSearch(this.value)" onfocus="if(!this.value.trim()&&typeof handleHeaderSearch==='function')handleHeaderSearch('')"
             placeholder="Tìm món ăn, thành phần, dinh dưỡng..."
-            class="min-h-[38px] sm:min-h-[42px] w-full rounded-full border border-[#cfe8d5] bg-white/95 pl-10 pr-4 py-1.5 sm:py-2 text-xs sm:text-sm text-[#30382e] placeholder:text-[#526348] shadow-sm focus:border-[#234d38] focus:outline-none focus:ring-2 focus:ring-[#cfe8d5]">
+            class="min-h-[38px] sm:min-h-[42px] w-full min-w-0 rounded-full border border-[#cfe8d5] bg-white/95 pl-10 pr-4 py-1.5 sm:py-2 text-xs sm:text-sm text-[#30382e] placeholder:text-[#526348] shadow-sm focus:border-[#234d38] focus:outline-none focus:ring-2 focus:ring-[#cfe8d5]">
           <div id="nbSearchDropdown" class="hidden absolute left-0 right-0 top-full mt-2.5 z-50 rounded-2xl border border-[#dce2d4] nb-glass-card nb-specular-edge p-2 shadow-xl max-h-[380px] overflow-y-auto"></div>
         </div>
       </div>
