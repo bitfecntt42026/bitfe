@@ -288,3 +288,18 @@
 | Dung lượng 4 bundle khách (`nb-core`, `nb-shop-ux`, `nb-nutrition-ai`, `nb-checkout-flow`) | `495,520` bytes (`46,652 + 156,235 + 182,379 + 110,254`) | **`479,445` bytes** (`48,049 + 140,002 + 181,048 + 110,346`, giảm **`16,075` bytes**) |
 
 - **Kiểm thử**: `node --check` `EXIT=0` toàn bộ file JS local; Desktop `1440×900` & Mobile `390×844` trên `http://127.0.0.1:8123/` đạt **0 lỗi JS Console**, **0px tràn ngang Mobile**.
+
+
+---
+
+## USP Pass 2 — Cheat-Meal Rescue (0 KB Lazy-Load) & Cache-Busting (2026-12-09)
+- **Cache-busting & Lối vào nhanh**:
+  - Gắn `?v=20261209` cho toàn bộ 10 file CSS/JS local trong `index.html` và 2 file lazy-load (`nb-fridge-chef.js?v=20261209`, `nb-cheat-rescue.js?v=20261209`) trong `features/nb-shop-ux.js`.
+  - Bổ sung nút `#nbOpenCheatRescueBtn` (`🚑 Cứu cánh bữa lỡ`) cạnh `🍳 Đầu bếp AI` trong `#nbPersonalizationDock` cùng thanh truy cập nhanh 2 nút `#nbUspQuickBar` (không thêm monkey-patch mới vào `renderAll`/`renderShop`).
+- **Tính năng mới (`features/nb-cheat-rescue.js`, `38,778` bytes, 0 KB lúc mới mở trang)**:
+  - 12 món lỡ ăn phổ biến VN + ô nhập tự do (tên món, Kcal, Đường g), phân tích `% TDEE`, cảnh báo Đường/Béo dư, quy đổi phút đốt calo (Chạy bộ `MET 8.0`, Đạp xe `MET 6.0`, Đi bộ nhanh `MET 3.8`).
+  - 2 chế độ cân bằng không nhịn đói: *Gỡ ngay bữa kế tiếp* (`+400ml` nước, đạm nạc & xơ) và *San đều nhẹ trong 3 ngày* (không dưới `1200 kcal/ngày`) kèm biểu đồ cột SVG `#nbCr3DayChart` có đường chuẩn TDEE.
+  - Gợi ý 2 món Giải Cứu từ `State.products` (`<= 380 kcal`, còn hàng, chưa hết hạn, loại trừ 100% dị ứng `nbUserAllergens()`), nút `+ Thêm gói Giải Cứu vào giỏ` và `+ Ghi bữa lỡ ăn vào Nhật ký`, đủ 5 ngôn ngữ (`vi`, `en`, `zh`, `ko`, `ja`).
+- **Kiểm thử (`http://127.0.0.1:8123/`)**:
+  - `./build-css.sh` & `node --check features/nb-shop-ux.js features/nb-cheat-rescue.js`: PASS.
+  - Desktop `1440×900` & Mobile `390×844`: 10/10 file local mang `?v=20261209`; 0 request `nb-cheat-rescue.js`/`nb-fridge-chef.js` trước khi bấm; tải HTTP `200` khi mở; test *Trà sữa trân châu đường đen* (`480 kcal`, `27% TDEE`, `57/76/120` phút), SVG 3 ngày, thêm gói Giải Cứu vào giỏ (`1 → 3`), ghi Nhật ký, lọc dị ứng `fish` (loại 100% món cá), đổi ngôn ngữ `vi → en → vi`, `0px` tràn ngang Mobile, **0 lỗi JS Console**.

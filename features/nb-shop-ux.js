@@ -2426,7 +2426,17 @@
     if (typeof window.renderShop === "function" && !window.renderShop.__nbDockPatched) {
       const prevShop = window.renderShop;
       const wrappedShop = function () {
-        const html = prevShop.apply(this, arguments) || "";
+        let html = prevShop.apply(this, arguments) || "";
+        // Compact 2-button USP quick-access pill bar right below #nbHero3d (zero extra monkey-patch)
+        if (html.indexOf("nbUspQuickBar") === -1 && typeof window.nbBuildUspQuickBarHtml === "function") {
+          const heroPos = html.indexOf('id="nbHero3d"');
+          if (heroPos !== -1) {
+            const heroEnd = html.indexOf("</section>", heroPos);
+            if (heroEnd !== -1) {
+              html = html.slice(0, heroEnd + 10) + "\n" + window.nbBuildUspQuickBarHtml() + html.slice(heroEnd + 10);
+            }
+          }
+        }
         const dock = typeof window.nbBuildPersonalizationDockHtml === "function"
           ? window.nbBuildPersonalizationDockHtml()
           : renderAllergenShieldBarHtml();
@@ -2558,6 +2568,10 @@
               class="nb-m2-chip !py-1 !px-2.5 !text-[11px] !border-emerald-600/40 !bg-emerald-50 !text-[#173727] hover:!bg-emerald-100">
               🍳 ${t5("Đầu bếp AI (Chụp nguyên liệu)", "AI Fridge Chef", "AI冰箱大厨", "AI 냉장고 셰프", "AI冷蔵庫シェフ")}
             </button>
+            <button id="nbOpenCheatRescueBtn" type="button" onclick="nbOpenCheatRescue()"
+              class="nb-m2-chip !py-1 !px-2.5 !text-[11px] !border-orange-500/40 !bg-orange-50 !text-[#9a3412] hover:!bg-orange-100">
+              🚑 ${t5("Cứu cánh bữa lỡ", "Cheat-Meal Rescue", "大餐急救平衡", "치팅데이 구조", "チート食リカバリー")}
+            </button>
           </div>
           ${_activeTab ? `
             <button type="button" onclick="nbTogglePersonalizationTab('${_activeTab}')" class="text-[11px] font-semibold text-[#526348] hover:text-[#234d38] cursor-pointer">
@@ -2568,6 +2582,29 @@
       </section>`;
   };
 
+  window.nbBuildUspQuickBarHtml = function () {
+    const M2 = window.NBM2;
+    const t5 = M2 ? M2.tr5 : (vi, en) => en || vi;
+    return `
+      <div id="nbUspQuickBar" class="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-16 mt-3 mb-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#d6e2cf] bg-white/95 px-3.5 py-2 shadow-2xs">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-[#526348]">
+            ✨ ${t5("Trợ lý Ăn Lành 1 chạm:", "1-Tap Clean-Eating Tools:", "一键轻食助手:", "원터치 클린식단 도구:", "ワンタップ栄養ツール:")}
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <button type="button" onclick="nbOpenFridgeChef()"
+              class="nb-m2-chip !py-1 !px-3 !text-xs !border-emerald-600/40 !bg-emerald-50 !text-[#173727] hover:!bg-emerald-100">
+              🍳 ${t5("Đầu bếp AI", "AI Fridge Chef", "AI冰箱大厨", "AI 냉장고 셰프", "AI冷蔵庫シェフ")}
+            </button>
+            <button type="button" onclick="nbOpenCheatRescue()"
+              class="nb-m2-chip !py-1 !px-3 !text-xs !border-orange-500/40 !bg-orange-50 !text-[#9a3412] hover:!bg-orange-100">
+              🚑 ${t5("Cứu cánh bữa lỡ", "Cheat-Meal Rescue", "大餐急救平衡", "치팅데이 구조", "チート食リカバリー")}
+            </button>
+          </div>
+        </div>
+      </div>`;
+  };
+
   let _fridgeChefPromise = null;
   window.nbEnsureFridgeChef = function () {
     if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
@@ -2576,7 +2613,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js";
+      s.src = "./features/nb-fridge-chef.js?v=20261209";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2603,6 +2640,46 @@
         if (typeof window.showToast === "function") {
           const M2 = window.NBM2;
           const msg = M2 ? M2.tr5("Không thể tải Đầu bếp AI.", "Could not load AI Fridge Chef.", "无法加载 AI 冰箱大厨。", "AI 냉장고 셰프를 불러올 수 없습니다.", "AI冷蔵庫シェフを読み込めません。") : "Could not load AI Fridge Chef.";
+          window.showToast(msg, "error");
+        }
+      });
+  };
+
+  let _cheatRescuePromise = null;
+  window.nbEnsureCheatRescue = function () {
+    if (window.NBM2 && typeof window.NBM2.openCheatRescue === "function") {
+      return Promise.resolve();
+    }
+    if (_cheatRescuePromise) return _cheatRescuePromise;
+    _cheatRescuePromise = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "./features/nb-cheat-rescue.js?v=20261209";
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => {
+        _cheatRescuePromise = null;
+        reject(new Error("Failed to load nb-cheat-rescue.js"));
+      };
+      document.head.appendChild(s);
+    });
+    return _cheatRescuePromise;
+  };
+
+  window.nbOpenCheatRescue = function () {
+    const btn = document.getElementById("nbOpenCheatRescueBtn");
+    if (btn) btn.setAttribute("aria-busy", "true");
+    window.nbEnsureCheatRescue()
+      .then(() => {
+        if (btn) btn.removeAttribute("aria-busy");
+        if (window.NBM2 && typeof window.NBM2.openCheatRescue === "function") {
+          window.NBM2.openCheatRescue();
+        }
+      })
+      .catch(() => {
+        if (btn) btn.removeAttribute("aria-busy");
+        if (typeof window.showToast === "function") {
+          const M2 = window.NBM2;
+          const msg = M2 ? M2.tr5("Không thể tải Cứu cánh bữa lỡ.", "Could not load Cheat-Meal Rescue.", "无法加载大餐急救模块。", "치팅데이 구조 모듈을 불러올 수 없습니다.", "チート食リカバリーを読み込めません。") : "Could not load Cheat-Meal Rescue.";
           window.showToast(msg, "error");
         }
       });
