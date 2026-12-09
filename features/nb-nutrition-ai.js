@@ -935,7 +935,8 @@
 
   // ---- Quick Allergy & Health Goal Card for Account Page (renderAccount) ----
   const M2_ALLERGEN_LIST = [
-    { id: "seafood", vi: "Hải sản", en: "Seafood", zh: "海鲜", ko: "해산물", ja: "魚介類" },
+    { id: "fish", vi: "Cá", en: "Fish", zh: "鱼类", ko: "생선", ja: "魚" },
+    { id: "shellfish", vi: "Tôm / Giáp xác", en: "Shellfish", zh: "甲壳/海鲜", ko: "갑각류", ja: "甲殻類" },
     { id: "nuts", vi: "Các loại hạt", en: "Nuts", zh: "坚果", ko: "견과류", ja: "ナッツ類" },
     { id: "dairy", vi: "Sữa / Bơ sữa", en: "Dairy", zh: "乳制品", ko: "유제품", ja: "乳製品" },
     { id: "gluten", vi: "Gluten", en: "Gluten", zh: "麸质", ko: "글루텐", ja: "グルテン" },
@@ -945,10 +946,13 @@
 
   window.nbM2ToggleAccountAllergen = function (key) {
     const h = M2.getHealthMetrics();
-    const cur = Array.isArray(h.allergens) ? [...h.allergens] : [];
+    const cur = typeof M2.getMergedAllergens === "function"
+      ? [...M2.getMergedAllergens()]
+      : (Array.isArray(h.allergens) ? [...h.allergens] : []);
     const idx = cur.indexOf(key);
     if (idx >= 0) cur.splice(idx, 1);
     else cur.push(key);
+    const synced = typeof M2.saveQuickAllergens === "function" ? M2.saveQuickAllergens(cur) : cur;
     M2.saveQuickHealth({
       height: h.height || 168,
       weight: h.weight || 60,
@@ -956,13 +960,21 @@
       tdee: h.tdee || 1950,
       target: h.target || 1800,
       goal: h.goal || "keep",
-      allergens: cur,
+      allergens: synced,
       updatedAt: Date.now()
     });
-    M2.emit3DEvent("nb:health:allergens-updated", { allergens: cur });
+    if (window.State) {
+      if (State.health) State.health.allergens = synced;
+      if (State.profile && Array.isArray(State.profile.allergens) && idx >= 0) {
+        State.profile.allergens = State.profile.allergens.filter(
+          (x) => x !== key && !(x === "seafood" && (key === "fish" || key === "shellfish"))
+        );
+      }
+    }
+    M2.emit3DEvent("nb:health:allergens-updated", { allergens: synced, source: "account" });
     if (typeof window.showToast === "function") {
       window.showToast(
-        M2.tr5(`Đã cập nhật hồ sơ dị ứng (${cur.length} mục) — tự động bảo vệ Giỏ hàng & AI!`, `Updated allergy profile (${cur.length} item(s)) — Cart & AI protected!`, `已更新过敏原档案（${cur.length}项）— 自动守护购物车与AI推荐！`, `알레르기 프로필 업데이트 완료 (${cur.length}개) — 장바구니 및 AI 연동됨!`, `アレルギー設定を更新（${cur.length}件）— カート＆AIに即時反映！`),
+        M2.tr5(`Đã cập nhật hồ sơ dị ứng (${synced.length} mục) — tự động bảo vệ Giỏ hàng & AI!`, `Updated allergy profile (${synced.length} item(s)) — Cart & AI protected!`, `已更新过敏原档案（${synced.length}项）— 自动守护购物车与AI推荐！`, `알레르기 프로필 업데이트 완료 (${synced.length}개) — 장바구니 및 AI 연동됨!`, `アレルギー設定を更新（${synced.length}件）— カート＆AIに即時反映！`),
         "success"
       );
     }
@@ -971,7 +983,9 @@
 
   function buildAccountHealthCard() {
     const h = M2.getHealthMetrics();
-    const active = Array.isArray(h.allergens) ? h.allergens : [];
+    const active = typeof M2.getMergedAllergens === "function"
+      ? M2.getMergedAllergens()
+      : (Array.isArray(h.allergens) ? h.allergens : []);
     const st = computeDiaryStats(getActiveDiaryRows());
     const date = (window.State && State.diaryDate) || todayStr();
     const ml = getWaterMl(date);
@@ -2234,10 +2248,16 @@
       window.submitAdviceChat = wrappedSubmitAdvice;
     }
 
-    // Keep Camera button mounted & 5-language tooltip synced after every SPA render
-    window.addEventListener("nb:products-rendered", () => {
-      mountHeaderVisualSearch();
-    });
+    // Keep Camera button mounted & 5-language tooltip synced after every SPA render via unified NBM2.onAfterRender
+    if (window.NBM2 && typeof window.NBM2.onAfterRender === "function") {
+      window.NBM2.onAfterRender(() => {
+        mountHeaderVisualSearch();
+      });
+    } else {
+      window.addEventListener("nb:products-rendered", () => {
+        mountHeaderVisualSearch();
+      });
+    }
 
     // Register cleanly with M2 diagnostics if present
     if (window.NBM2 && window.NBM2.modules) {
@@ -2790,7 +2810,7 @@
         const html = prevRenderShop.apply(this, arguments) || "";
         const sharedHtml = renderSharedPlanBannerHtml();
         if (!sharedHtml) return html;
-        const anchor = '<div id="nbPersonalizationDock"';
+        const anchor = '<section id="nbPersonalizationDock"';
         let idx = html.indexOf(anchor);
         if (idx === -1) idx = html.indexOf('<div id="nbMenuGridHeading"');
         if (idx !== -1) return html.slice(0, idx) + sharedHtml + "\n" + html.slice(idx);
@@ -2805,8 +2825,8 @@
       const prevRenderCart = window.renderCart;
       const wrappedRenderCart = function () {
         const html = prevRenderCart.apply(this, arguments) || "";
-        const st = getState();
-        if (!st || !Array.isArray(st.cart) || !st.cart.length) return html;
+        const cartItems = typeof window.getCartItems === "function" ? window.getCartItems() : [];
+        if (!cartItems.length) return html;
         const shareBtn = `
           <div class="mt-3 flex justify-end">
             <button type="button" onclick="nbShareCurrentCart()" class="nb-tactile-btn-light inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#dce2d4] bg-white px-4 py-1.5 text-xs font-semibold text-[#234d38] hover:border-[#234d38] cursor-pointer">
@@ -2825,10 +2845,10 @@
   }
 
   window.nbShareCurrentCart = function () {
-    const st = getState();
-    const items = (st && Array.isArray(st.cart))
-      ? st.cart.map((c) => ({ id: c.productId || c.id, qty: c.quantity || 1 })).filter((x) => x.id)
-      : [];
+    const cartItems = typeof window.getCartItems === "function" ? window.getCartItems() : [];
+    const items = cartItems
+      .map((c) => ({ id: c.productId || c.id, qty: c.quantity || 1 }))
+      .filter((x) => x.id);
     if (!items.length) return;
     copyShareLink(items);
   };
@@ -2917,6 +2937,12 @@
 
   function getTodayWaterMl() {
     try {
+      const map = JSON.parse(localStorage.getItem("nb_m2_water_v1") || "{}") || {};
+      const date = (window.State && window.State.diaryDate) || vnDateStr();
+      const val = Number(map[date]);
+      if (Number.isFinite(val) && val >= 0) return val;
+    } catch (_) {}
+    try {
       const val = Number(localStorage.getItem(HYDRATION_PREFIX + vnDateStr()));
       return Number.isFinite(val) && val >= 0 ? val : 0;
     } catch (_) {
@@ -2924,74 +2950,32 @@
     }
   }
 
-  function setTodayWaterMl(ml) {
-    const clamped = Math.max(0, Math.min(6000, Math.round(ml)));
-    try { localStorage.setItem(HYDRATION_PREFIX + vnDateStr(), String(clamped)); } catch (_) {}
+  function writeTodayWaterFallback(ml) {
+    const clamped = Math.max(0, Math.min(5000, Math.round(ml)));
+    try {
+      const map = JSON.parse(localStorage.getItem("nb_m2_water_v1") || "{}") || {};
+      const date = (window.State && window.State.diaryDate) || vnDateStr();
+      map[date] = clamped;
+      localStorage.setItem("nb_m2_water_v1", JSON.stringify(map));
+    } catch (_) {}
     return clamped;
   }
 
-  function buildHydrationCardHtml() {
-    const cur = getTodayWaterMl();
-    const goal = getHydrationGoalMl();
-    const pct = Math.min(100, Math.round((cur / Math.max(1, goal)) * 100));
-    const cups = Math.round((cur / 250) * 10) / 10;
-    const reached = cur >= goal;
-
-    return `
-      <section id="nbHydrationWidget" class="mb-8 rounded-3xl border border-sky-200 bg-gradient-to-br from-sky-50/80 via-white to-[#eef8ef] p-5 sm:p-6 shadow-2xs space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <span class="inline-flex size-10 items-center justify-center rounded-2xl bg-sky-600 text-lg text-white">💧</span>
-            <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-[#173727]">${t5("Theo dõi Lượng nước uống hôm nay", "Daily Hydration Tracker", "今日饮水打卡", "오늘의 수분 섭취 기록", "本日の水分補給トラッカー")}</h2>
-              <p class="text-xs text-[#526348] tabular-nums">
-                ${t5(`Mục tiêu theo thể trạng: ${goal.toLocaleString("vi-VN")} ml (~${Math.ceil(goal / 250)} ly 250ml)`, `Body-weight goal: ${goal.toLocaleString("en-US")} ml (~${Math.ceil(goal / 250)} cups)`, `建议饮水目标：${goal} ml`, `권장 수분 목표: ${goal} ml`, `1日の目標水分量：${goal} ml`)}
-              </p>
-            </div>
-          </div>
-          <span id="nbHydrationSummaryPill" class="rounded-full border px-3 py-1 text-xs font-extrabold tabular-nums ${reached ? "border-[#234d38] bg-[#234d38] text-white" : "border-sky-200 bg-white text-sky-800"}">
-            ${cur.toLocaleString("vi-VN")} / ${goal.toLocaleString("vi-VN")} ml (${pct}%)
-          </span>
-        </div>
-
-        <div class="h-3 w-full overflow-hidden rounded-full bg-sky-100">
-          <div id="nbHydrationBarFill" class="h-full rounded-full transition-all duration-300 ${reached ? "bg-[#234d38]" : "bg-sky-500"}" style="width:${pct}%"></div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-medium text-[#526348] tabular-nums">
-            ${reached
-              ? t5("🎉 Tuyệt vời! Bạn đã uống đủ nước hôm nay để hỗ trợ trao đổi chất.", "🎉 Awesome! You hit today's hydration target.", "🎉 太棒了！今日饮水已达标。", "🎉 훌륭해요! 오늘 수분 목표를 달성했습니다.", "🎉 素晴らしい！本日の水分目標を達成しました。")
-              : t5(`Đã uống ${cups} ly · Còn thiếu ${(goal - cur).toLocaleString("vi-VN")} ml`, `${cups} cups logged · ${(goal - cur).toLocaleString("en-US")} ml remaining`, `已喝 ${cups} 杯 · 还差 ${goal - cur} ml`, `${cups}컵 기록 · ${goal - cur} ml 남음`, `${cups}杯記録・残り${goal - cur} ml`)}
-          </span>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-nb-water-add="250" onclick="nbAdjustWater(250)" class="inline-flex min-h-[44px] items-center rounded-full bg-sky-600 px-4 text-xs font-bold text-white hover:bg-sky-700 cursor-pointer">+250ml</button>
-            <button type="button" data-nb-water-add="500" onclick="nbAdjustWater(500)" class="inline-flex min-h-[44px] items-center rounded-full bg-[#234d38] px-4 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">+500ml</button>
-            <button type="button" onclick="nbAdjustWater(-250)" class="inline-flex min-h-[44px] items-center rounded-full border border-[#d8dfcf] bg-white px-3.5 text-xs font-bold text-[#526348] hover:bg-[#f4f7ef] cursor-pointer">−250ml</button>
-            <button type="button" onclick="nbResetWater()" class="inline-flex min-h-[44px] items-center rounded-full border border-[#d8dfcf] bg-white px-3.5 text-xs font-semibold text-[#526348] hover:bg-red-50 hover:text-red-700 cursor-pointer">${t5("Đặt lại", "Reset", "重置", "초기화", "リセット")}</button>
-          </div>
-        </div>
-      </section>`;
-  }
-
-  function refreshHydrationWidgetInDom() {
-    const el = document.getElementById("nbHydrationWidget");
-    if (el) el.outerHTML = buildHydrationCardHtml();
-  }
-
   window.nbAdjustWater = function (delta) {
-    const prev = getTodayWaterMl();
-    const goal = getHydrationGoalMl();
-    const next = setTodayWaterMl(prev + Number(delta || 0));
-    refreshHydrationWidgetInDom();
-    if (prev < goal && next >= goal) {
-      toast(t5("💧 Chúc mừng! Bạn đã hoàn thành mục tiêu uống nước hôm nay!", "💧 Congrats! You reached today's hydration goal!", "💧 恭喜！今日饮水目标已达成！", "💧 축하합니다! 오늘 수분 목표 달성!", "💧 おめでとうございます！水分目標を達成しました！"), "success");
+    if (typeof window.nbM2AdjustWater === "function") {
+      window.nbM2AdjustWater(Number(delta) || 0);
+      return;
     }
+    writeTodayWaterFallback(getTodayWaterMl() + Number(delta || 0));
   };
 
   window.nbResetWater = function () {
-    setTodayWaterMl(0);
-    refreshHydrationWidgetInDom();
+    const cur = getTodayWaterMl();
+    if (typeof window.nbM2AdjustWater === "function") {
+      if (cur > 0) window.nbM2AdjustWater(-cur);
+      return;
+    }
+    writeTodayWaterFallback(0);
   };
 
   // ---- 2. Interactive Delivery Fee & Slot Estimator (#/policy) --------------
@@ -3234,7 +3218,7 @@
       const wrappedPolicy = function () {
         const html = origPolicy.apply(this, arguments) || "";
         const anchor = "<!-- Khối Thông tin liên hệ & Bản đồ Google Maps -->";
-        const toolsHtml = buildDeliveryEstimatorHtml() + "\n" + buildPolicyFaqHtml() + "\n" + buildHydrationCardHtml();
+        const toolsHtml = buildDeliveryEstimatorHtml() + "\n" + buildPolicyFaqHtml();
         const idx = html.indexOf(anchor);
         if (idx !== -1) {
           return html.slice(0, idx) + toolsHtml + "\n" + html.slice(idx);
@@ -3245,18 +3229,7 @@
       window.renderPolicy = wrappedPolicy;
     }
 
-    if (typeof window.renderDiary === "function" && !window.renderDiary.__nbHydrationPatched) {
-      const origDiary = window.renderDiary;
-      const wrappedDiary = function () {
-        const html = origDiary.apply(this, arguments) || "";
-        const h1End = html.indexOf("</h1>");
-        const hyd = buildHydrationCardHtml();
-        if (h1End !== -1) return html.slice(0, h1End + 5) + "\n<div class='mt-5'>" + hyd + "</div>" + html.slice(h1End + 5);
-        return hyd + html;
-      };
-      wrappedDiary.__nbHydrationPatched = true;
-      window.renderDiary = wrappedDiary;
-    }
+    // Unified single hydration widget (#nbM2HydrationWidget) lives in nb-food-diary-ai on #/diary; no duplicate #nbHydrationWidget hook needed.
   }
 
   window.NBHydrationPolicy = {

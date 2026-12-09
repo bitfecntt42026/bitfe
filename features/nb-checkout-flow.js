@@ -234,6 +234,8 @@
 
   // ---- 3b. Allergen Safety Guard & Cart Macro Summary -----------------------
   const ALLERGEN_KEYWORDS = {
+    fish: /(ca hoi|salmon|ca ngu|tuna|fish|\bca\b)/i,
+    shellfish: /(tom|shrimp|prawn|crab|cua|muc|shellfish|hai san)/i,
     seafood: /(ca hoi|salmon|tom|shrimp|hai san|seafood|fish|crab|cua|muc)/i,
     nuts: /(hanh nhan|almond|oc cho|walnut|hat dieu|cashew|dau phong|peanut|nut)/i,
     dairy: /(sua|milk|pho mai|cheese|bo sua|butter|whey|yogurt|dairy)/i,
@@ -243,17 +245,40 @@
   };
 
   function inspectCartAllergens(selectedItems) {
-    const health = M2.getHealthMetrics();
-    const userAllergens = Array.isArray(health.allergens) ? health.allergens : [];
+    let rawUser = [];
+    if (typeof window.nbUserAllergens === "function") {
+      try { rawUser = window.nbUserAllergens() || []; } catch (_) {}
+    } else if (typeof M2.getMergedAllergens === "function") {
+      rawUser = M2.getMergedAllergens() || [];
+    } else {
+      const h = M2.getHealthMetrics();
+      rawUser = Array.isArray(h.allergens) ? h.allergens : [];
+    }
+    const userAllergens = typeof M2.normalizeAllergenList === "function"
+      ? M2.normalizeAllergenList(rawUser)
+      : rawUser;
     if (!userAllergens.length) return [];
+
     const items = selectedItems || getSelectedCartItems();
     const flagged = [];
     items.forEach(item => {
       const matched = [];
-      const decl = Array.isArray(item.allergens_declared) ? item.allergens_declared : [];
+      let itemAllergens = [];
+      if (typeof window.nbAllergens === "function") {
+        try {
+          const res = window.nbAllergens(item);
+          if (Array.isArray(res)) itemAllergens = res;
+        } catch (_) {}
+      }
+      if (!itemAllergens.length && Array.isArray(item.allergens_declared)) {
+        itemAllergens = item.allergens_declared;
+      }
+      const normItemAllergens = typeof M2.normalizeAllergenList === "function"
+        ? M2.normalizeAllergenList(itemAllergens)
+        : itemAllergens.map(x => String(x || "").toLowerCase());
       const textNorm = M2.stripVN(`${item.name_vi || ""} ${item.name_en || ""} ${item.ingredients_vi || ""} ${item.ingredients_en || ""}`);
       userAllergens.forEach(a => {
-        if (decl.includes(a) || (ALLERGEN_KEYWORDS[a] && ALLERGEN_KEYWORDS[a].test(textNorm))) {
+        if (normItemAllergens.includes(a) || (ALLERGEN_KEYWORDS[a] && ALLERGEN_KEYWORDS[a].test(textNorm))) {
           matched.push(a);
         }
       });
@@ -1731,10 +1756,10 @@
   window.nbApplyQuickTdeeToPlanner = function (kcalForPlanner) {
     const m = saveTdeeProfile(tdeeForm);
     window.nbCloseQuickTdeeModal();
-    const goalMap = { lose: "lose", maintain: "balanced", gain: "muscle" };
+    const goalMap = { lose: "lose", maintain: "keep", gain: "gain" };
     if (typeof window.nbUpdateMealPlanner === "function") {
-      window.nbUpdateMealPlanner("targetKcal", Number(kcalForPlanner) || 900);
-      window.nbUpdateMealPlanner("goal", goalMap[tdeeForm.goal] || "balanced");
+      window.nbUpdateMealPlanner("kcalTarget", Number(kcalForPlanner) || 900);
+      window.nbUpdateMealPlanner("goal", goalMap[tdeeForm.goal] || "keep");
     }
     if (typeof window.renderAll === "function") window.renderAll();
     const plannerEl = document.getElementById("nbBudgetPlannerCard");

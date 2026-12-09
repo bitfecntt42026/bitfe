@@ -303,3 +303,22 @@
 - **Kiểm thử (`http://127.0.0.1:8123/`)**:
   - `./build-css.sh` & `node --check features/nb-shop-ux.js features/nb-cheat-rescue.js`: PASS.
   - Desktop `1440×900` & Mobile `390×844`: 10/10 file local mang `?v=20261209`; 0 request `nb-cheat-rescue.js`/`nb-fridge-chef.js` trước khi bấm; tải HTTP `200` khi mở; test *Trà sữa trân châu đường đen* (`480 kcal`, `27% TDEE`, `57/76/120` phút), SVG 3 ngày, thêm gói Giải Cứu vào giỏ (`1 → 3`), ghi Nhật ký, lọc dị ứng `fish` (loại 100% món cá), đổi ngôn ngữ `vi → en → vi`, `0px` tràn ngang Mobile, **0 lỗi JS Console**.
+
+
+---
+
+## Deep Bug-Fix & Performance Overhaul (2026-12-09)
+- **8 lỗi chức năng đã sửa**:
+  1. `features/nb-fridge-chef.js`: khớp đúng `r.cook_time_min ?? r.time_min`, `r.carb_g ?? r.carbs_g`, `s.instruction || s.text || langField(s)`; cập nhật cục bộ `#nbFcStepsSection` khi tick bước, đếm ngược, Hands-free và đọc giọng nói (không phá `<iframe>` YouTube); bỏ `capture="environment"` trên `#nbFcPhotoInput`.
+  2. `features/nb-cheat-rescue.js`: chuẩn hóa `#nbCrLogDiaryBtn` truyền 1 object tới `nbAddDiary(entry)` khi đăng nhập hoặc ghi `nb_m2_guest_diary_v1` theo đúng schema `log_date` giờ VN (`nbTodayVN()`) + cập nhật `st.diary` / `renderAll()`; sửa `"ó c chó"` → `"óc chó"`.
+  3. `features/nb-nutrition-ai.js` (`nb-meal-planner`): dùng `window.getCartItems()` trong `renderCart` và `nbShareCurrentCart`, sửa neo `<section id="nbPersonalizationDock"`.
+  4. `features/nb-checkout-flow.js`: sửa `nbApplyQuickTdeeToPlanner` truyền `"kcalTarget"` và `{ lose: "lose", maintain: "keep", gain: "gain" }`.
+  5. `features/nb-nutrition-ai.js`: gỡ trùng `#nbHydrationWidget` trên `#/diary` và `#/policy` (giữ duy nhất `#nbM2HydrationWidget` kèm Điểm Ăn Lành 0–100), trỏ `nbAdjustWater`/`nbResetWater` về `nbM2AdjustWater`.
+  6. Đồng bộ chuẩn **7 khóa Dị ứng** (`fish`, `shellfish`, `nuts`, `dairy`, `gluten`, `soy`, `egg`) trong `M2_ALLERGEN_LIST` (`nb-nutrition-ai.js`), `inspectCartAllergens` (`nb-checkout-flow.js`), `pickSmartPairings` (`nb-shop-ux.js`), và vá triệt để lỗi tắt/xóa bộ lọc dị ứng trong `nbToggleQuickAllergen` / `nbClearQuickAllergens` (`nb-shop-ux.js`).
+- **Tối ưu GPU / CPU / Layout**:
+  7. `food-3d-viewer.js`: cap `30 FPS` cho `#nbHeroCanvas`, `45 FPS` idle / `60 FPS` khi tương tác cho Hero 3D & Combo 3D, tự tạm dừng khi mở bất kỳ modal/drawer nào (`isAnyOverlayModalOpen` + `NBFood3D.setBackgroundPaused`), `shadow.mapSize = 512` cho cảnh nền & `Mobile < 768px`, bỏ `castShadow` trên `InstancedMesh`, cache `session.hasWarmCombo` ngoài `tickCombo`, cache & đánh dấu `_shared = true` cho procedural PBR textures.
+  8. `3d-effects.css` & `3d-engine.js`: bỏ `margin-top` trong `@keyframes nbOrbFloat` (đổi sang `transform: translate3d`), ẩn `.nb-hero-fallback-3d` bằng `display: none` khi `nb-webgl-active`, bỏ `will-change` thường trực trên `.nb-tilt-card` / `.nb-hero-layer-*` (chỉ bật `.nb-tilt-card.nb-tilting`), bỏ `backdrop-filter: blur(8px)` trên `.nb-card-3d-pill`, bỏ `.nb-scroll-progress-bar` trùng & `scrollHeight` forced reflow khi cuộn, gộp 2 `pointermove` listener thành 1 kèm cache `getBoundingClientRect()`.
+  9. `features/nb-shop-ux.js` & `features/nb-nutrition-ai.js` + `index.html`: gộp `decorateProductCardsWithAllergenPills` và `mountHeaderVisualSearch` qua `NBM2.onAfterRender`, nâng cache-busting lên `?v=20261209d`.
+- **Kiểm thử (`http://127.0.0.1:8123/`)**:
+  - `./build-css.sh` & `node --check` 100% file JS (`app-core.js`, `3d-engine.js`, `food-3d-viewer.js`, `features/*.js`): `EXIT=0`.
+  - Desktop `1440×900` & Mobile `390×844` (trạng thái khách chưa đăng nhập Google): Hero 3D, Combo 3D, Quick View 3D, Đầu bếp AI (timer/check giữ nguyên DOM ngoài `#nbFcStepsSection`, input không còn `capture`), Cứu cánh bữa lỡ (`toast` ghi nhật ký), `#/policy` (Estimator + FAQ, 0 `#nbHydrationWidget`), `#/detail/1` (tránh dị ứng `fish`), Quick TDEE → Meal Planner, bật/tắt/xóa 7 khóa dị ứng, `vi → en → vi`, `0px` tràn ngang Mobile, **0 lỗi JS Console**. *(Các route yêu cầu Google Sign-In `#/diary`, `#/account`, `#/cart` hiện thông báo đăng nhập Google ở chế độ khách nên cần kiểm tra trực tiếp sau khi đăng nhập Google.)*

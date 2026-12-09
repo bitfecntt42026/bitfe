@@ -32,6 +32,82 @@
     window.matchMedia &&
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
+  const _sharedTexCache = Object.create(null);
+  let _manualBgPaused = false;
+  let _modalPauseObserverBound = false;
+  const _observedModalEls = typeof WeakSet !== "undefined" ? new WeakSet() : null;
+
+  function markSharedTex(tex) {
+    if (!tex) return tex;
+    if (!tex.userData) tex.userData = {};
+    tex.userData._shared = true;
+    return tex;
+  }
+
+  function isAnyOverlayModalOpen() {
+    if (_manualBgPaused) return true;
+    if (_qvActive && !_qvActive.destroyed) return true;
+    if (typeof document === "undefined") return false;
+    const ids = ["nbQuickViewModal", "nbFridgeChefModal", "nbCheatRescueModal", "nbQuickTdeeModal", "nbQuickBagDrawer"];
+    for (let i = 0; i < ids.length; i++) {
+      const el = document.getElementById(ids[i]);
+      if (el && !el.classList.contains("hidden")) return true;
+    }
+    return false;
+  }
+
+  function syncBackgroundLoopsForModal() {
+    const paused = isAnyOverlayModalOpen();
+    const sessions = [_causticsSession, _heroSession, _comboSession];
+    for (let i = 0; i < sessions.length; i++) {
+      const s = sessions[i];
+      if (!s || s.destroyed) continue;
+      if (paused) {
+        if (typeof s.stopLoop === "function") s.stopLoop();
+      } else if (s.inView && s.tabVisible && typeof s.startLoop === "function") {
+        s.startLoop();
+      }
+    }
+  }
+
+  function attachModalClassObserver(el) {
+    if (!el || typeof MutationObserver === "undefined") return;
+    if (_observedModalEls && _observedModalEls.has(el)) return;
+    if (_observedModalEls) _observedModalEls.add(el);
+    const mo = new MutationObserver(() => syncBackgroundLoopsForModal());
+    mo.observe(el, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  function ensureModalPauseObserver() {
+    if (_modalPauseObserverBound || typeof document === "undefined" || typeof MutationObserver === "undefined" || !document.body) return;
+    _modalPauseObserverBound = true;
+    const watchIds = new Set(["nbQuickViewModal", "nbFridgeChefModal", "nbCheatRescueModal", "nbQuickTdeeModal", "nbQuickBagDrawer"]);
+    watchIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) attachModalClassObserver(el);
+    });
+    const bodyMo = new MutationObserver((muts) => {
+      let relevant = false;
+      for (let i = 0; i < muts.length; i++) {
+        const m = muts[i];
+        const list = [];
+        m.addedNodes.forEach((n) => list.push(n));
+        m.removedNodes.forEach((n) => list.push(n));
+        for (let j = 0; j < list.length; j++) {
+          const n = list[j];
+          if (n && n.nodeType === 1 && watchIds.has(n.id)) {
+            relevant = true;
+            if (n.isConnected) attachModalClassObserver(n);
+          }
+        }
+      }
+      if (relevant) syncBackgroundLoopsForModal();
+    });
+    bodyMo.observe(document.body, { childList: true });
+    window.addEventListener("nb:quickview-open", syncBackgroundLoopsForModal);
+    window.addEventListener("nb:quickview-close", syncBackgroundLoopsForModal);
+  }
+
   let _webglSupported = null;
   function hasWebGL() {
     if (_webglSupported !== null) return _webglSupported;
@@ -120,8 +196,9 @@
           if (!m.userData) m.userData = {};
           m.userData._disposed = true;
           for (const key of texKeys) {
-            if (m[key] && typeof m[key].dispose === "function") {
-              try { m[key].dispose(); } catch (_) {}
+            const tex = m[key];
+            if (tex && typeof tex.dispose === "function" && !(tex.userData && tex.userData._shared)) {
+              try { tex.dispose(); } catch (_) {}
             }
           }
           try { m.dispose(); } catch (_) {}
@@ -131,6 +208,7 @@
   }
 
   function createContactShadowTexture(THREE) {
+    if (_sharedTexCache.contactShadow) return _sharedTexCache.contactShadow;
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -142,7 +220,9 @@
     g.addColorStop(1, "rgba(23, 55, 39, 0)");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
-    return new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
+    _sharedTexCache.contactShadow = tex;
+    return tex;
   }
 
   const LIGHTING_MOODS = {
@@ -195,12 +275,13 @@
     hemi.position.set(0, 9, 0);
     scene.add(hemi);
 
-    // Key Warm Daylight (PCFSoftShadowMap)
+    // Key Warm Daylight (PCFSoftShadowMap — 512 on Hero/Combo/Mobile, 1024 on Desktop Quick View)
     const key = new THREE.DirectionalLight(init.keyColor, init.keyIntensity);
     key.position.set(4.5, 7.9, 5.2);
     key.castShadow = true;
-    key.shadow.mapSize.width = 1024;
-    key.shadow.mapSize.height = 1024;
+    const smSize = opts.shadowMapSize || ((opts.turntable && (typeof window === "undefined" || window.innerWidth >= 768)) ? 1024 : 512);
+    key.shadow.mapSize.width = smSize;
+    key.shadow.mapSize.height = smSize;
     key.shadow.camera.near = 1;
     key.shadow.camera.far = 22;
     const d = opts.shadowExtent || 3.8;
@@ -801,13 +882,15 @@
       let lastTime = performance.now();
 
       const startLoop = () => {
-        if (session.destroyed || session.rafId || !session.inView || !session.tabVisible || reduced) return;
+        if (session.destroyed || session.rafId || !session.inView || !session.tabVisible || isAnyOverlayModalOpen() || reduced) return;
         lastTime = performance.now();
         session.rafId = requestAnimationFrame(tickCaustics);
       };
       const stopLoop = () => {
         if (session.rafId) { cancelAnimationFrame(session.rafId); session.rafId = 0; }
       };
+      session.startLoop = startLoop;
+      session.stopLoop = stopLoop;
       session.renderOnce = () => {
         if (session.destroyed || !session.renderer) return;
         session.curMood = _lightingMood === "golden" ? 1.0 : 0.0;
@@ -833,11 +916,18 @@
         else stopLoop();
       };
       document.addEventListener("visibilitychange", session.onVis);
+      ensureModalPauseObserver();
 
       function tickCaustics(now) {
         session.rafId = 0;
-        if (session.destroyed || !session.inView || !session.tabVisible) return;
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        if (session.destroyed || !session.inView || !session.tabVisible || isAnyOverlayModalOpen()) return;
+        // Cap ambient caustics shader at ~30 FPS to conserve GPU
+        if (session.lastRenderAt && (now - session.lastRenderAt) < 33) {
+          session.rafId = requestAnimationFrame(tickCaustics);
+          return;
+        }
+        session.lastRenderAt = now;
+        const dt = Math.min(0.08, (now - lastTime) / 1000);
         lastTime = now;
         elapsed += dt;
 
@@ -868,8 +958,9 @@
   function applyShadows(group) {
     group.traverse((obj) => {
       if (obj.isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+        const skipCast = obj.isInstancedMesh || (obj.userData && obj.userData.noShadow === true);
+        obj.castShadow = !skipCast;
+        obj.receiveShadow = !(obj.userData && obj.userData.noShadow === true);
       }
     });
   }
@@ -878,6 +969,8 @@
    * 3. PROCEDURAL PBR TEXTURES (bumpMap + roughnessMap + Retina CanvasTexture)
    * ========================================================================== */
   function createPBRSurfaceMaps(THREE, mode = "pebble", repeat = 3) {
+    const cacheKey = `pbr|${mode}|${repeat}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
     const bumpCanvas = document.createElement("canvas");
     const roughCanvas = document.createElement("canvas");
     bumpCanvas.width = roughCanvas.width = 128;
@@ -950,17 +1043,20 @@
       rCtx.putImageData(rImg, 0, 0);
     }
 
-    const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-    const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+    const bumpMap = markSharedTex(new THREE.CanvasTexture(bumpCanvas));
+    const roughnessMap = markSharedTex(new THREE.CanvasTexture(roughCanvas));
     [bumpMap, roughnessMap].forEach((t) => {
       t.wrapS = THREE.RepeatWrapping;
       t.wrapT = THREE.RepeatWrapping;
       t.repeat.set(repeat, repeat);
     });
-    return { bumpMap, roughnessMap };
+    const out = { bumpMap, roughnessMap };
+    _sharedTexCache[cacheKey] = out;
+    return out;
   }
 
   function createWovenRattanMaps(THREE) {
+    if (_sharedTexCache.rattan) return _sharedTexCache.rattan;
     const c = document.createElement("canvas");
     const b = document.createElement("canvas");
     c.width = b.width = 256;
@@ -997,18 +1093,22 @@
       }
     }
 
-    const map = new THREE.CanvasTexture(c);
+    const map = markSharedTex(new THREE.CanvasTexture(c));
     map.colorSpace = THREE.SRGBColorSpace;
-    const bumpMap = new THREE.CanvasTexture(b);
+    const bumpMap = markSharedTex(new THREE.CanvasTexture(b));
     [map, bumpMap].forEach((t) => {
       t.wrapS = THREE.RepeatWrapping;
       t.wrapT = THREE.RepeatWrapping;
       t.repeat.set(3, 2);
     });
-    return { map, bumpMap };
+    const out = { map, bumpMap };
+    _sharedTexCache.rattan = out;
+    return out;
   }
 
   function createSpeckledStonewareTexture(THREE, baseHex = "#f5f2e9", speckleHex = "rgba(110, 92, 68, 0.28)") {
+    const cacheKey = `stoneware|${baseHex}|${speckleHex}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -1028,14 +1128,17 @@
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
+    _sharedTexCache[cacheKey] = tex;
     return tex;
   }
 
-  function createWoodGrainTexture(THREE, light = "#d8b384", dark = "#a87c49") {
+  function createWoodGrainTexture(THREE, light = "#d8b384", dark = "#a87c49", repeat = 1) {
+    const cacheKey = `wood|${light}|${dark}|${repeat}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -1061,10 +1164,12 @@
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
+    if (repeat !== 1) tex.repeat.set(repeat, repeat);
+    _sharedTexCache[cacheKey] = tex;
     return tex;
   }
 
@@ -5435,8 +5540,7 @@
       bevelSegments: 3
     });
     geom.rotateX(-Math.PI / 2);
-    const woodTex = createWoodGrainTexture(THREE, "#dbb789", "#a97d4b");
-    woodTex.repeat.set(0.5, 0.5);
+    const woodTex = createWoodGrainTexture(THREE, "#dbb789", "#a97d4b", 0.5);
     const woodPbr = createPBRSurfaceMaps(THREE, "wood", 2);
 
     const boardGrp = new THREE.Group();
@@ -5625,7 +5729,7 @@
           pmrem.dispose();
         }
 
-        const lighting = createStudioLighting(THREE, scene, { contactRadius: 1.95, contactOpacity: 0.48 });
+        const lighting = createStudioLighting(THREE, scene, { contactRadius: 1.95, contactOpacity: 0.48, shadowMapSize: 512 });
         session.lighting = lighting;
 
         // Subtle Volumetric Sunlight Glow Sprite behind Hero diorama (0 extra WebGL contexts)
@@ -5886,13 +5990,16 @@
         const introDur = reduced ? 1 : 950;
 
         const startLoop = () => {
-          if (session.destroyed || session.rafId || !session.inView || !session.tabVisible || reduced) return;
+          if (session.destroyed || session.rafId || !session.inView || !session.tabVisible || isAnyOverlayModalOpen() || reduced) return;
           lastTime = performance.now();
           session.rafId = requestAnimationFrame(tick);
         };
         const stopLoop = () => {
           if (session.rafId) { cancelAnimationFrame(session.rafId); session.rafId = 0; }
         };
+        session.startLoop = startLoop;
+        session.stopLoop = stopLoop;
+        ensureModalPauseObserver();
 
         if ("IntersectionObserver" in window) {
           session.io = new IntersectionObserver(
@@ -5923,9 +6030,17 @@
 
         function tick(now) {
           session.rafId = 0;
-          if (session.destroyed || !session.inView || !session.tabVisible) return;
+          if (session.destroyed || !session.inView || !session.tabVisible || isAnyOverlayModalOpen()) return;
 
-          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          const isInteracting = session.isDragging || Math.abs(session.dragVel || 0) > 0.05 || Math.abs(session.bounceVel || 0) > 0.05;
+          const minFrameMs = isInteracting ? 0 : 22; // ~45 FPS idle, 60 FPS interactive
+          if (minFrameMs > 0 && session.lastRenderAt && (now - session.lastRenderAt) < minFrameMs) {
+            session.rafId = requestAnimationFrame(tick);
+            return;
+          }
+          session.lastRenderAt = now;
+
+          const dt = Math.min(0.06, (now - lastTime) / 1000);
           lastTime = now;
           elapsed += dt;
 
@@ -6189,6 +6304,13 @@
       });
     });
 
+    session.hasWarmCombo = list.some((p) => {
+      const cl = classifyFood(p);
+      return cl.type === "bowl" && cl.subtype !== "herbs";
+    });
+    if (session.comboSteam) {
+      session.comboSteam.group.visible = !!session.hasWarmCombo;
+    }
     session.trayPulseVel = 0.12;
   }
 
@@ -6290,7 +6412,7 @@
           pmrem.dispose();
         }
 
-        const lighting = createStudioLighting(THREE, scene, { contactRadius: 2.2, contactOpacity: 0.45, shadowExtent: 4.2 });
+        const lighting = createStudioLighting(THREE, scene, { contactRadius: 2.2, contactOpacity: 0.45, shadowExtent: 4.2, shadowMapSize: 512 });
         session.lighting = lighting;
 
         const comboGlow = createVolumetricGlowPlane(THREE);
@@ -6359,7 +6481,7 @@
         let lastTime = performance.now();
 
         const startLoop = () => {
-          if (session.destroyed || session.rafId || !session.inView || !session.tabVisible) return;
+          if (session.destroyed || session.rafId || !session.inView || !session.tabVisible || isAnyOverlayModalOpen()) return;
           lastTime = performance.now();
           session.rafId = requestAnimationFrame(tickCombo);
         };
@@ -6368,6 +6490,7 @@
         };
         session.startLoop = startLoop;
         session.stopLoop = stopLoop;
+        ensureModalPauseObserver();
 
         session.onVis = () => {
           session.tabVisible = document.visibilityState !== "hidden";
@@ -6407,9 +6530,17 @@
 
         function tickCombo(now) {
           session.rafId = 0;
-          if (session.destroyed || !session.inView || !session.tabVisible) return;
+          if (session.destroyed || !session.inView || !session.tabVisible || isAnyOverlayModalOpen()) return;
 
-          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          const isInteracting = session.isDragging || Math.abs(session.dragSpinVel || 0) > 0.05 || Math.abs(session.trayPulseVel || 0) > 0.05;
+          const minFrameMs = isInteracting ? 0 : 22; // ~45 FPS idle, 60 FPS interactive
+          if (minFrameMs > 0 && session.lastRenderAt && (now - session.lastRenderAt) < minFrameMs) {
+            session.rafId = requestAnimationFrame(tickCombo);
+            return;
+          }
+          session.lastRenderAt = now;
+
+          const dt = Math.min(0.06, (now - lastTime) / 1000);
           lastTime = now;
           elapsed += dt;
 
@@ -6457,13 +6588,8 @@
               cu.uMood.value = cMoodVal;
             }
           }
-          if (session.comboSteam) {
-            const hasWarmCombo = (session.pendingItems || []).some((p) => {
-              const cl = classifyFood(p);
-              return cl.type === "bowl" && cl.subtype !== "herbs";
-            });
-            session.comboSteam.group.visible = hasWarmCombo;
-            if (hasWarmCombo) session.comboSteam.update(elapsed, cMoodVal);
+          if (session.comboSteam && session.hasWarmCombo) {
+            session.comboSteam.update(elapsed, cMoodVal);
           }
           if (comboAmbient) comboAmbient.update(elapsed);
 
@@ -6550,6 +6676,7 @@
     if (_qvRenderer && _qvRenderer.domElement && _qvRenderer.domElement.parentNode) {
       _qvRenderer.domElement.parentNode.removeChild(_qvRenderer.domElement);
     }
+    syncBackgroundLoopsForModal();
   }
 
   function setQuickViewPreset(presetName) {
@@ -6775,6 +6902,7 @@
       hotspots: []
     };
     _qvActive = session;
+    syncBackgroundLoopsForModal();
 
     const [core, OrbitControls] = await Promise.all([loadThreeCore(), loadOrbitControls()]);
     if (!core || !OrbitControls || session.destroyed || !containerEl.isConnected) {
@@ -7252,6 +7380,10 @@
     captureQuickViewSnapshot,
     setLightingMood,
     getLightingMood,
+    setBackgroundPaused: (paused) => {
+      _manualBgPaused = !!paused;
+      syncBackgroundLoopsForModal();
+    },
     setEcoMode: (on) => {
       if (on) {
         try { unmountHeroCaustics(); } catch (_) {}

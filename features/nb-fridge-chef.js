@@ -680,11 +680,11 @@
                 recipes: safeRecipes.slice(0, 3).map((r, idx) => ({
                   id: r.id || ("ai_rec_" + idx),
                   title: langField(r.title) || String(r.title || "Eat Clean Meal"),
-                  time_min: Number(r.time_min) || 15,
+                  time_min: Number(r.cook_time_min ?? r.time_min) || 15,
                   difficulty: langField(r.difficulty) || t5("Dễ", "Easy", "简单", "쉬움", "簡単"),
                   kcal: Number(r.kcal) || 400,
                   protein_g: Number(r.protein_g) || 25,
-                  carbs_g: Number(r.carbs_g) || 35,
+                  carbs_g: Number(r.carb_g ?? r.carbs_g) || 35,
                   fat_g: Number(r.fat_g) || 14,
                   have_ingredients: Array.isArray(r.have_ingredients) ? r.have_ingredients : [],
                   missing_ingredients: Array.isArray(r.missing_ingredients) ? r.missing_ingredients : [],
@@ -692,7 +692,9 @@
                   video_topic: r.video_topic || "veggie",
                   youtube_query: r.youtube_query || `${r.title || "eat clean"} healthy recipe`,
                   steps: Array.isArray(r.steps)
-                    ? r.steps.map(s => typeof s === "string" ? { timer_sec: 0, text: s } : { timer_sec: Number(s.timer_sec) || 0, text: langField(s.text || s) })
+                    ? r.steps.map(s => typeof s === "string"
+                      ? { timer_sec: 0, text: s }
+                      : { timer_sec: Number(s.timer_sec) || 0, text: langField(s.instruction || s.text || s) })
                     : []
                 }))
               };
@@ -734,7 +736,7 @@
       clearInterval(tm.intervalId);
       tm.intervalId = null;
       tm.running = false;
-      renderModal();
+      updateStepsSectionOnly();
       return;
     }
     if (tm.remain <= 0) tm.remain = tm.total;
@@ -754,17 +756,17 @@
             "success"
           );
         }
-        renderModal();
+        updateStepsSectionOnly();
       }
     }, 1000);
-    renderModal();
+    updateStepsSectionOnly();
   }
 
   function resetTimer(stepIdx, totalSec) {
     const tm = fcState.timers[stepIdx];
     if (tm && tm.intervalId) clearInterval(tm.intervalId);
     fcState.timers[stepIdx] = { remain: totalSec, total: totalSec, running: false, intervalId: null };
-    renderModal();
+    updateStepsSectionOnly();
   }
 
   function speakCurrentStep() {
@@ -778,14 +780,14 @@
     }
     if (fcState.speaking) {
       stopVoice();
-      renderModal();
+      updateStepsSectionOnly();
       return;
     }
     const step = rec.steps[fcState.activeStepIdx] || rec.steps[0];
     const utt = new SpeechSynthesisUtterance(step.text || "");
     utt.lang = SPEECH_LOCALE[M2.lang()] || "vi-VN";
-    utt.onend = () => { fcState.speaking = false; renderModal(); };
-    utt.onerror = () => { fcState.speaking = false; renderModal(); };
+    utt.onend = () => { fcState.speaking = false; updateStepsSectionOnly(); };
+    utt.onerror = () => { fcState.speaking = false; updateStepsSectionOnly(); };
     fcState.speaking = true;
     try {
       window.speechSynthesis.cancel();
@@ -793,7 +795,7 @@
     } catch (_) {
       fcState.speaking = false;
     }
-    renderModal();
+    updateStepsSectionOnly();
   }
 
   async function logRecipeToDiary() {
@@ -820,6 +822,9 @@
     rows.push(Object.assign({ id: "fc_" + Date.now(), log_date: date, _local: true }, entry));
     try { localStorage.setItem(GUEST_DIARY_KEY, JSON.stringify(rows.slice(-200))); } catch (_) {}
     if (st) st.diary = rows.filter(r => r.log_date === date);
+    if (st && st.route === "diary" && typeof window.renderAll === "function") {
+      window.renderAll();
+    }
     if (typeof window.showToast === "function") {
       window.showToast(
         t5(`Đã ghi "${rec.title}" (${entry.kcal} kcal) vào Nhật ký hôm nay!`, `Logged "${rec.title}" (${entry.kcal} kcal) to today's diary!`, `已将“${rec.title}”（${entry.kcal} 千卡）记入今日日记！`, `"${rec.title}" (${entry.kcal} kcal) 오늘 식단 일기에 기록됨!`, `「${rec.title}」（${entry.kcal} kcal）を本日の記録に追加しました！`),
@@ -854,6 +859,117 @@
       document.body.appendChild(el);
     }
     return el;
+  }
+
+  function buildStepsSectionHtml(activeRec) {
+    if (!activeRec) return "";
+    const totalSteps = (activeRec.steps || []).length;
+    const doneCount = fcState.checkedSteps.size;
+    const progPct = totalSteps ? Math.round((doneCount / totalSteps) * 100) : 0;
+    return `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold text-[#173727] tabular-nums">👩‍🍳 ${t5("Hướng dẫn từng bước", "Step-by-step Instructions", "分步烹饪指南", "단계별 조리법", "作り方ステップ")} (${doneCount}/${totalSteps})</span>
+        <button type="button" data-fc-action="speak" data-active="${fcState.speaking}" class="nb-m2-chip text-[11px]">
+          ${fcState.speaking ? "⏹ " + t5("Dừng đọc", "Stop voice", "停止朗读", "읽기 중지", "読み上げ停止") : "🔊 " + t5("Đọc hướng dẫn bước hiện tại", "Read current step aloud", "语音朗读当前步骤", "현재 단계 음성 안내", "現在の手順を読み上げ")}
+        </button>
+      </div>
+      <div class="nb-m2-progress-track"><div class="nb-m2-progress-fill" style="width:${progPct}%"></div></div>
+
+      ${fcState.handsFree && activeRec.steps[fcState.activeStepIdx] ? `
+        <div class="rounded-2xl border-2 border-[#234d38] bg-[#f4faf4] p-4 space-y-3">
+          <div class="flex items-center justify-between text-xs font-bold text-[#234d38]">
+            <span>${t5(`BƯỚC ${fcState.activeStepIdx + 1} / ${totalSteps}`, `STEP ${fcState.activeStepIdx + 1} / ${totalSteps}`, `第 ${fcState.activeStepIdx + 1} / ${totalSteps} 步`, `${fcState.activeStepIdx + 1} / ${totalSteps} 단계`, `ステップ ${fcState.activeStepIdx + 1} / ${totalSteps}`)}</span>
+            <div class="flex gap-2">
+              <button type="button" data-fc-nav="-1" class="nb-m2-chip text-xs">◀</button>
+              <button type="button" data-fc-nav="1" class="nb-m2-chip text-xs">▶</button>
+            </div>
+          </div>
+          <p class="text-sm sm:text-base font-semibold text-[#173727] leading-relaxed">${M2.escHtml(activeRec.steps[fcState.activeStepIdx].text)}</p>
+        </div>` : ""}
+
+      <div class="space-y-2">
+        ${(activeRec.steps || []).map((st, idx) => {
+          const checked = fcState.checkedSteps.has(idx);
+          const tm = fcState.timers[idx];
+          const remain = tm ? tm.remain : st.timer_sec;
+          const running = !!(tm && tm.running);
+          const isActive = idx === fcState.activeStepIdx;
+          return `
+            <div class="rounded-xl border ${isActive ? "border-[#234d38] bg-[#fafcf7]" : "border-[#dce2d4] bg-white"} p-3 text-xs space-y-2">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" data-fc-check="${idx}" ${checked ? "checked" : ""} class="mt-0.5 size-4 accent-[#234d38]">
+                <span class="flex-1 leading-relaxed ${checked ? "line-through text-[#8c9488]" : "text-[#173727]"}">
+                  <b>${t5("Bước", "Step", "步骤", "단계", "手順")} ${idx + 1}:</b> ${M2.escHtml(st.text)}
+                </span>
+              </label>
+              ${st.timer_sec > 0 ? `
+                <div class="flex flex-wrap items-center gap-2 pl-6">
+                  <button type="button" data-fc-timer="${idx}" data-sec="${st.timer_sec}" class="nb-m2-chip ${running ? "nb-m2-chip-accent" : ""} text-[11px] tabular-nums">
+                    ⏱ ${running ? t5("Tạm dừng", "Pause", "暂停", "일시정지", "一時停止") : t5("Bắt đầu đếm ngược", "Start timer", "开始倒计时", "타이머 시작", "タイマー開始")} (<span id="nbFcTimerLbl_${idx}">${fmtMMSS(remain)}</span>)
+                  </button>
+                  <button type="button" data-fc-timer-reset="${idx}" data-sec="${st.timer_sec}" class="text-[11px] font-semibold text-[#526348] hover:text-[#173727] cursor-pointer">↺ ${t5("Đặt lại", "Reset", "重置", "초기화", "リセット")}</button>
+                </div>` : ""}
+            </div>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function updateStepsSectionOnly() {
+    const activeRec = getActiveRecipe();
+    const sec = document.getElementById("nbFcStepsSection");
+    if (!sec || !activeRec) {
+      renderModal();
+      return;
+    }
+    sec.innerHTML = buildStepsSectionHtml(activeRec);
+    const hfBtn = document.querySelector('#nbFridgeChefModal [data-fc-action="toggle_handsfree"]');
+    if (hfBtn) hfBtn.setAttribute("data-active", String(!!fcState.handsFree));
+    bindStepsEvents(sec);
+  }
+
+  function bindStepsEvents(scope) {
+    if (!scope) return;
+    scope.querySelectorAll("[data-fc-check]").forEach(chk => {
+      chk.onchange = () => {
+        const idx = Number(chk.getAttribute("data-fc-check"));
+        if (chk.checked) fcState.checkedSteps.add(idx);
+        else fcState.checkedSteps.delete(idx);
+        fcState.activeStepIdx = idx;
+        updateStepsSectionOnly();
+      };
+    });
+
+    scope.querySelectorAll("[data-fc-timer]").forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.getAttribute("data-fc-timer"));
+        const sec = Number(btn.getAttribute("data-sec")) || 60;
+        fcState.activeStepIdx = idx;
+        toggleTimer(idx, sec);
+      };
+    });
+
+    scope.querySelectorAll("[data-fc-timer-reset]").forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.getAttribute("data-fc-timer-reset"));
+        const sec = Number(btn.getAttribute("data-sec")) || 60;
+        resetTimer(idx, sec);
+      };
+    });
+
+    scope.querySelectorAll("[data-fc-nav]").forEach(btn => {
+      btn.onclick = () => {
+        const rec = getActiveRecipe();
+        if (!rec || !rec.steps) return;
+        const delta = Number(btn.getAttribute("data-fc-nav")) || 0;
+        fcState.activeStepIdx = Math.max(0, Math.min(rec.steps.length - 1, fcState.activeStepIdx + delta));
+        stopVoice();
+        updateStepsSectionOnly();
+      };
+    });
+
+    scope.querySelectorAll('[data-fc-action="speak"]').forEach(btn => {
+      btn.onclick = () => speakCurrentStep();
+    });
   }
 
   function renderModal() {
@@ -984,52 +1100,8 @@
             </div>
 
             <!-- Step-by-Step Cooking Instructions + Timers + Voice -->
-            <div class="space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-bold text-[#173727] tabular-nums">👩‍🍳 ${t5("Hướng dẫn từng bước", "Step-by-step Instructions", "分步烹饪指南", "단계별 조리법", "作り方ステップ")} (${doneCount}/${totalSteps})</span>
-                <button type="button" data-fc-action="speak" data-active="${fcState.speaking}" class="nb-m2-chip text-[11px]">
-                  ${fcState.speaking ? "⏹ " + t5("Dừng đọc", "Stop voice", "停止朗读", "읽기 중지", "読み上げ停止") : "🔊 " + t5("Đọc hướng dẫn bước hiện tại", "Read current step aloud", "语音朗读当前步骤", "현재 단계 음성 안내", "現在の手順を読み上げ")}
-                </button>
-              </div>
-              <div class="nb-m2-progress-track"><div class="nb-m2-progress-fill" style="width:${progPct}%"></div></div>
-
-              ${fcState.handsFree && activeRec.steps[fcState.activeStepIdx] ? `
-                <div class="rounded-2xl border-2 border-[#234d38] bg-[#f4faf4] p-4 space-y-3">
-                  <div class="flex items-center justify-between text-xs font-bold text-[#234d38]">
-                    <span>${t5(`BƯỚC ${fcState.activeStepIdx + 1} / ${totalSteps}`, `STEP ${fcState.activeStepIdx + 1} / ${totalSteps}`, `第 ${fcState.activeStepIdx + 1} / ${totalSteps} 步`, `${fcState.activeStepIdx + 1} / ${totalSteps} 단계`, `ステップ ${fcState.activeStepIdx + 1} / ${totalSteps}`)}</span>
-                    <div class="flex gap-2">
-                      <button type="button" data-fc-nav="-1" class="nb-m2-chip text-xs">◀</button>
-                      <button type="button" data-fc-nav="1" class="nb-m2-chip text-xs">▶</button>
-                    </div>
-                  </div>
-                  <p class="text-sm sm:text-base font-semibold text-[#173727] leading-relaxed">${M2.escHtml(activeRec.steps[fcState.activeStepIdx].text)}</p>
-                </div>` : ""}
-
-              <div class="space-y-2">
-                ${(activeRec.steps || []).map((st, idx) => {
-                  const checked = fcState.checkedSteps.has(idx);
-                  const tm = fcState.timers[idx];
-                  const remain = tm ? tm.remain : st.timer_sec;
-                  const running = !!(tm && tm.running);
-                  const isActive = idx === fcState.activeStepIdx;
-                  return `
-                    <div class="rounded-xl border ${isActive ? "border-[#234d38] bg-[#fafcf7]" : "border-[#dce2d4] bg-white"} p-3 text-xs space-y-2">
-                      <label class="flex items-start gap-2.5 cursor-pointer">
-                        <input type="checkbox" data-fc-check="${idx}" ${checked ? "checked" : ""} class="mt-0.5 size-4 accent-[#234d38]">
-                        <span class="flex-1 leading-relaxed ${checked ? "line-through text-[#8c9488]" : "text-[#173727]"}">
-                          <b>${t5("Bước", "Step", "步骤", "단계", "手順")} ${idx + 1}:</b> ${M2.escHtml(st.text)}
-                        </span>
-                      </label>
-                      ${st.timer_sec > 0 ? `
-                        <div class="flex flex-wrap items-center gap-2 pl-6">
-                          <button type="button" data-fc-timer="${idx}" data-sec="${st.timer_sec}" class="nb-m2-chip ${running ? "nb-m2-chip-accent" : ""} text-[11px] tabular-nums">
-                            ⏱ ${running ? t5("Tạm dừng", "Pause", "暂停", "일시정지", "一時停止") : t5("Bắt đầu đếm ngược", "Start timer", "开始倒计时", "타이머 시작", "タイマー開始")} (<span id="nbFcTimerLbl_${idx}">${fmtMMSS(remain)}</span>)
-                          </button>
-                          <button type="button" data-fc-timer-reset="${idx}" data-sec="${st.timer_sec}" class="text-[11px] font-semibold text-[#526348] hover:text-[#173727] cursor-pointer">↺ ${t5("Đặt lại", "Reset", "重置", "초기화", "リセット")}</button>
-                        </div>` : ""}
-                    </div>`;
-                }).join("")}
-              </div>
+            <div id="nbFcStepsSection" class="space-y-3">
+              ${buildStepsSectionHtml(activeRec)}
             </div>
           </div>
         </div>`;
@@ -1057,7 +1129,7 @@
           <div class="flex flex-wrap items-center gap-3">
             <label class="nb-m2-chip cursor-pointer">
               📷 ${t5("Chụp / Tải ảnh nguyên liệu", "Snap / Upload Photo", "拍照/上传食材图", "재료 사진 촬영/업로드", "食材写真を撮影/選択")}
-              <input id="nbFcPhotoInput" type="file" accept="image/*" capture="environment" class="hidden">
+              <input id="nbFcPhotoInput" type="file" accept="image/*" class="hidden">
             </label>
             ${fcState.previewUrl ? `
               <div class="flex items-center gap-2 rounded-xl border border-[#dce2d4] bg-[#fafcf7] px-2.5 py-1">
@@ -1129,32 +1201,8 @@
       };
     });
 
-    root.querySelectorAll("[data-fc-check]").forEach(chk => {
-      chk.onchange = () => {
-        const idx = Number(chk.getAttribute("data-fc-check"));
-        if (chk.checked) fcState.checkedSteps.add(idx);
-        else fcState.checkedSteps.delete(idx);
-        fcState.activeStepIdx = idx;
-        renderModal();
-      };
-    });
-
-    root.querySelectorAll("[data-fc-timer]").forEach(btn => {
-      btn.onclick = () => {
-        const idx = Number(btn.getAttribute("data-fc-timer"));
-        const sec = Number(btn.getAttribute("data-sec")) || 60;
-        fcState.activeStepIdx = idx;
-        toggleTimer(idx, sec);
-      };
-    });
-
-    root.querySelectorAll("[data-fc-timer-reset]").forEach(btn => {
-      btn.onclick = () => {
-        const idx = Number(btn.getAttribute("data-fc-timer-reset"));
-        const sec = Number(btn.getAttribute("data-sec")) || 60;
-        resetTimer(idx, sec);
-      };
-    });
+    const stepsSec = document.getElementById("nbFcStepsSection");
+    if (stepsSec) bindStepsEvents(stepsSec);
 
     root.querySelectorAll("[data-fc-buy]").forEach(btn => {
       btn.onclick = () => {
@@ -1163,20 +1211,10 @@
       };
     });
 
-    root.querySelectorAll("[data-fc-nav]").forEach(btn => {
-      btn.onclick = () => {
-        const rec = getActiveRecipe();
-        if (!rec || !rec.steps) return;
-        const delta = Number(btn.getAttribute("data-fc-nav")) || 0;
-        fcState.activeStepIdx = Math.max(0, Math.min(rec.steps.length - 1, fcState.activeStepIdx + delta));
-        stopVoice();
-        renderModal();
-      };
-    });
-
     root.querySelectorAll("[data-fc-action]").forEach(btn => {
+      const act = btn.getAttribute("data-fc-action");
+      if (act === "speak") return;
       btn.onclick = () => {
-        const act = btn.getAttribute("data-fc-action");
         if (act === "close") closeFridgeChef();
         else if (act === "clear_photo") {
           fcState.imageBase64 = "";
@@ -1186,9 +1224,8 @@
         } else if (act === "analyze") analyzeFridgeIngredients();
         else if (act === "toggle_handsfree") {
           fcState.handsFree = !fcState.handsFree;
-          renderModal();
-        } else if (act === "speak") speakCurrentStep();
-        else if (act === "log_diary") logRecipeToDiary();
+          updateStepsSectionOnly();
+        } else if (act === "log_diary") logRecipeToDiary();
       };
     });
   }

@@ -242,7 +242,7 @@
     const kwMap = {
       fish: ["cá hồi", "ca hoi", "salmon", "cá ngừ", "tuna", "fish", "cá "],
       shellfish: ["tôm", "tom ", "shrimp", "prawn", "cua", "crab", "shellfish", "hải sản"],
-      nuts: ["hạnh nhân", "almond", "ó c chó", "óc chó", "walnut", "đậu phộng", "peanut", "hạt điều", "cashew"],
+      nuts: ["hạnh nhân", "almond", "óc chó", "walnut", "đậu phộng", "peanut", "hạt điều", "cashew"],
       dairy: ["sữa chua", "yogurt", "phô mai", "cheese", "milk", "dairy", "whey"],
       gluten: ["yến mạch", "bánh mì", "bread", "pasta", "mì ", "gluten", "wheat"],
       soy: ["đậu nành", "đậu hũ", "tofu", "edamame", "soy"],
@@ -701,33 +701,39 @@
       logBtn.addEventListener("click", async () => {
         const curMeal = getActiveMeal();
         const st = getState();
-        const today = new Date().toISOString().slice(0, 10);
         const entry = {
-          meal_name: `${curMeal.icon} ${curMeal.name}`,
-          calories_kcal: curMeal.kcal,
+          meal_type: typeof window.nbDefaultMealByHour === "function" ? window.nbDefaultMealByHour() : "snack",
+          name: `${curMeal.icon} ${curMeal.name}`,
+          product_id: null,
+          quantity: 1,
+          kcal: Math.round(curMeal.kcal),
           protein_g: 8,
-          carbs_g: Math.max(curMeal.sugar, Math.round((curMeal.kcal * 0.45) / 4)),
-          fat_g: curMeal.fat,
-          meal_type: "snack",
-          logged_date: today,
-          source: "cheat_rescue"
+          carb_g: Math.max(curMeal.sugar, Math.round((curMeal.kcal * 0.45) / 4)),
+          fat_g: Math.round(curMeal.fat)
         };
         try {
-          if (st && st.user && typeof window.nbAddDiary === "function") {
-            await window.nbAddDiary(entry.meal_name, entry.calories_kcal, entry.protein_g, entry.carbs_g, entry.fat_g);
+          if (st && st.signedIn && typeof window.nbAddDiary === "function") {
+            await window.nbAddDiary(entry);
           } else {
             const key = "nb_m2_guest_diary_v1";
-            let list = [];
+            const date = (st && st.diaryDate) || (typeof window.nbTodayVN === "function"
+              ? window.nbTodayVN()
+              : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10));
+            let rows = [];
             try {
-              list = JSON.parse(localStorage.getItem(key) || "[]");
-              if (!Array.isArray(list)) list = [];
+              rows = JSON.parse(localStorage.getItem(key) || "[]");
+              if (!Array.isArray(rows)) rows = [];
             } catch (_) {
-              list = [];
+              rows = [];
             }
-            list.unshift(Object.assign({ id: "cr_" + Date.now(), created_at: new Date().toISOString() }, entry));
+            rows.push(Object.assign({ id: "cr_" + Date.now(), log_date: date, _local: true }, entry));
             try {
-              localStorage.setItem(key, JSON.stringify(list.slice(0, 100)));
+              localStorage.setItem(key, JSON.stringify(rows.slice(-200)));
             } catch (_) {}
+            if (st) st.diary = rows.filter((r) => r.log_date === date);
+            if (st && st.route === "diary" && typeof window.renderAll === "function") {
+              window.renderAll();
+            }
           }
           logBtn.textContent = "✓ " + t5("Đã ghi Nhật ký!", "Logged!", "已记录！", "기록 완료!", "記録しました！");
           if (typeof window.showToast === "function") {

@@ -1867,7 +1867,11 @@
   function pickSmartPairings(p) {
     const st = getState();
     const all = (st && st.products) || [];
-    const allergens = getSafeAllergens().map(a => String(a).toLowerCase());
+    const rawAl = getSafeAllergens();
+    const normList = (window.NBM2 && typeof window.NBM2.normalizeAllergenList === "function")
+      ? window.NBM2.normalizeAllergenList
+      : (arr) => arr.map(a => String(a || "").toLowerCase()).filter(Boolean);
+    const allergens = normList(rawAl);
 
     const eligible = all.filter(x => {
       if (!x || Number(x.id) === Number(p.id)) return false;
@@ -1875,8 +1879,16 @@
       if (typeof window.isSample === "function" && window.isSample(x)) return false;
       if (typeof window.nbExpiryInfo === "function" && window.nbExpiryInfo(x).status === "expired") return false;
       if (allergens.length) {
-        const txt = `${x.name_vi || ""} ${x.ingredients_vi || ""} ${(x.allergens || []).join(" ")}`.toLowerCase();
-        if (allergens.some(al => al && txt.includes(al))) return false;
+        let pAl = [];
+        if (typeof window.nbAllergens === "function") {
+          try {
+            const res = window.nbAllergens(x);
+            if (Array.isArray(res)) pAl = res;
+          } catch (_) {}
+        }
+        if (!pAl.length && Array.isArray(x.allergens)) pAl = x.allergens;
+        const normItem = normList(pAl);
+        if (allergens.some(al => normItem.includes(al))) return false;
       }
       return true;
     });
@@ -2075,6 +2087,9 @@
   let _pendingOverride = null; // { id, qty }
 
   function getMergedAllergens() {
+    if (window.NBM2 && typeof window.NBM2.getMergedAllergens === "function") {
+      return window.NBM2.getMergedAllergens();
+    }
     const out = new Set(_quickAllergens);
     try {
       const st = getState();
@@ -2245,13 +2260,56 @@
     if (typeof window.renderAll === "function") window.renderAll();
   };
 
-  window.nbToggleQuickAllergen = function (key) {
-    const idx = _quickAllergens.indexOf(key);
-    if (idx >= 0) _quickAllergens.splice(idx, 1);
-    else _quickAllergens.push(key);
-    saveQuickAllergens(_quickAllergens);
+  function syncQuickHealthAllergens(nextList) {
     try {
-      window.dispatchEvent(new CustomEvent("nb:health:allergens-updated", { detail: { allergens: getMergedAllergens() } }));
+      const raw = localStorage.getItem("nb_m2_quick_health_v1");
+      if (raw) {
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === "object") {
+          obj.allergens = nextList;
+          if (window.NBM2 && typeof window.NBM2.saveQuickHealth === "function") {
+            window.NBM2.saveQuickHealth(obj);
+          } else {
+            localStorage.setItem("nb_m2_quick_health_v1", JSON.stringify(obj));
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  window.nbToggleQuickAllergen = function (key) {
+    const curMerged = getMergedAllergens();
+    const wasActive = curMerged.includes(key);
+    _quickAllergens = loadQuickAllergens();
+    const idx = _quickAllergens.indexOf(key);
+    if (wasActive) {
+      if (idx >= 0) _quickAllergens.splice(idx, 1);
+    } else if (idx < 0) {
+      _quickAllergens.push(key);
+    }
+    const saved = saveQuickAllergens(_quickAllergens);
+    if (Array.isArray(saved)) _quickAllergens = saved;
+
+    const st = getState();
+    const stripKey = (arr) => arr.filter(
+      (x) => x !== key && !(x === "seafood" && (key === "fish" || key === "shellfish"))
+    );
+    if (st) {
+      if (st.health && Array.isArray(st.health.allergens) && wasActive) {
+        st.health.allergens = stripKey(st.health.allergens);
+      }
+      if (st.profile && Array.isArray(st.profile.allergens) && wasActive) {
+        st.profile.allergens = stripKey(st.profile.allergens);
+      }
+    }
+    const nextMerged = getMergedAllergens();
+    if (st) {
+      if (!st.health) st.health = {};
+      st.health.allergens = nextMerged;
+    }
+    syncQuickHealthAllergens(nextMerged);
+    try {
+      window.dispatchEvent(new CustomEvent("nb:health:allergens-updated", { detail: { allergens: nextMerged, source: "dock" } }));
     } catch (_) {}
     if (typeof window.renderAll === "function") window.renderAll();
   };
@@ -2259,6 +2317,15 @@
   window.nbClearQuickAllergens = function () {
     _quickAllergens = [];
     saveQuickAllergens([]);
+    const st = getState();
+    if (st) {
+      if (st.health) st.health.allergens = [];
+      if (st.profile && Array.isArray(st.profile.allergens)) st.profile.allergens = [];
+    }
+    syncQuickHealthAllergens([]);
+    try {
+      window.dispatchEvent(new CustomEvent("nb:health:allergens-updated", { detail: { allergens: [], source: "dock" } }));
+    } catch (_) {}
     if (typeof window.renderAll === "function") window.renderAll();
   };
 
@@ -2482,7 +2549,15 @@
       }
     });
 
-    window.addEventListener("nb:products-rendered", decorateProductCardsWithAllergenPills);
+    window.addEventListener("nb:health:allergens-updated", () => {
+      _quickAllergens = loadQuickAllergens();
+      _shieldOpen = getMergedAllergens().length > 0;
+    });
+    if (window.NBM2 && typeof window.NBM2.onAfterRender === "function") {
+      window.NBM2.onAfterRender(() => decorateProductCardsWithAllergenPills());
+    } else {
+      window.addEventListener("nb:products-rendered", decorateProductCardsWithAllergenPills);
+    }
     decorateProductCardsWithAllergenPills();
   }
 
@@ -2613,7 +2688,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261209";
+      s.src = "./features/nb-fridge-chef.js?v=20261209d";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2653,7 +2728,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261209";
+      s.src = "./features/nb-cheat-rescue.js?v=20261209d";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

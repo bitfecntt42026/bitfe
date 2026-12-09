@@ -463,13 +463,12 @@ html.nb-eco-mode .nb-glass-card {
 }
 
 .nb-hero-3d.nb-webgl-active .nb-hero-fallback-3d {
-  opacity: 0.22;
+  display: none;
 }
 
 .nb-orb-3d {
   position: absolute;
   border-radius: 9999px;
-  will-change: transform;
   transform: translate3d(
     calc(var(--nb-px, 0) * var(--nb-orb-depth, 16px)),
     calc(var(--nb-py, 0) * var(--nb-orb-depth, 16px)),
@@ -520,23 +519,20 @@ html.nb-eco-mode .nb-glass-card {
 }
 
 @keyframes nbOrbFloat {
-  0%, 100% { margin-top: 0px; }
-  50% { margin-top: -10px; }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
 }
 
 /* Hero Scroll Parallax Layers (desktop side-by-side layout only to avoid vertical stack overlap on mobile) */
 @media (min-width: 1024px) {
   .nb-hero-layer-text {
     transform: translate3d(0, calc(var(--nb-hero-scroll, 0px) * 0.06), 0);
-    will-change: transform;
   }
   .nb-hero-layer-badges {
     transform: translate3d(0, calc(var(--nb-hero-scroll, 0px) * 0.09), 0);
-    will-change: transform;
   }
   .nb-hero-layer-stage {
     transform: translate3d(0, calc(var(--nb-hero-scroll, 0px) * -0.06), 0);
-    will-change: transform;
   }
 }
 
@@ -617,7 +613,6 @@ html.nb-eco-mode .nb-glass-card {
 .nb-tilt-card {
   position: relative;
   transform-style: preserve-3d;
-  will-change: transform;
   --nb-rx: 0deg;
   --nb-ry: 0deg;
   --nb-tz: 0px;
@@ -665,6 +660,7 @@ html.nb-eco-mode .nb-glass-card {
 
 /* When actively tilted by pointer, use dynamic opposing light shadow */
 .nb-tilt-card.nb-tilting {
+  will-change: transform;
   border-color: rgba(35, 77, 56, 0.42);
   box-shadow:
     var(--nb-sh-x) var(--nb-sh-y) 34px -10px rgba(23, 55, 39, 0.25),
@@ -1495,9 +1491,7 @@ header.nb-header-scrolled.nb-header-golden {
   padding: 0.22rem 0.5rem;
   border-radius: 9999px;
   border: 1px solid rgba(35, 77, 56, 0.2);
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.94);
   color: #173727;
   font-size: 10.5px;
   font-weight: 800;

@@ -186,78 +186,120 @@
     }
   }
 
-  function initTiltDelegation() {
-    if (_tiltDelegated || typeof document === "undefined") return;
+  let _cachedCardRect = null;
+  let _cachedMagRect = null;
+  let _pointerDelegated = false;
+
+  function initInteractivePointerDelegation() {
+    if (_pointerDelegated || typeof document === "undefined") return;
+    _pointerDelegated = true;
     _tiltDelegated = true;
+    _magDelegated = true;
+
+    const releaseHover = () => {
+      if (_currentHoveredCard) {
+        releaseCard(_currentHoveredCard);
+        _currentHoveredCard = null;
+        _cachedCardRect = null;
+      }
+      if (_activeMagBtn) {
+        releaseMag(_activeMagBtn);
+        _activeMagBtn = null;
+        _cachedMagRect = null;
+      }
+    };
 
     document.addEventListener(
       "pointermove",
       (e) => {
         if (e.pointerType !== "mouse" || !isFinePointer() || prefersReducedMotion()) {
-          if (_currentHoveredCard) {
-            releaseCard(_currentHoveredCard);
-            _currentHoveredCard = null;
-          }
+          releaseHover();
           return;
         }
-        const card = e.target && e.target.closest ? e.target.closest("[data-nb-tilt]") : null;
+        const target = e.target;
+        const card = target && target.closest ? target.closest("[data-nb-tilt]") : null;
         if (_currentHoveredCard && _currentHoveredCard !== card) {
           releaseCard(_currentHoveredCard);
           _currentHoveredCard = null;
+          _cachedCardRect = null;
         }
-        if (!card) return;
+        if (card) {
+          if (!_cachedCardRect || _currentHoveredCard !== card) {
+            _currentHoveredCard = card;
+            _cachedCardRect = card.getBoundingClientRect();
+          }
+          const rect = _cachedCardRect;
+          if (rect && rect.width && rect.height) {
+            const maxDeg = Number(card.getAttribute("data-nb-tilt-max")) || 8.5;
+            const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+            const nx = (px - 0.5) * 2;
+            const ny = (py - 0.5) * 2;
 
-        _currentHoveredCard = card;
-        const rect = card.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
+            const st = ensureCardState(card);
+            st.active = true;
+            st.tRx = -ny * maxDeg;
+            st.tRy = nx * maxDeg;
+            st.tTz = -5;
+            st.tScale = 1.015;
+            st.tGx = px * 100;
+            st.tGy = py * 100;
+            st.tGo = 0.85;
+            st.tShX = -nx * 14;
+            st.tShY = -ny * 10 + 18;
 
-        const maxDeg = Number(card.getAttribute("data-nb-tilt-max")) || 8.5;
-        const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-        const nx = (px - 0.5) * 2; // -1 to 1
-        const ny = (py - 0.5) * 2; // -1 to 1
+            card.classList.add("nb-tilting");
+            startTiltLoop();
+          }
+        }
 
-        const st = ensureCardState(card);
-        st.active = true;
-        st.tRx = -ny * maxDeg;
-        st.tRy = nx * maxDeg;
-        st.tTz = -5;
-        st.tScale = 1.015;
-        st.tGx = px * 100;
-        st.tGy = py * 100;
-        st.tGo = 0.85;
-        // Shadow shifts opposite to pointer/light
-        st.tShX = -nx * 14;
-        st.tShY = -ny * 10 + 18;
-
-        card.classList.add("nb-tilting");
-        startTiltLoop();
+        const btn = target && target.closest ? target.closest("[data-nb-magnetic]") : null;
+        if (_activeMagBtn && _activeMagBtn !== btn) {
+          releaseMag(_activeMagBtn);
+          _activeMagBtn = null;
+          _cachedMagRect = null;
+        }
+        if (btn && !btn.disabled) {
+          if (!_cachedMagRect || _activeMagBtn !== btn) {
+            _activeMagBtn = btn;
+            _cachedMagRect = btn.getBoundingClientRect();
+          }
+          const r = _cachedMagRect;
+          if (r && r.width && r.height) {
+            const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+            const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+            let mst = _magStates.get(btn);
+            if (!mst) {
+              mst = { x: 0, y: 0, tx: 0, ty: 0, gx: 50, gy: 50, o: 0, to: 0, active: false };
+              _magStates.set(btn, mst);
+            }
+            mst.active = true;
+            mst.tx = (px - 0.5) * 9;
+            mst.ty = (py - 0.5) * 6;
+            mst.gx = px * 100;
+            mst.gy = py * 100;
+            mst.to = 1;
+            if (!_magRafId) _magRafId = requestAnimationFrame(stepMagLoop);
+          }
+        }
       },
       { passive: true }
     );
 
-    document.addEventListener(
-      "pointerleave",
-      () => {
-        if (_currentHoveredCard) {
-          releaseCard(_currentHoveredCard);
-          _currentHoveredCard = null;
-        }
-      },
-      { passive: true }
-    );
-
-    // Smoothly level any hovered 3D tilt card as soon as the user scrolls past it
+    document.addEventListener("pointerleave", releaseHover, { passive: true });
+    window.addEventListener("scroll", releaseHover, { passive: true });
     window.addEventListener(
-      "scroll",
+      "resize",
       () => {
-        if (_currentHoveredCard) {
-          releaseCard(_currentHoveredCard);
-          _currentHoveredCard = null;
-        }
+        _cachedCardRect = null;
+        _cachedMagRect = null;
       },
       { passive: true }
     );
+  }
+
+  function initTiltDelegation() {
+    initInteractivePointerDelegation();
   }
 
   /* ==========================================================================
@@ -748,21 +790,12 @@
   function updateHeroScrollParallax() {
     _heroScrollTicking = false;
 
-    // Sticky glass header dynamic depth & organic hairline scroll progress bar
+    // Sticky glass header dynamic depth (#nbScrollProgress already handles progress bar in index.html)
     const headerEl = document.querySelector("header");
     if (headerEl) {
       headerEl.classList.toggle("nb-header-scrolled", window.scrollY > 24);
-      let progEl = headerEl.querySelector(".nb-scroll-progress-bar");
-      if (!progEl) {
-        progEl = document.createElement("div");
-        progEl.className = "nb-scroll-progress-bar" + (headerEl.classList.contains("nb-header-golden") ? " nb-progress-golden" : "");
-        progEl.setAttribute("aria-hidden", "true");
-        headerEl.appendChild(progEl);
-      }
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const ratio = maxScroll > 40 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
-      progEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
-      progEl.style.opacity = window.scrollY > 16 && maxScroll > 40 ? "1" : "0";
+      const dupProg = headerEl.querySelector(".nb-scroll-progress-bar");
+      if (dupProg) dupProg.remove();
     }
 
     const heroEl = document.getElementById("nbHero3d");
@@ -771,8 +804,6 @@
       heroEl.style.setProperty("--nb-hero-scroll", "0px");
       return;
     }
-    const rect = heroEl.getBoundingClientRect();
-    if (rect.bottom < -40 || rect.top > window.innerHeight + 40) return;
     const clamped = Math.max(0, Math.min(180, window.scrollY));
     heroEl.style.setProperty("--nb-hero-scroll", clamped.toFixed(1) + "px");
   }
@@ -785,8 +816,6 @@
       const headerEl = document.querySelector("header");
       if (!headerEl) return;
       headerEl.classList.toggle("nb-header-golden", isGolden);
-      const progEl = headerEl.querySelector(".nb-scroll-progress-bar");
-      if (progEl) progEl.classList.toggle("nb-progress-golden", isGolden);
     };
     window.addEventListener("nb:mood-changed", (e) => {
       syncHeaderMood(e && e.detail ? e.detail.mood : "morning");
@@ -855,50 +884,7 @@
   }
 
   function initMagneticButtons() {
-    if (_magDelegated || typeof document === "undefined") return;
-    _magDelegated = true;
-
-    document.addEventListener(
-      "pointermove",
-      (e) => {
-        if (e.pointerType !== "mouse" || !isFinePointer() || prefersReducedMotion()) {
-          if (_activeMagBtn) { releaseMag(_activeMagBtn); _activeMagBtn = null; }
-          return;
-        }
-        const btn = e.target && e.target.closest ? e.target.closest("[data-nb-magnetic]") : null;
-        if (_activeMagBtn && _activeMagBtn !== btn) {
-          releaseMag(_activeMagBtn);
-          _activeMagBtn = null;
-        }
-        if (!btn || btn.disabled) return;
-        _activeMagBtn = btn;
-        const r = btn.getBoundingClientRect();
-        if (!r.width || !r.height) return;
-        const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-        const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-        let st = _magStates.get(btn);
-        if (!st) {
-          st = { x: 0, y: 0, tx: 0, ty: 0, gx: 50, gy: 50, o: 0, to: 0, active: false };
-          _magStates.set(btn, st);
-        }
-        st.active = true;
-        st.tx = (px - 0.5) * 9; // subtle ±4.5px luxury magnetic pull
-        st.ty = (py - 0.5) * 6;
-        st.gx = px * 100;
-        st.gy = py * 100;
-        st.to = 1;
-        if (!_magRafId) _magRafId = requestAnimationFrame(stepMagLoop);
-      },
-      { passive: true }
-    );
-
-    document.addEventListener(
-      "pointerleave",
-      () => {
-        if (_activeMagBtn) { releaseMag(_activeMagBtn); _activeMagBtn = null; }
-      },
-      { passive: true }
-    );
+    initInteractivePointerDelegation();
   }
 
   /* ==========================================================================
@@ -1113,6 +1099,11 @@
     initScrollReveal3D,
     animateNumber: nbAnimateNumber,
     onRouteRender,
+    setBackgroundPaused: (paused) => {
+      if (window.NBFood3D && typeof window.NBFood3D.setBackgroundPaused === "function") {
+        window.NBFood3D.setBackgroundPaused(!!paused);
+      }
+    },
     setEcoMode: (on) => {
       if (window.NBFood3D && typeof window.NBFood3D.setEcoMode === "function") {
         window.NBFood3D.setEcoMode(on);
