@@ -443,6 +443,7 @@
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.42);
+      setTimeout(() => { try { ctx.close().catch(() => {}); } catch (_) {} }, 700);
     } catch (_) {}
   }
 

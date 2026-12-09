@@ -356,11 +356,11 @@
     let applied = 0;
     selected.forEach(item => {
       const prev = String(State.cartNotes[item.id] || "").trim();
-      const parts = prev ? prev.split(" · ").filter(Boolean) : [];
+      const parts = prev ? prev.split(/\s*(?:,|·)\s*/).filter(Boolean) : [];
       const existsIdx = parts.indexOf(label);
       if (existsIdx >= 0) parts.splice(existsIdx, 1);
       else parts.push(label);
-      State.cartNotes[item.id] = parts.join(" · ");
+      State.cartNotes[item.id] = parts.join(", ");
       applied++;
     });
     if (typeof window.saveStorage === "function") window.saveStorage();
@@ -377,7 +377,7 @@
 
   function buildKitchenNotePresetBar(selected) {
     if (!selected || !selected.length) return "";
-    const activeNotes = selected.map(i => (window.State && State.cartNotes && State.cartNotes[i.id]) || "").join(" · ");
+    const activeNotes = selected.map(i => (window.State && State.cartNotes && State.cartNotes[i.id]) || "").join(", ");
     return `
       <div id="nbM2KitchenNotePresets" class="rounded-2xl border border-[#dce2d4] bg-white p-3.5 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -639,10 +639,6 @@
   function buildSmartCartWidget() {
     const selected = getSelectedCartItems();
     const subtotal = selected.reduce((s, i) => s + (Number(i.price_vnd) || 0) * (Number(i.quantity) || 1), 0);
-    const freeMin = Number((State.settings && State.settings.free_shipping_min) ?? 300000);
-    const gap = Math.max(0, freeMin - subtotal);
-    const pct = freeMin > 0 ? Math.min(100, Math.round((subtotal / freeMin) * 100)) : 100;
-    const booster = gap > 0 ? pickFreeshipBooster(gap) : null;
     const coupons = evaluateBestCoupons(subtotal);
     const best = coupons.find(c => c.eligible && c.saving > 0);
     const stockIssues = inspectCartStock(selected);
@@ -651,7 +647,6 @@
     const syncTime = draft && draft.updatedAt
       ? new Date(draft.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       : "";
-    const nameOf = typeof window.pname === "function" ? window.pname : (p => p.name_vi);
 
     return `
       <div id="nbM2SmartCartPanel" class="nb-m2-panel mb-6 p-4 sm:p-5 space-y-3.5">
@@ -663,29 +658,6 @@
             </span>
           </div>
           ${syncTime ? `<span class="text-[11px] font-medium text-[#526348] tabular-nums">${M2.tr5("Đã đồng bộ lúc", "Synced at", "同步于", "동기화:", "同期時刻:")} ${syncTime}</span>` : ""}
-        </div>
-
-        <!-- Freeship Progress & Booster -->
-        <div class="rounded-2xl border border-[#dce2d4] bg-white p-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
-            ${gap === 0 && subtotal > 0
-              ? `<span class="font-bold text-emerald-700">🎉 ${M2.tr5("Bạn đã đạt Miễn phí vận chuyển (Freeship)!", "Free Shipping unlocked!", "已解锁免费配送！", "무료 배송 혜택이 적용되었습니다!", "送料無料を達成しました！")}</span>`
-              : `<span class="text-[#173727]">${M2.tr5(`Mua thêm <b class="text-[#ea580c]">${M2.fmtMoney(gap)}</b> để được <b>Miễn phí giao hàng</b>`, `Add <b class="text-[#ea580c]">${M2.fmtMoney(gap)}</b> more for <b>Free Shipping</b>`, `再购 <b class="text-[#ea580c]">${M2.fmtMoney(gap)}</b> 即享<b>免费包邮</b>`, `<b class="text-[#ea580c]">${M2.fmtMoney(gap)}</b> 추가 시 <b>무료 배송</b>`, `あと <b class="text-[#ea580c]">${M2.fmtMoney(gap)}</b> で<b>送料無料</b>`)}</span>`}
-            <span class="font-bold text-[#234d38] tabular-nums">${pct}%</span>
-          </div>
-          <div class="nb-m2-progress-track">
-            <div class="nb-m2-progress-fill" style="width:${pct}%"></div>
-          </div>
-          ${booster ? `
-            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f7faf3] px-3 py-2 text-xs">
-              <span class="text-[#30382e] truncate">
-                ${M2.tr5("Gợi ý ghép nhanh:", "Quick add to unlock:", "凑单推荐：", "무료배송 추천:", "あと一品おすすめ:")}
-                <b class="text-[#173727]">${M2.escHtml(nameOf(booster))}</b> (${M2.fmtMoney(M2.effectivePrice(booster))})
-              </span>
-              <button type="button" onclick="addToCart(${booster.id}, 1)" class="nb-m2-chip nb-m2-chip-active text-[11px]">
-                + ${M2.tr5("Thêm ngay", "Add now", "立即加入", "바로 담기", "今すぐ追加")}
-              </button>
-            </div>` : ""}
         </div>
 
         <!-- Best Coupon Optimizer -->
@@ -707,9 +679,6 @@
             </div>
           </div>` : ""}
 
-        <!-- Selected Bag Macro & Allergen Safety Guard -->
-        ${buildCartMacroStrip(selected)}
-        ${buildKitchenNotePresetBar(selected)}
         ${buildAllergenAlertBox(allergenFlags)}
 
         <!-- Live Stock Guard Alert -->
@@ -1318,117 +1287,159 @@
     }
   };
 
-  // ---- 3. Seller 1-Tap Smart Restock & Expiry Action Hub --------------------
-  function collectRestockAlerts() {
-    const st = getState();
-    const prods = ((st && st.products) || []).filter(p =>
-      p && p.is_active && !(typeof window.isSample === "function" && window.isSample(p))
-    );
-    const outOfStock = [];
-    const lowStock = [];
-    const nearExpiry = [];
-    const expired = [];
+  // ---- 3. Buyer Weekly Meal Subscription Picker moved from nb-seller-ops.js ---
+  const SUB_KEY = "nb_weekly_sub_v1";
+  const SUB_TAG_RE = /\[LỊCH ĐỊNH KỲ:[^\]]*\]\s*/g;
+  const SUB_PLANS = [
+    { id: "once", icon: "🥗", tagVi: "", mealsPerWeek: 1, vi: "Đặt 1 lần", en: "One-time", zh: "单次订购", ko: "1회 주문", ja: "1回のみ", subVi: "Giao hôm nay", subEn: "Today only", subZh: "仅限今日", subKo: "오늘 1회", subJa: "本日のみ" },
+    { id: "mwf", icon: "📅", tagVi: "Thứ 2-4-6", mealsPerWeek: 3, vi: "Thứ 2-4-6", en: "Mon-Wed-Fri", zh: "周一/三/五", ko: "월·수·금", ja: "月・水・金", subVi: "3 bữa/tuần", subEn: "3 meals/wk", subZh: "每周3餐", subKo: "주 3식", subJa: "週3食" },
+    { id: "weekdays", icon: "💼", tagVi: "Thứ 2–Thứ 6 (Văn phòng)", mealsPerWeek: 5, vi: "Thứ 2–6 Văn phòng", en: "Mon–Fri Office", zh: "周一至五办公餐", ko: "평일 직장인", ja: "平日オフィス", subVi: "5 bữa/tuần", subEn: "5 meals/wk", subZh: "每周5餐", subKo: "주 5식", subJa: "週5食" },
+    { id: "daily", icon: "🔥", tagVi: "Cả tuần (T2–CN)", mealsPerWeek: 7, vi: "Cả tuần (T2–CN)", en: "Daily (Mon–Sun)", zh: "每日配送(周一至日)", ko: "매일 (월~일)", ja: "毎日 (月〜日)", subVi: "7 bữa/tuần", subEn: "7 meals/wk", subZh: "每周7餐", subKo: "주 7식", subJa: "週7食" }
+  ];
 
-    prods.forEach(p => {
-      const qty = Math.max(0, Number(p.stock_quantity) || 0);
-      if (qty === 0) outOfStock.push(p);
-      else if (qty <= 5) lowStock.push(p);
-
-      if (typeof window.nbExpiryInfo === "function") {
-        const exp = window.nbExpiryInfo(p) || {};
-        if (exp.status === "expired") expired.push({ p, exp });
-        else if (exp.status === "near") nearExpiry.push({ p, exp });
+  function loadSubState() {
+    try {
+      const raw = localStorage.getItem(SUB_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          return {
+            plan: SUB_PLANS.some(p => p.id === parsed.plan) ? parsed.plan : "once",
+            weeks: [1, 2, 4].includes(Number(parsed.weeks)) ? Number(parsed.weeks) : 2,
+            userNote: typeof parsed.userNote === "string" ? parsed.userNote : ""
+          };
+        }
       }
-    });
-
-    return { outOfStock, lowStock, nearExpiry, expired };
+    } catch (_) {}
+    return { plan: "once", weeks: 2, userNote: "" };
   }
 
-  function buildRestockOrderText() {
-    const a = collectRestockAlerts();
-    const needRestock = [...a.outOfStock, ...a.lowStock];
-    const today = new Date().toLocaleDateString("vi-VN");
-    const lines = [
-      `📦 PHIẾU ĐẶT NHẬP KHO — NOURISHBITFE ORGANICS (${today})`,
-      `────────────────────`,
-      ...(needRestock.length
-        ? needRestock.map((p, idx) => {
-            const cur = Math.max(0, Number(p.stock_quantity) || 0);
-            const suggest = cur === 0 ? 20 : 15;
-            return `${idx + 1}. ${prodName(p)} — Tồn: ${cur} → Đề xuất nhập: +${suggest}`;
-          })
-        : ["✅ Tất cả sản phẩm đang đủ tồn kho (>5 suất)."]),
-      ...(a.nearExpiry.length
-        ? ["────────────────────", "⏳ Món cận date cần đẩy bán ưu đãi:", ...a.nearExpiry.map(x => `• ${prodName(x.p)} (HSD: ${x.p.expires_at || "?"})`)]
-        : []),
-      ...(a.expired.length
-        ? ["────────────────────", "⛔ Món đã hết hạn cần ẩn khỏi kệ:", ...a.expired.map(x => `• ${prodName(x.p)} (HSD: ${x.p.expires_at || "?"})`)]
-        : [])
-    ];
-    return lines.join("\n");
+  let subState = loadSubState();
+
+  function saveSubState() {
+    try { localStorage.setItem(SUB_KEY, JSON.stringify(subState)); } catch (_) {}
   }
 
-  window.nbCopyRestockOrderList = function () {
-    const txt = buildRestockOrderText();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).catch(() => {});
-    }
-    toast(t5("Đã chép phiếu đặt nhập kho — sẵn sàng dán gửi Zalo NCC!", "Copied Restock Order List — ready to paste into Zalo!", "已复制补货清单，可直接发送给供应商！", "발주 목록 복사 완료!", "発注リストをコピーしました！"), "success");
-  };
+  function currentSlotViLabel() {
+    const st = getState();
+    const slotId = (st && st.deliverySlot) || "lunch";
+    if (slotId === "morning") return "Ca Sáng (08-10h)";
+    if (slotId === "evening") return "Ca Chiều tối (17-19h)";
+    return "Ca Trưa (11-13h)";
+  }
 
-  function buildSmartRestockHubHtml() {
-    const a = collectRestockAlerts();
-    const totalIssues = a.outOfStock.length + a.lowStock.length + a.nearExpiry.length + a.expired.length;
-    if (!totalIssues) return "";
+  function buildSubTag() {
+    const planObj = SUB_PLANS.find(p => p.id === subState.plan);
+    if (!planObj || planObj.id === "once") return "";
+    return `[LỊCH ĐỊNH KỲ: ${planObj.tagVi} · ${subState.weeks} tuần · ${currentSlotViLabel()}]`;
+  }
 
-    const restockItems = [...a.outOfStock, ...a.lowStock];
+  function syncSubscriptionToNotesInput() {
+    const inp = document.getElementById("ck_notes");
+    if (!inp) return;
+    const rawVal = inp.value || "";
+    const cleaned = rawVal.replace(SUB_TAG_RE, "").trim();
+    if (cleaned || rawVal) subState.userNote = cleaned;
+    const tag = buildSubTag();
+    const nextVal = [tag, subState.userNote].filter(Boolean).join(" ").slice(0, 500);
+    if (inp.value !== nextVal) inp.value = nextVal;
+    saveSubState();
+  }
 
+  function buildWeeklySubCardHtml() {
+    const curPlan = SUB_PLANS.find(p => p.id === subState.plan) || SUB_PLANS[0];
+    const isRecurring = curPlan.id !== "once";
+    const totalMeals = curPlan.mealsPerWeek * subState.weeks;
+    const tagPreview = buildSubTag();
     return `
-      <section id="nbSmartRestockHub" class="mt-4 mb-5 rounded-2xl border border-amber-300 bg-gradient-to-br from-[#fffbeb] via-white to-[#fef2f2] p-4 sm:p-5 space-y-3 shadow-2xs">
+      <div id="nbWeeklySubCard" class="sm:col-span-2 rounded-2xl border border-[#cfe0cf] bg-gradient-to-br from-[#f6faf3] to-[#fafaf5] p-3.5 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-[#173727]">🚨 ${t5("Trung tâm Xử lý Tồn kho thấp (≤5) & Cận Date", "Smart Low-Stock (≤5) & Expiry Action Hub", "低库存 (≤5) 与临期一键处理中心", "재고 부족(≤5) & 유통기한 임박 대응 센터", "低在庫(≤5)・賞味期限間近アクションハブ")}</h3>
-            <p class="text-xs text-[#526348] tabular-nums">
-              ${t5(`Hết hàng: ${a.outOfStock.length} · Sắp hết (≤5): ${a.lowStock.length} · Cận date: ${a.nearExpiry.length} · Hết hạn: ${a.expired.length}`, `Out: ${a.outOfStock.length} · Low (≤5): ${a.lowStock.length} · Near Expiry: ${a.nearExpiry.length} · Expired: ${a.expired.length}`, `售罄: ${a.outOfStock.length} · 低库存: ${a.lowStock.length} · 临期: ${a.nearExpiry.length} · 过期: ${a.expired.length}`, `품절: ${a.outOfStock.length} · 부족: ${a.lowStock.length} · 임박: ${a.nearExpiry.length} · 만료: ${a.expired.length}`, `欠品: ${a.outOfStock.length} · 僅少: ${a.lowStock.length} · 間近: ${a.nearExpiry.length} · 期限切れ: ${a.expired.length}`)}
-            </p>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex size-7 items-center justify-center rounded-xl bg-[#234d38] text-white text-xs">🔄</span>
+            <div>
+              <p class="text-xs sm:text-sm font-bold text-[#173727]">${t5("Lịch giao ăn định kỳ theo tuần", "Weekly Meal Subscription Schedule", "每周定期送餐计划", "주간 정기 식단 배송", "週次定期デリバリー設定")}</p>
+              <p class="text-[11px] text-[#526348]">${t5("Giữ suất Eat Clean tươi mới mỗi ngày · Tạm dừng linh hoạt qua Zalo", "Fresh Eat Clean meals reserved daily · Pause anytime via Zalo", "每日预留新鲜轻食 · 支持随时通过 Zalo 暂停", "매일 신선한 식단 예약 · 언제든 변경 가능", "毎日新鮮なお食事を確保・いつでも変更可能")}</p>
+            </div>
           </div>
-          <button type="button" onclick="nbCopyRestockOrderList()"
-            class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#234d38] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
-            📋 ${t5("Chép phiếu nhập hàng (Zalo)", "Copy Supplier Order (Zalo)", "复制补货单", "발주서 복사", "発注リストコピー")}
-          </button>
+          ${isRecurring ? `<span class="inline-flex items-center rounded-full bg-[#e8f5e9] border border-[#b7d6bd] px-2.5 py-0.5 text-[11px] font-bold text-[#234d38] tabular-nums">${t5(`${totalMeals} bữa / ${subState.weeks} tuần`, `${totalMeals} meals / ${subState.weeks} wks`, `${subState.weeks}周共${totalMeals}餐`, `${subState.weeks}주 총 ${totalMeals}식`, `${subState.weeks}週間・計${totalMeals}食`)}</span>` : ""}
         </div>
-
-        ${restockItems.length ? `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            ${restockItems.map(p => {
-              const qty = Math.max(0, Number(p.stock_quantity) || 0);
-              return `
-                <div class="flex items-center justify-between gap-2 rounded-xl border ${qty === 0 ? "border-red-200 bg-red-50/70" : "border-amber-200 bg-amber-50/60"} px-3 py-2">
-                  <div class="min-w-0">
-                    <p class="truncate text-xs font-bold text-[#173727]">${escHtml(prodName(p))}</p>
-                    <p class="text-[11px] font-semibold ${qty === 0 ? "text-red-700" : "text-amber-800"} tabular-nums">${qty === 0 ? t5("Đã hết hàng (0)", "Out of stock (0)", "已售罄 (0)", "품절 (0)", "在庫切れ (0)") : t5(`Còn ${qty} suất`, `${qty} left`, `仅剩 ${qty} 份`, `${qty}개 남음`, `残り${qty}点`)}</p>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="quickRestockProduct && quickRestockProduct(${p.id}, 10)" class="rounded-full bg-[#234d38] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#173727] cursor-pointer">+10</button>
-                    <button type="button" onclick="quickRestockProduct && quickRestockProduct(${p.id}, 20)" class="rounded-full border border-[#234d38] bg-white px-2.5 py-1 text-[11px] font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">+20</button>
-                  </div>
-                </div>`;
-            }).join("")}
-          </div>` : ""}
-
-        ${a.expired.length ? `
-          <div class="space-y-1.5 pt-2 border-t border-red-200">
-            <p class="text-xs font-bold text-red-700">⛔ ${t5("Sản phẩm đã hết hạn — nên ẩn ngay khỏi kệ:", "Expired products — archive immediately:", "已过期商品 — 建议立即下架:", "유통기한 만료 — 즉시 숨김 권장:", "期限切れ商品 — 非公開推奨:")}</p>
-            <div class="flex flex-wrap gap-2">
-              ${a.expired.map(({ p }) => `
-                <button type="button" onclick="toggleArchiveProduct && toggleArchiveProduct(${p.id})"
-                  class="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-white px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50 cursor-pointer">
-                  🗑️ ${escHtml(prodName(p))} (${t5("Ẩn khỏi kệ", "Archive", "下架", "숨기기", "非公開")})
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${SUB_PLANS.map(p => {
+            const active = p.id === subState.plan;
+            return `
+              <button type="button" data-nb-sub-plan="${p.id}" onclick="nbSelectWeeklySub('${p.id}')"
+                class="flex flex-col items-start rounded-xl border px-3 py-2 text-left transition-all cursor-pointer ${active ? "border-[#234d38] bg-[#234d38] text-white shadow-xs" : "border-[#dce2d4] bg-white text-[#234d38] hover:border-[#648358]"}">
+                <span class="text-xs font-bold leading-snug">${p.icon} ${t5(p.vi, p.en, p.zh, p.ko, p.ja)}</span>
+                <span class="text-[10.5px] mt-0.5 ${active ? "text-[#d9ead8]" : "text-[#526348]"}">${t5(p.subVi, p.subEn, p.subZh, p.subKo, p.subJa)}</span>
+              </button>`;
+          }).join("")}
+        </div>
+        ${isRecurring ? `
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#e2eadc]">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-[#526348]">${t5("Thời hạn:", "Duration:", "周期:", "기간:", "期間:")}</span>
+              ${[1, 2, 4].map(w => `
+                <button type="button" data-nb-sub-weeks="${w}" onclick="nbSelectWeeklySubWeeks(${w})"
+                  class="rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${subState.weeks === w ? "border-[#ea580c] bg-[#ea580c] text-white" : "border-[#d8dfcf] bg-white text-[#234d38] hover:bg-[#f2f6ee]"}">
+                  ${t5(`${w} tuần`, `${w} wk${w > 1 ? "s" : ""}`, `${w}周`, `${w}주`, `${w}週間`)}
                 </button>`).join("")}
             </div>
+            <span class="text-[11px] font-medium text-[#234d38] bg-white border border-[#dce2d4] rounded-lg px-2 py-0.5 truncate max-w-full">${escHtml(tagPreview)}</span>
           </div>` : ""}
-      </section>`;
+      </div>`;
   }
+
+  window.nbSelectWeeklySub = function (planId) {
+    if (!SUB_PLANS.some(p => p.id === planId)) return;
+    const inp = document.getElementById("ck_notes");
+    if (inp) subState.userNote = (inp.value || "").replace(SUB_TAG_RE, "").trim();
+    subState.plan = planId;
+    saveSubState();
+    const card = document.getElementById("nbWeeklySubCard");
+    if (card) card.outerHTML = buildWeeklySubCardHtml();
+    syncSubscriptionToNotesInput();
+  };
+
+  window.nbSelectWeeklySubWeeks = function (weeks) {
+    if (![1, 2, 4].includes(Number(weeks))) return;
+    const inp = document.getElementById("ck_notes");
+    if (inp) subState.userNote = (inp.value || "").replace(SUB_TAG_RE, "").trim();
+    subState.weeks = Number(weeks);
+    saveSubState();
+    const card = document.getElementById("nbWeeklySubCard");
+    if (card) card.outerHTML = buildWeeklySubCardHtml();
+    syncSubscriptionToNotesInput();
+  };
+
+  function bindCheckoutNotesListener() {
+    const inp = document.getElementById("ck_notes");
+    if (!inp) return;
+    if (!inp.__nbSubBound) {
+      inp.__nbSubBound = true;
+      inp.addEventListener("input", () => {
+        subState.userNote = (inp.value || "").replace(SUB_TAG_RE, "").trim();
+        saveSubState();
+      });
+    }
+    syncSubscriptionToNotesInput();
+  }
+
+  window.nbRefreshLiveCartBar = function () {
+    const existing = document.getElementById("nbLiveCartMacroBar");
+    const barHtml = buildLiveCartMacroBarHtml();
+    if (existing) {
+      if (barHtml) existing.outerHTML = barHtml;
+      else existing.remove();
+      return;
+    }
+    if (!barHtml) return;
+    const heading = document.getElementById("nbMenuGridHeading");
+    if (heading && heading.parentNode) {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = barHtml;
+      if (wrap.firstElementChild) heading.parentNode.insertBefore(wrap.firstElementChild, heading);
+    }
+  };
 
   // ---- 4. Plug-and-Play Hooks -----------------------------------------------
   function installHooks() {
@@ -1449,14 +1460,45 @@
       window.renderShop = wrappedShop;
     }
 
-    if (typeof window.renderStockTab === "function" && !window.renderStockTab.__nbRestockHubPatched) {
-      const origStock = window.renderStockTab;
-      const wrappedStock = function () {
-        const html = origStock.apply(this, arguments) || "";
-        return buildSmartRestockHubHtml() + html;
+    if (typeof window.renderCheckout === "function" && !window.renderCheckout.__nbSubPatched) {
+      const origRenderCheckout = window.renderCheckout;
+      const wrappedRenderCheckout = function () {
+        const html = origRenderCheckout.apply(this, arguments) || "";
+        if (html.indexOf("nbWeeklySubCard") !== -1) return html;
+        const anchor = '<div class="sm:col-span-2"><div><label class="mb-1 block text-xs font-medium">';
+        const notesPos = html.indexOf('id="ck_notes"');
+        if (notesPos !== -1) {
+          const wrapStart = html.lastIndexOf('<div class="sm:col-span-2">', notesPos);
+          if (wrapStart !== -1) {
+            setTimeout(bindCheckoutNotesListener, 0);
+            return html.slice(0, wrapStart) + buildWeeklySubCardHtml() + "\n" + html.slice(wrapStart);
+          }
+        }
+        if (html.includes(anchor)) {
+          setTimeout(bindCheckoutNotesListener, 0);
+          return html.replace(anchor, buildWeeklySubCardHtml() + "\n" + anchor);
+        }
+        return html;
       };
-      wrappedStock.__nbRestockHubPatched = true;
-      window.renderStockTab = wrappedStock;
+      wrappedRenderCheckout.__nbSubPatched = true;
+      window.renderCheckout = wrappedRenderCheckout;
+    }
+
+    if (typeof window.submitCheckout === "function" && !window.submitCheckout.__nbSubPatched) {
+      const origSubmit = window.submitCheckout;
+      const wrappedSubmit = async function () {
+        syncSubscriptionToNotesInput();
+        const beforeOrders = ((getState() && getState().orders) || []).length;
+        const res = await origSubmit.apply(this, arguments);
+        const afterOrders = ((getState() && getState().orders) || []).length;
+        if (afterOrders > beforeOrders) {
+          subState = { plan: "once", weeks: 2, userNote: "" };
+          saveSubState();
+        }
+        return res;
+      };
+      wrappedSubmit.__nbSubPatched = true;
+      window.submitCheckout = wrappedSubmit;
     }
 
     if (!window.__nbQuickBagEscBound) {
@@ -1469,12 +1511,23 @@
     }
   }
 
+  window.NBWeeklySub = {
+    getState: () => Object.assign({}, subState),
+    setWeeklyPlan: (plan, weeks) => {
+      if (plan) window.nbSelectWeeklySub(plan);
+      if (weeks) window.nbSelectWeeklySubWeeks(weeks);
+      return buildSubTag();
+    },
+    buildSubTag
+  };
+  if (!window.NBSubKds) {
+    window.NBSubKds = Object.assign({}, window.NBWeeklySub);
+  }
+
   window.NBCartMacroRestock = {
     getCartSummary,
     openQuickBag: () => window.nbOpenQuickBagDrawer(),
-    closeQuickBag: () => window.nbCloseQuickBagDrawer(),
-    collectRestockAlerts,
-    buildRestockOrderText
+    closeQuickBag: () => window.nbCloseQuickBagDrawer()
   };
 
   if (document.readyState === "loading") {

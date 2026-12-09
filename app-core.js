@@ -9,7 +9,7 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = "./features/nb-seller-ops.js";
+        s.src = "./features/nb-seller-ops.js?v=20261209e";
         s.async = true;
         s.onload = () => {
           _nbSellerOpsLoaded = true;
@@ -630,7 +630,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209e`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -802,7 +802,8 @@
         plus: `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>`,
         trophy: `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
         calendar: `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>`,
-        note: `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>`
+        note: `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>`,
+        cube: `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`
       };
       return icons[name] || "";
     }
@@ -1440,7 +1441,7 @@
     }
 
     function nbAdvancePromoBanner() {
-      if (State.route !== "shop") return;
+      if (document.hidden || State.route !== "shop") return;
       const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
       if (activeTag === "input" || activeTag === "textarea" || activeTag === "select") return;
       const hasFreeshipCoupon = nbGetActiveCoupons().some(c => c.kind === "freeship");
@@ -1480,7 +1481,7 @@
           <div id="${id}" class="flex gap-4 overflow-x-auto pb-6 pt-2 px-1 no-scrollbar scroll-smooth snap-x nb-carousel-mask">
             ${products.map(p => `
               <div class="w-[230px] sm:w-[250px] flex-shrink-0 snap-start">
-                ${renderProductCard(p)}
+                ${renderProductCard(p, 10)}
               </div>
             `).join("")}
           </div>
@@ -1765,7 +1766,7 @@
 
       gridBox.innerHTML = renderShopGridAreaHtml(filtered, hasExtraFilters);
 
-      // Update active category & quick-search button highlights without full DOM rebuild
+      // Update active category, diet pills, wish pill & quick-search button highlights without full DOM rebuild
       document.querySelectorAll("[data-nb-cat-btn]").forEach(btn => {
         const active = btn.getAttribute("data-nb-cat-btn") === State.category;
         const orb = btn.querySelector(".nb-cat-orb-3d");
@@ -1784,6 +1785,43 @@
         }
       });
 
+      document.querySelectorAll("[data-nb-diet-pill]").forEach(btn => {
+        const key = btn.getAttribute("data-nb-diet-pill");
+        const active = Array.isArray(State.diet) && State.diet.includes(key);
+        btn.classList.toggle("border-[#234d38]", active);
+        btn.classList.toggle("bg-[#234d38]", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("shadow-xs", active);
+        btn.classList.toggle("scale-[1.02]", active);
+        btn.classList.toggle("border-[#dce2d4]", !active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-[#434f3d]", !active);
+        const chk = btn.querySelector("[data-nb-pill-chk]");
+        if (chk) chk.classList.toggle("hidden", !active);
+      });
+
+      document.querySelectorAll("[data-nb-wish-pill]").forEach(btn => {
+        const active = !!State.onlyWish;
+        btn.classList.toggle("border-[#234d38]", active);
+        btn.classList.toggle("bg-[#234d38]", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("shadow-xs", active);
+        btn.classList.toggle("scale-[1.02]", active);
+        btn.classList.toggle("border-[#dce2d4]", !active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-[#434f3d]", !active);
+        const chk = btn.querySelector("[data-nb-pill-chk]");
+        if (chk) chk.classList.toggle("hidden", !active);
+        const lbl = btn.querySelector("[data-nb-pill-lbl]");
+        if (lbl) lbl.textContent = tr(`Món yêu thích ♥ (${State.wishlist.length})`, `Favorites ♥ (${State.wishlist.length})`, `我的收藏 ♥ (${State.wishlist.length})`, `관심 메뉴 ♥ (${State.wishlist.length})`, `お気に入り ♥ (${State.wishlist.length})`);
+      });
+
+      const curSearchLow = (State.search || "").trim().toLowerCase();
+      document.querySelectorAll("[data-nb-qsearch]").forEach(btn => {
+        const q = (btn.getAttribute("data-nb-qsearch") || "").trim().toLowerCase();
+        btn.classList.toggle("nb-chip-active", !!curSearchLow && curSearchLow === q);
+      });
+
       document.querySelectorAll("img.nb-img-reveal").forEach(img => {
         if (img.complete) img.classList.add("nb-img-loaded");
       });
@@ -1791,6 +1829,7 @@
         el.classList.add("nb-revealed", "nb-reveal-settled");
       });
       nbInitScrollReveal();
+      if (typeof nbMeasureScrollCache === "function") nbMeasureScrollCache();
       try {
         window.dispatchEvent(new CustomEvent("nb:products-rendered", {
           detail: { route: State.route, count: filtered.length, language: State.language || "vi", partial: true }
@@ -1873,8 +1912,7 @@
       const todayDeals = activeValid.filter(p => (p.original_price_vnd && p.original_price_vnd > p.price_vnd) || p.tag_badge === 'near_expiry' || nbExpiryInfo(p).discountPct > 0 || [2, 5, 7].includes(p.id));
       const newArrivals = activeValid.filter(p => p.tag_badge === 'new' || [4, 6, 9].includes(p.id));
 
-      const hasExtraFilters = (State.diet && State.diet.length > 0) || (State.avoid && State.avoid.length > 0) || !!State.inStock || !!State.onlyWish || !!State.onlyFit || (State.sort && State.sort !== "default");
-      const isDefaultView = State.category === "all" && !hasNutrientFilter && !hasExtraFilters;
+      const { hasExtraFilters, isDefaultView } = nbComputeShopFilterFlags();
       const heroFeatured = activeValid[0] || State.products[0] || null;
       const heroFeaturedExp = heroFeatured ? nbExpiryInfo(heroFeatured) : null;
 
@@ -2051,11 +2089,11 @@
           { key: 'protein', vi: 'Tăng cơ giàu đạm (≥20g Pro)', en: 'High protein (≥20g Pro)', zh: '高蛋白增肌 (≥20g 蛋白)', ko: '고단백 식단 (≥20g 단백질)', ja: '高タンパク (≥20g タンパク質)', on: State.diet.includes('protein'), act: "nbToggle('diet', 'protein')" },
           { key: 'fiber', vi: 'Giàu chất xơ (≥5g Fiber)', en: 'High fiber (≥5g Fiber)', zh: '丰富膳食纤维 (≥5g 纤维)', ko: '식이섬유 풍부 (≥5g)', ja: '高食物繊維 (≥5g)', on: State.diet.includes('fiber'), act: "nbToggle('diet', 'fiber')" },
           { key: 'lowsugar', vi: 'Ít đường (≤5g Sugar)', en: 'Low sugar (≤5g Sugar)', zh: '低糖轻负担 (≤5g 糖)', ko: '저당 식단 (≤5g 당류)', ja: '低糖質 (≤5g 糖)', on: State.diet.includes('lowsugar'), act: "nbToggle('diet', 'lowsugar')" },
-          { key: 'wish', vi: `Món yêu thích ♥ (${State.wishlist.length})`, en: `Favorites ♥ (${State.wishlist.length})`, zh: `我的收藏 ♥ (${State.wishlist.length})`, ko: `관심 메뉴 ♥ (${State.wishlist.length})`, ja: `お気に入り ♥ (${State.wishlist.length})`, on: State.onlyWish, act: "State.onlyWish = !State.onlyWish; renderAll()" }
+          { key: 'wish', vi: `Món yêu thích ♥ (${State.wishlist.length})`, en: `Favorites ♥ (${State.wishlist.length})`, zh: `我的收藏 ♥ (${State.wishlist.length})`, ko: `관심 메뉴 ♥ (${State.wishlist.length})`, ja: `お気に入り ♥ (${State.wishlist.length})`, on: State.onlyWish, act: "State.onlyWish = !State.onlyWish; nbRefreshShopGrid()" }
         ].map(p => `
-          <button type="button" onclick="${p.act}" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all ${p.on ? 'border-[#234d38] bg-[#234d38] text-white shadow-xs scale-[1.02]' : 'border-[#dce2d4] bg-white text-[#434f3d] hover:border-[#648358] hover:bg-[#f9faf7]'}">
-            ${p.on ? '<span class="text-xs">✓</span>' : ''}
-            <span>${tr(p.vi, p.en, p.zh, p.ko, p.ja)}</span>
+          <button type="button" ${p.key === 'wish' ? 'data-nb-wish-pill="1"' : `data-nb-diet-pill="${p.key}"`} onclick="${p.act}" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all ${p.on ? 'border-[#234d38] bg-[#234d38] text-white shadow-xs scale-[1.02]' : 'border-[#dce2d4] bg-white text-[#434f3d] hover:border-[#648358] hover:bg-[#f9faf7]'}">
+            <span data-nb-pill-chk class="text-xs ${p.on ? '' : 'hidden'}">✓</span>
+            <span data-nb-pill-lbl>${tr(p.vi, p.en, p.zh, p.ko, p.ja)}</span>
           </button>
         `).join("")}
       </div>
@@ -2118,7 +2156,7 @@
         ].map(item => {
           const isActive = (State.search || "").trim().toLowerCase() === item.q.toLowerCase();
           return `
-            <button type="button" onclick="State.search=State.search==='${item.q}'?'':'${item.q}';const s=document.getElementById('headerSearch');if(s)s.value=State.search;nbRefreshShopGrid()" class="nb-quick-chip-3d ${isActive ? 'nb-chip-active' : ''}">${tr(item.vi, item.en, item.zh, item.ko, item.ja)}</button>
+            <button type="button" data-nb-qsearch="${item.q}" onclick="State.search=State.search==='${item.q}'?'':'${item.q}';const s=document.getElementById('headerSearch');if(s)s.value=State.search;nbRefreshShopGrid()" class="nb-quick-chip-3d ${isActive ? 'nb-chip-active' : ''}">${tr(item.vi, item.en, item.zh, item.ko, item.ja)}</button>
           `;
         }).join("")}
       </div>
@@ -2449,52 +2487,6 @@
           ${nbReviewsHtml(p)}
         </div>
       </div>
-
-      <!-- Gợi ý món dùng kèm hoàn hảo -->
-      ${(() => {
-        const otherItems = State.products.filter(x => 
-          x.id !== p.id && x.is_active && !isSample(x) && x.stock_quantity > 0 && nbExpiryInfo(x).status !== "expired"
-        );
-        const snacks = otherItems.filter(x => x.category === "snacks" || x.category !== p.category);
-        const pairs = (snacks.length >= 2 ? snacks : otherItems).slice(0, 3);
-        if (!pairs.length) return "";
-        return `
-          <div class="mt-14 pt-10 border-t border-[#dce2d4]">
-            <div class="mb-5 flex items-center justify-between">
-              <div>
-                <h3 class="text-lg sm:text-xl font-bold text-[#234d38] font-heading flex items-center gap-2">
-                  ${nbSvg("sparkles", "size-5 text-[#ea580c]")}
-                  <span>${tr("Thường dùng kèm hoàn hảo", "Perfect Pairings", "最佳搭配推荐", "함께 즐기기 좋은 메뉴", "おすすめの組み合わせ")}</span>
-                </h3>
-                <p class="mt-0.5 text-xs text-[#526348]">${tr("Gợi ý các món nhẹ và thức uống thanh lành kết hợp trọn vẹn dinh dưỡng", "Suggested sides and snacks for a complete, balanced meal", "推荐搭配点心与饮品，营养更均衡")}</p>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              ${pairs.map(item => {
-                const exp = nbExpiryInfo(item);
-                return `
-                  <div class="nb-glass-card nb-specular-edge flex items-center gap-3.5 rounded-2xl p-3 hover:border-[#234d38]/30 transition-all">
-                    <img src="${imgSrc(item, 'thumb')}" alt="${pname(item)}" class="size-16 rounded-xl object-cover border border-[#e3e7da] shrink-0 cursor-pointer" onclick="navigate('detail', ${item.id})">
-                    <div class="min-w-0 flex-1">
-                      <h4 onclick="navigate('detail', ${item.id})" class="text-xs sm:text-sm font-bold text-[#234d38] truncate hover:text-[#ea580c] transition-colors cursor-pointer">${pname(item)}</h4>
-                      <p class="text-[11px] text-[#526348] mt-0.5">${item.calories_kcal ? `${item.calories_kcal} kcal · ` : ""}<span class="font-bold text-[#ea580c]">${money(exp.effectivePrice)}</span></p>
-                      <div class="mt-1.5 flex items-center gap-1.5">
-                        <button type="button" onclick="nbFlyToCart(this, '${imgSrc(item, 'card')}'); addToCart(${item.id}, 1)" class="nb-tactile-btn inline-flex items-center gap-1 rounded-lg bg-[#234d38] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#173a29] transition-all cursor-pointer">
-                          ${nbSvg("plus", "size-3")}
-                          <span>${tr("Thêm", "Add", "加入", "추가", "追加")}</span>
-                        </button>
-                        <button type="button" onclick="openQuickView(${item.id}, '3d')" class="nb-quick-chip-3d !py-1 !px-2 !rounded-lg text-[10.5px] font-bold" title="${tr("Xem 3D 360°", "View 3D 360°", "3D 360° 预览", "3D 360° 보기", "3D 360°表示")}">
-                          3D
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      })()}
     </div>
   `;
     }
@@ -3102,6 +3094,24 @@
       const i = State.wishlist.indexOf(id);
       if (i >= 0) State.wishlist.splice(i, 1); else State.wishlist.push(id);
       saveStorage();
+      if (State.route === "shop" && !State.onlyWish && typeof nbRefreshShopGrid === "function") {
+        const wished = State.wishlist.includes(id);
+        document.querySelectorAll(`[data-nb-wish-btn="${id}"]`).forEach(btn => {
+          btn.innerHTML = wished ? nbSvg("heart", "size-4 text-rose-500 fill-rose-500") : nbSvg("heartEmpty", "size-4 text-[#526348]");
+        });
+        document.querySelectorAll("[data-nb-wish-pill] [data-nb-pill-lbl]").forEach(lbl => {
+          lbl.textContent = tr(`Món yêu thích ♥ (${State.wishlist.length})`, `Favorites ♥ (${State.wishlist.length})`, `我的收藏 ♥ (${State.wishlist.length})`, `관심 메뉴 ♥ (${State.wishlist.length})`, `お気に入り ♥ (${State.wishlist.length})`);
+        });
+        renderHeader();
+        renderMobileBottomNav();
+        return;
+      }
+      if (State.route === "shop" && typeof nbRefreshShopGrid === "function") {
+        renderHeader();
+        renderMobileBottomNav();
+        nbRefreshShopGrid();
+        return;
+      }
       renderAll();
     }
     function nbToggle(key, v) { const a = State[key], i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); if (State.route === "shop" && typeof nbRefreshShopGrid === "function") nbRefreshShopGrid(); else renderAll(); }
@@ -3133,8 +3143,8 @@
       return `<div class="mb-6 space-y-3 rounded-2xl border border-[#dce2d4] nb-glass-card nb-specular-edge p-4">
         <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-[#234d38]">${nbSvg('bowl')} ${tr("Chế độ ăn", "Diet")}:</span>${Object.entries(NB_DIETS).map(([k, d]) => chip(State.diet.includes(k), `nbToggle('diet','${k}')`, tr(d.vi, d.en))).join("")}</div>
         <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-[#234d38]">${nbSvg('warn')} ${tr("Tránh dị ứng", "Avoid allergens")}:</span>${Object.entries(NB_ALLERGENS).map(([k, a]) => chip(State.avoid.includes(k), `nbToggle('avoid','${k}')`, tr(a.vi, a.en))).join("")}</div>
-        <div class="flex flex-wrap items-center gap-2">${chip(State.inStock, "State.inStock=!State.inStock;renderAll()", tr("Còn hàng", "In stock"))}${chip(State.onlyWish, "State.onlyWish=!State.onlyWish;renderAll()", `${nbSvg("heart", "size-3.5 inline-block mr-1 text-rose-500 fill-rose-500")} ${tr("Yêu thích", "Wishlist")} (${State.wishlist.length})`)}${(State.health && State.health.target) ? chip(State.onlyFit, "State.onlyFit=!State.onlyFit;renderAll()", `${nbSvg("check", "size-3.5 inline-block mr-1")} ${tr("Hợp TDEE & An toàn của tôi", "Fits my TDEE & Allergens", "符合我的TDEE热量与防敏")}`) : ""}
-          <label class="w-full sm:w-auto sm:ml-auto flex items-center gap-2 text-xs text-[#526348] pt-1 sm:pt-0">${tr("Sắp xếp", "Sort")}<select onchange="State.sort=this.value;renderAll()" class="min-h-[44px] rounded-full border border-[#dce2d4] bg-white px-3.5 py-2 text-xs">${sorts.map(o => `<option value="${o[0]}" ${State.sort === o[0] ? "selected" : ""}>${tr(o[1], o[2])}</option>`).join("")}</select></label></div>
+        <div class="flex flex-wrap items-center gap-2">${chip(State.inStock, "State.inStock=!State.inStock;nbRefreshShopGrid()", tr("Còn hàng", "In stock"))}${chip(State.onlyWish, "State.onlyWish=!State.onlyWish;nbRefreshShopGrid()", `${nbSvg("heart", "size-3.5 inline-block mr-1 text-rose-500 fill-rose-500")} ${tr("Yêu thích", "Wishlist")} (${State.wishlist.length})`)}${(State.health && State.health.target) ? chip(State.onlyFit, "State.onlyFit=!State.onlyFit;nbRefreshShopGrid()", `${nbSvg("check", "size-3.5 inline-block mr-1")} ${tr("Hợp TDEE & An toàn của tôi", "Fits my TDEE & Allergens", "符合我的TDEE热量与防敏")}`) : ""}
+          <label class="w-full sm:w-auto sm:ml-auto flex items-center gap-2 text-xs text-[#526348] pt-1 sm:pt-0">${tr("Sắp xếp", "Sort")}<select onchange="State.sort=this.value;nbRefreshShopGrid()" class="min-h-[44px] rounded-full border border-[#dce2d4] bg-white px-3.5 py-2 text-xs">${sorts.map(o => `<option value="${o[0]}" ${State.sort === o[0] ? "selected" : ""}>${tr(o[1], o[2])}</option>`).join("")}</select></label></div>
         <p class="text-xs leading-5 text-[#526348]">${tr("Nhãn chế độ ăn và dị ứng được ước tính tự động từ dữ liệu dinh dưỡng/thành phần của người bán; luôn đọc kỹ thành phần trước khi mua.", "Diet and allergen labels are estimated automatically from seller-supplied data; always read the ingredients before buying.")}</p></div>`;
     }
     function nbCartNutrition(selected) {
@@ -3415,42 +3425,58 @@
       }, 6000);
     }
 
+    let _nbDocScrollable = 1;
+    let _nbLeafEls = null;
+    function nbMeasureScrollCache() {
+      if (typeof document === "undefined") return;
+      _nbDocScrollable = Math.max(1, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+      _nbLeafEls = document.querySelectorAll(".nb-leaf-bg");
+    }
+    if (typeof window !== "undefined") window.nbMeasureScrollCache = nbMeasureScrollCache;
+
     if (typeof window !== "undefined" && !window._nbScrollListener) {
       window._nbScrollListener = true;
-      let _nbParallaxTicking = false;
-      window.addEventListener("scroll", () => {
-        const docH = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = docH > 0 ? Math.min(100, Math.round((window.scrollY / docH) * 100)) : 0;
+      let _nbScrollTicking = false;
+      let _nbBttShown = null;
+      const updateOnFrame = () => {
+        _nbScrollTicking = false;
+        const sy = window.scrollY || window.pageYOffset || 0;
+        const ratio = _nbDocScrollable > 0 ? Math.min(1, Math.max(0, sy / _nbDocScrollable)) : 0;
         const sp = document.getElementById("nbScrollProgress");
-        if (sp) sp.style.width = pct + "%";
+        if (sp) sp.style.transform = `scaleX(${ratio.toFixed(4)})`;
 
-        const btt = document.getElementById("nbBackToTop");
-        if (btt) {
-          if (window.scrollY > 450) {
-            btt.classList.remove("opacity-0", "pointer-events-none", "translate-y-2");
-            btt.classList.add("opacity-100", "pointer-events-auto", "translate-y-0");
-          } else {
-            btt.classList.add("opacity-0", "pointer-events-none", "translate-y-2");
-            btt.classList.remove("opacity-100", "pointer-events-auto", "translate-y-0");
+        const showBtt = sy > 450;
+        if (showBtt !== _nbBttShown) {
+          _nbBttShown = showBtt;
+          const btt = document.getElementById("nbBackToTop");
+          if (btt) {
+            if (showBtt) {
+              btt.classList.remove("opacity-0", "pointer-events-none", "translate-y-2");
+              btt.classList.add("opacity-100", "pointer-events-auto", "translate-y-0");
+            } else {
+              btt.classList.add("opacity-0", "pointer-events-none", "translate-y-2");
+              btt.classList.remove("opacity-100", "pointer-events-auto", "translate-y-0");
+            }
           }
         }
 
-        // Parallax nhẹ cho họa tiết lá nền renderShop (dùng requestAnimationFrame tối ưu hiệu năng)
-        if (!_nbParallaxTicking) {
-          _nbParallaxTicking = true;
-          requestAnimationFrame(() => {
-            _nbParallaxTicking = false;
-            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            const leaves = document.querySelectorAll(".nb-leaf-bg");
-            if (!leaves.length) return;
-            const offset = window.scrollY * 0.04;
-            leaves.forEach((el, i) => {
-              const dir = (i % 2 === 0 ? 1 : -0.7);
-              el.style.transform = `translate3d(0, ${offset * dir}px, 0)`;
-            });
-          });
+        const reduced = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.classList.contains("nb-eco-mode");
+        if (!reduced && _nbLeafEls && _nbLeafEls.length) {
+          const offset = sy * 0.04;
+          for (let i = 0; i < _nbLeafEls.length; i++) {
+            const dir = (i % 2 === 0 ? 1 : -0.7);
+            _nbLeafEls[i].style.transform = `translate3d(0, ${offset * dir}px, 0)`;
+          }
+        }
+      };
+
+      window.addEventListener("scroll", () => {
+        if (!_nbScrollTicking) {
+          _nbScrollTicking = true;
+          requestAnimationFrame(updateOnFrame);
         }
       }, { passive: true });
+      window.addEventListener("resize", () => { nbMeasureScrollCache(); }, { passive: true });
     }
 
 if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
@@ -4137,10 +4163,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               </div>
               <div class="flex items-center gap-1">
                 ${p.avg_rating ? `<span class="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 mr-0.5">${nbSvg("star", "size-3 text-amber-500 fill-amber-500")} ${Number(p.avg_rating).toFixed(1)}</span>` : ""}
-                <button type="button" onclick="event.stopPropagation(); toggleCompare(${p.id})" class="inline-flex size-6 sm:size-7 items-center justify-center rounded-full bg-[#f4f6f0] text-[#234d38] hover:bg-[#edf2e7] hover:scale-110 transition-all" title="${cmp ? tr("Bỏ so sánh", "Remove compare", "取消对比") : tr("Thêm vào so sánh", "Compare", "对比")}">
+                <button type="button" data-nb-cmp-btn="${p.id}" onclick="event.stopPropagation(); toggleCompare(${p.id})" class="inline-flex size-6 sm:size-7 items-center justify-center rounded-full bg-[#f4f6f0] text-[#234d38] hover:bg-[#edf2e7] hover:scale-110 transition-all" title="${cmp ? tr("Bỏ so sánh", "Remove compare", "取消对比") : tr("Thêm vào so sánh", "Compare", "对比")}">
                   ${nbSvg("scale", "size-3.5 " + (cmp ? "text-[#ea580c] font-bold" : "text-[#526348]"))}
                 </button>
-                <button type="button" onclick="event.stopPropagation(); toggleWish(${p.id})" class="inline-flex size-6 sm:size-7 items-center justify-center text-sm leading-none text-[#ea580c] hover:scale-125 transition-transform" aria-label="wishlist">
+                <button type="button" data-nb-wish-btn="${p.id}" onclick="event.stopPropagation(); toggleWish(${p.id})" class="inline-flex size-6 sm:size-7 items-center justify-center text-sm leading-none text-[#ea580c] hover:scale-125 transition-transform" aria-label="wishlist">
                   ${State.wishlist.includes(p.id) ? nbSvg("heart", "size-4 text-rose-500 fill-rose-500") : nbSvg("heartEmpty", "size-4 text-[#526348]")}
                 </button>
               </div>
@@ -4197,8 +4223,17 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     function toggleCompare(id) {
       const i = State.compare.indexOf(id);
       if (i >= 0) State.compare.splice(i, 1);
-      else if (State.compare.length >= 3) { showNotice("Chỉ so sánh tối đa 3 sản phẩm.", "You can compare up to 3 products.", true); }
+      else if (State.compare.length >= 3) { showNotice("Chỉ so sánh tối đa 3 sản phẩm.", "You can compare up to 3 products.", true); return; }
       else State.compare.push(id);
+      if (State.route === "shop") {
+        const cmp = State.compare.includes(id);
+        document.querySelectorAll(`[data-nb-cmp-btn="${id}"]`).forEach(btn => {
+          btn.innerHTML = nbSvg("scale", "size-3.5 " + (cmp ? "text-[#ea580c] font-bold" : "text-[#526348]"));
+          btn.title = cmp ? tr("Bỏ so sánh", "Remove compare", "取消对比") : tr("Thêm vào so sánh", "Compare", "对比");
+        });
+        renderCompareBar();
+        return;
+      }
       renderAll();
     }
 
@@ -6301,7 +6336,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               </button>
             `).join("")}
             <div class="w-full sm:w-auto sm:ml-auto flex items-center gap-1.5 pt-1 sm:pt-0">
-              <input id="orderSearchInput" value="${esc(State.orderSearch)}" oninput="State.orderSearch=this.value;renderAll()" onkeydown="if(event.key==='Enter'){renderAll()}" placeholder="${nbT("Tìm theo mã đơn / địa chỉ", "Search order no. / address")}" class="min-h-[38px] min-w-0 flex-1 sm:w-56 rounded-full border border-[#dce2d4] px-4 py-1.5 text-xs">
+              <input id="orderSearchInput" value="${esc(State.orderSearch)}" oninput="nbDebounceAdminSearch('orderSearch', this.value)" onkeydown="if(event.key==='Enter'){State.orderSearch=this.value;renderAll()}" placeholder="${nbT("Tìm theo mã đơn / địa chỉ", "Search order no. / address")}" class="min-h-[38px] min-w-0 flex-1 sm:w-56 rounded-full border border-[#dce2d4] px-4 py-1.5 text-xs">
               <button onclick="renderAll()" class="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full bg-[#edf2e7] text-sm hover:bg-[#dce8d3] transition-colors" aria-label="search">${nbSvg("search", "size-4 inline-block align-middle")}</button>
             </div>
           </div>
@@ -6695,7 +6730,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           </div>
           <div class="flex-1 min-w-[200px]">
             <label class="mb-1 block text-xs font-medium text-[#234d38]">${nbT("Tìm khách hàng", "Search customer")}</label>
-            <input value="${esc(State.custSearch)}" oninput="State.custSearch=this.value;renderAll()" placeholder="${nbT("Tên, SĐT hoặc email...", "Name, phone or email...")}" class="min-h-[42px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 py-1.5 text-sm">
+            <input id="custSearchInput" value="${esc(State.custSearch)}" oninput="nbDebounceAdminSearch('custSearch', this.value)" placeholder="${nbT("Tên, SĐT hoặc email...", "Name, phone or email...")}" class="min-h-[42px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 py-1.5 text-sm">
           </div>
           <button onclick="exportCustomersCsv()" class="inline-flex min-h-[42px] items-center rounded-full border border-[#234d38] bg-white px-4 py-1.5 text-xs font-semibold text-[#234d38] hover:bg-[#edf2e7]">${nbT("Xuất CSV", "Export CSV")}</button>
         </div>
@@ -6724,6 +6759,16 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         )}
       </div>`;
     }
+    let _nbAdminSearchTimer = 0;
+    function nbDebounceAdminSearch(key, val) {
+      State[key] = val;
+      if (_nbAdminSearchTimer) clearTimeout(_nbAdminSearchTimer);
+      _nbAdminSearchTimer = setTimeout(() => {
+        _nbAdminSearchTimer = 0;
+        renderAll();
+      }, 200);
+    }
+
     function nbPlayOrderChime() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -6754,6 +6799,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         gain2.connect(ctx.destination);
         osc2.start(now + 0.12);
         osc2.stop(now + 0.45);
+        setTimeout(() => { try { ctx.close().catch(() => {}); } catch (_) {} }, 700);
       } catch (err) {
         console.warn("AudioContext chime error:", err);
       }
@@ -7841,7 +7887,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       <!-- Tìm kiếm & Bộ lọc nhanh cho Seller -->
       <div class="mt-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between rounded-2xl border border-[#dce2d4] bg-[#f7f9f4] p-3.5">
         <div class="relative flex-1">
-          <input type="search" id="manageSearchInput" value="${esc(State.manageSearch || '')}" oninput="State.manageSearch=this.value;renderAll()" placeholder="${nbT("Tìm sản phẩm theo tên...", "Search products by name...", "按商品名称搜索...")}" class="w-full rounded-full border border-[#d8dfcf] bg-white pl-10 pr-4 py-2 text-xs sm:text-sm text-[#234d38] focus:border-[#234d38] focus:outline-hidden">
+          <input type="search" id="manageSearchInput" value="${esc(State.manageSearch || '')}" oninput="nbDebounceAdminSearch('manageSearch', this.value)" placeholder="${nbT("Tìm sản phẩm theo tên...", "Search products by name...", "按商品名称搜索...")}" class="w-full rounded-full border border-[#d8dfcf] bg-white pl-10 pr-4 py-2 text-xs sm:text-sm text-[#234d38] focus:border-[#234d38] focus:outline-hidden">
           <div class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#526348]">${nbSvg('search', 'size-4')}</div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -8021,6 +8067,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         setVal("ed_stock", src.stock_quantity);
         setVal("ed_cost", State.productCosts[String(src.id)] ?? 0);
         setVal("ed_img", src.image_url);
+      setVal("ed_model_3d_url", src.model_3d_url || "");
         setVal("ed_desc_vi", src.description_vi);
         setVal("ed_desc_en", src.description_en);
         setVal("ed_desc_zh", src.description_zh);
@@ -8097,7 +8144,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const img = val("ed_img");
       if (img && !/^https:\/\//i.test(img)) { showNotice("Link ảnh phải bắt đầu bằng https://", "Image URL must start with https://", true); return; }
       const model3d = val("ed_model_3d_url");
-      if (model3d && !/^https:\/\//i.test(model3d)) { showNotice("Link mô hình 3D phải bắt đầu bằng https://", "3D Model URL must start with https://", true); return; }
+      if (model3d && !/^(?:https:\/\/|\.\/assets\/.+\.(?:glb|gltf)(?:[?#].*)?$)/i.test(model3d)) {
+        showNotice("Link mô hình 3D phải bắt đầu bằng https:// hoặc ./assets/*.glb", "3D Model URL must start with https:// or ./assets/*.glb", true);
+        return;
+      }
       set("model_3d_url", model3d);
       const payload = {
         id: State.editorId || null, name_vi: vi, name_en: val("ed_name_en") || vi, category: document.getElementById("ed_cat").value,
@@ -8336,13 +8386,17 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     /**
      * Kích hoạt IntersectionObserver cuộn xuất hiện mượt (.nb-scroll-reveal)
      */
+    let _nbScrollRevealObs = null;
     function nbInitScrollReveal() {
       if (typeof window === "undefined" || !("IntersectionObserver" in window)) return;
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.querySelectorAll(".nb-scroll-reveal").forEach(el => el.classList.add("nb-revealed"));
         return;
       }
-      const observer = new IntersectionObserver((entries, obs) => {
+      if (_nbScrollRevealObs) {
+        try { _nbScrollRevealObs.disconnect(); } catch (_) {}
+      }
+      _nbScrollRevealObs = new IntersectionObserver((entries, obs) => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
             entry.target.classList.add("nb-revealed");
@@ -8351,7 +8405,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         });
       }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
 
-      document.querySelectorAll(".nb-scroll-reveal:not(.nb-revealed)").forEach(el => observer.observe(el));
+      document.querySelectorAll(".nb-scroll-reveal:not(.nb-revealed)").forEach(el => _nbScrollRevealObs.observe(el));
     }
 
     /**
@@ -8434,9 +8488,6 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         nbFlyToCart(btn, imgUrl);
       }
       addToCart(id, 1);
-      try {
-        window.dispatchEvent(new CustomEvent("nb:cart-added", { detail: { productId: id, quantity: 1 } }));
-      } catch (_) {}
 
       if (btn && !btn._nbAdding) {
         btn._nbAdding = true;
@@ -8473,7 +8524,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     function nbToggleCartNote(id, noteText) {
       if (!State.cartNotes) State.cartNotes = {};
       let cur = State.cartNotes[id] || "";
-      let parts = cur ? cur.split(", ").filter(Boolean) : [];
+      let parts = cur ? cur.split(/\s*(?:,|·)\s*/).filter(Boolean) : [];
       if (parts.includes(noteText)) {
         parts = parts.filter(p => p !== noteText);
       } else {
@@ -8640,7 +8691,19 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       State.cart[id] = Math.min(p.stock_quantity, cur + qty);
       if (isNewInCart || State.cartSelection[id] === undefined) State.cartSelection[id] = true;
       saveStorage();
-      renderAll();
+      if (State.route === "shop" || State.route === "detail") {
+        renderHeader();
+        renderMobileBottomNav();
+        if (typeof window.nbRefreshLiveCartBar === "function") window.nbRefreshLiveCartBar();
+        try {
+          window.dispatchEvent(new CustomEvent("nb:cart-added", { detail: { productId: id, quantity: qty } }));
+        } catch (_) {}
+      } else {
+        renderAll();
+        try {
+          window.dispatchEvent(new CustomEvent("nb:cart-added", { detail: { productId: id, quantity: qty } }));
+        } catch (_) {}
+      }
       showNotice(`Đã thêm "${p.name_vi}" vào giỏ hàng.`, `Added "${p.name_en}" to your bag.`);
       showToast(tr(`Đã thêm "${pname(p)}" vào giỏ hàng`, `Added "${pname(p)}" to bag`, `已加入购物车："${pname(p)}"`), "success");
       nbTriggerCartBump();
@@ -8807,12 +8870,27 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     function nbGetWaterMl(dateStr) {
       const d = dateStr || State.diaryDate || nbTodayVN();
+      try {
+        const map = JSON.parse(localStorage.getItem("nb_m2_water_v1") || "{}") || {};
+        if (map[d] !== undefined && Number.isFinite(Number(map[d]))) {
+          return Math.max(0, Number(map[d]));
+        }
+      } catch (_) {}
       return Math.max(0, Number(localStorage.getItem("nb_water_" + d) || 0));
     }
     function nbAddWaterMl(deltaMl) {
+      if (typeof window.nbM2AdjustWater === "function") {
+        window.nbM2AdjustWater(deltaMl);
+        return;
+      }
       const d = State.diaryDate || nbTodayVN();
       const next = Math.max(0, Math.min(6000, nbGetWaterMl(d) + deltaMl));
-      try { localStorage.setItem("nb_water_" + d, String(next)); } catch(e) {}
+      try {
+        const map = JSON.parse(localStorage.getItem("nb_m2_water_v1") || "{}") || {};
+        map[d] = next;
+        localStorage.setItem("nb_m2_water_v1", JSON.stringify(map));
+        localStorage.setItem("nb_water_" + d, String(next));
+      } catch (_) {}
       renderAll();
     }
 
@@ -8883,61 +8961,6 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           ${nbSvg("printer", "size-3.5")} ${tr("Xuất CSV", "Export CSV", "导出CSV", "CSV 내보내기", "CSVエクスポート")}
         </button>
       </div>
-      <!-- Biểu đồ cột mini 7 ngày gần nhất so sánh với mục tiêu TDEE -->
-      ${(() => {
-        const curDateStr = State.diaryDate || nbTodayVN();
-        const days = [];
-        const dObj = new Date(curDateStr + "T00:00:00Z");
-        for (let i = 6; i >= 0; i--) {
-          const d = new Date(dObj);
-          d.setUTCDate(d.getUTCDate() - i);
-          const iso = d.toISOString().slice(0, 10);
-          const label = `${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
-          const dayRows = (State.diary7Days || []).filter(r => r.log_date === iso);
-          const sumKcal = (dayRows.length ? dayRows : (iso === State.diaryDate ? State.diary : [])).reduce((acc, r) => acc + (Number(r.kcal) || 0) * (Number(r.quantity) || 1), 0);
-          days.push({ iso, label, kcal: Math.round(sumKcal), isCur: iso === State.diaryDate });
-        }
-        const maxVal = Math.max(target || 2000, ...days.map(d => d.kcal), 1000);
-        const targetPct = target ? Math.min(95, Math.round((target / maxVal) * 100)) : null;
-
-        return `
-          <div class="mt-5 rounded-2xl border border-[#dce2d4] bg-white p-5 shadow-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div>
-                <h3 class="text-sm font-bold text-[#234d38] flex items-center gap-1.5 font-heading">
-                  ${nbSvg("chart", "size-4 text-[#234d38]")}
-                  <span>${tr("Xu hướng năng lượng 7 ngày gần nhất", "7-Day Calorie Trend", "近7天卡路里摄入趋势", "최근 7일 칼로리 추이", "直近7日間の摂取カロリー推移")}</span>
-                </h3>
-                <p class="text-xs text-[#526348] mt-0.5">${target ? tr(`Đường nét đứt màu cam là mục tiêu ${target} kcal/ngày`, `Dashed orange line is your ${target} kcal/day target`, `橙色虚线为您设定的 ${target} kcal/日 目标`) : tr("Chưa lưu mục tiêu TDEE hàng ngày", "No daily TDEE target set")}</p>
-              </div>
-              <span class="text-xs font-semibold text-[#526348]">${tr("Bấm cột để xem ngày đó", "Click a bar to view date", "点击柱状图切换日期")}</span>
-            </div>
-
-            <div class="relative h-44 pt-6 pb-6 flex items-end justify-between gap-2 border-b border-[#e3e7da]">
-              ${targetPct !== null ? `
-                <div class="absolute left-0 right-0 border-b-2 border-dashed border-[#ea580c]/60 pointer-events-none z-10" style="bottom: calc(24px + ${targetPct * 0.9}%);">
-                  <span class="absolute right-0 -top-4 text-[10px] font-bold text-[#ea580c] bg-white/90 px-1 rounded shadow-2xs">${target} kcal</span>
-                </div>
-              ` : ""}
-
-              ${days.map(d => {
-                const hPct = Math.min(100, Math.round((d.kcal / maxVal) * 100));
-                const isOver = target && d.kcal > target * 1.1;
-                const barColor = d.isCur 
-                  ? (isOver ? 'bg-[#ea580c]' : 'bg-[#234d38]') 
-                  : (isOver ? 'bg-amber-400 hover:bg-amber-500' : (d.kcal > 0 ? 'bg-[#557448] hover:bg-[#234d38]' : 'bg-[#e5eadf]'));
-                return `
-                  <div class="flex-1 flex flex-col items-center h-full justify-end cursor-pointer group" onclick="setDiaryDate('${d.iso}')" title="${d.iso}: ${d.kcal} kcal">
-                    <span class="text-[10px] font-semibold text-[#526348] mb-1 group-hover:text-[#234d38] transition-colors">${d.kcal > 0 ? d.kcal : ""}</span>
-                    <div class="w-full max-w-[28px] rounded-t-lg transition-all duration-300 ${barColor} ${d.isCur ? 'ring-2 ring-offset-1 ring-[#234d38]' : ''}" style="height: ${Math.max(6, hPct * 0.9)}%"></div>
-                    <span class="absolute bottom-0 text-[11px] ${d.isCur ? 'font-bold text-[#234d38]' : 'text-[#8c9488]'} mt-1.5">${d.label}</span>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      })()}
 
       <div class="nb-glass-card nb-specular-edge mt-5 grid grid-cols-1 gap-4 rounded-3xl border border-[#dce2d4] bg-white/90 p-6 sm:grid-cols-2">
         ${bar(nbT("Năng lượng", "Energy"), tot.kcal, target, "kcal")}
@@ -8946,119 +8969,6 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         ${bar(nbT("Chất béo", "Fat"), tot.fat, null, "g")}
         ${target ? "" : `<p class="text-xs text-[#526348] sm:col-span-2">${nbT("Chưa có mục tiêu kcal. Hãy tính và lưu hồ sơ ở trang “Tính BMI & TDEE”.", "No calorie goal yet. Calculate and save your profile in the “Health tools” page.")} <a href="#/health" onclick="navigate('health')" class="font-semibold underline">${nbT("Mở công cụ", "Open tool")}</a></p>`}
       </div>
-
-      <!-- Khối Theo dõi nước uống hằng ngày (Daily Water Tracker) -->
-      ${(() => {
-        const curWater = nbGetWaterMl(State.diaryDate);
-        const waterGoalMl = State.health && State.health.weight ? Math.round(Number(State.health.weight) * 33) : 2000;
-        const waterPct = Math.min(100, Math.round((curWater / waterGoalMl) * 100));
-        const cups = (curWater / 250).toFixed(1);
-        return `
-          <div class="nb-glass-card nb-specular-edge mt-4 rounded-3xl border border-sky-200 bg-sky-50/80 p-5 sm:p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2">
-                <span class="flex size-8 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
-                  ${nbSvg('droplet', 'size-5')}
-                </span>
-                <div>
-                  <h3 class="text-sm font-bold text-[#234d38] font-heading">${tr("Lượng nước uống trong ngày", "Daily Water Intake", "每日饮水记录", "하루 수분 섭취량", "本日の水分摂取量")}</h3>
-                  <p class="text-xs text-[#526348]">${tr("Mục tiêu khuyến nghị theo cân nặng", "Recommended target by body weight", "根据体重推荐的健康饮水量", "체중 기준 권장 목표", "体重に基づく推奨目標")}</p>
-                </div>
-              </div>
-              <div class="text-right">
-                <span class="text-base font-extrabold text-sky-700 tabular-nums">${curWater}</span>
-                <span class="text-xs font-semibold text-[#526348] tabular-nums"> / ${waterGoalMl} ml (${cups} ${tr("cốc", "cups", "杯", "잔", "杯")})</span>
-                <span class="ml-2 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800 tabular-nums">${waterPct}%</span>
-              </div>
-            </div>
-
-            <!-- Thanh tiến trình nước -->
-            <div class="h-3 w-full overflow-hidden rounded-full bg-sky-100/80 border border-sky-200/50">
-              <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-sky-600 transition-all duration-500 nb-bar-grow shadow-2xs" style="width: ${waterPct}%; transition-timing-function: var(--nb-ease, cubic-bezier(0.22, 1, 0.36, 1));"></div>
-            </div>
-
-            <!-- Nút cộng trừ nước nhanh -->
-            <div class="mt-3.5 flex flex-wrap items-center gap-2">
-              <button type="button" onclick="nbAddWaterMl(250)" class="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-sky-300 bg-white px-3.5 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-100 active:scale-95 transition-all shadow-xs">
-                + 250ml (${tr("1 cốc", "1 cup", "1杯", "1잔", "1杯")})
-              </button>
-              <button type="button" onclick="nbAddWaterMl(500)" class="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-sky-300 bg-white px-3.5 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-100 active:scale-95 transition-all shadow-xs">
-                + 500ml (${tr("1 chai", "1 bottle", "1瓶", "1병", "1本")})
-              </button>
-              <button type="button" onclick="nbAddWaterMl(-250)" class="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#dce2d4] bg-white px-3 py-1.5 text-xs font-medium text-[#526348] hover:bg-[#f4f6f0] active:scale-95 transition-all">
-                − 250ml
-              </button>
-            </div>
-          </div>
-        `;
-      })()}
-
-      <!-- Gợi ý món ăn bù đắp dinh dưỡng còn thiếu hôm nay -->
-      ${(() => {
-        if (!target) return "";
-        const remainKcal = Math.round(target - tot.kcal);
-        if (remainKcal < 100 || remainKcal > 1500) return "";
-        const userAllergens = nbUserAllergens();
-        const cand = State.products
-          .filter(p => p.is_active && !isSample(p) && p.stock_quantity > 0 && nbExpiryInfo(p).status !== "expired" && p.calories_kcal > 0 && p.calories_kcal <= remainKcal + 80)
-          .filter(p => {
-            const pa = nbAllergens(p);
-            return !userAllergens.some(a => pa.includes(a));
-          })
-          .sort((a, b) => {
-            const diffA = Math.abs(remainKcal - a.calories_kcal);
-            const diffB = Math.abs(remainKcal - b.calories_kcal);
-            if (Math.abs(diffA - diffB) > 50) return diffA - diffB;
-            return (b.protein_g || 0) - (a.protein_g || 0);
-          })
-          .slice(0, 3);
-        if (!cand.length) return "";
-        return `
-          <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 sm:p-6 shadow-xs">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2">
-                <span class="flex size-8 items-center justify-center rounded-xl bg-emerald-100 text-[#234d38]">
-                  ${nbSvg("sparkles", "size-4 text-[#234d38]")}
-                </span>
-                <div>
-                  <h3 class="text-sm font-bold text-[#234d38] font-heading">
-                    ${tr("Gợi ý món ăn bù đắp năng lượng còn thiếu hôm nay", "Suggested meals to meet your calorie goal", "今日热量缺口补充推荐", "오늘 부족한 칼로리 맞춤 추천 메뉴", "本日のおすすめエネルギー補給メニュー")}
-                  </h3>
-                  <p class="text-xs text-[#526348]">
-                    ${tr("Bạn còn thiếu khoảng", "You need about", "您还需要约", "약", "あと約")} <b class="text-[#ea580c]">${remainKcal} kcal</b> ${tr("để đạt mục tiêu trong ngày", "to reach today's target", "达到今日目标", "더 섭취하여 목표 달성", "で本日の目標達成")}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              ${cand.map(p => `
-                <div class="flex flex-col justify-between rounded-xl border border-[#dce2d4] bg-white p-3 shadow-2xs hover:shadow-sm transition-shadow">
-                  <div class="flex items-center gap-3">
-                    <img src="${imgSrc(p, 'thumb')}" alt="${pname(p)}" class="size-14 rounded-lg object-cover shrink-0 bg-[#f4f6f0]">
-                    <div class="min-w-0 flex-1">
-                      <div class="text-xs font-bold text-[#234d38] truncate">${esc(pname(p))}</div>
-                      <div class="mt-0.5 text-[11px] text-[#526348] flex items-center gap-2">
-                        <span class="font-bold text-[#ea580c]">${p.calories_kcal} kcal</span>
-                        <span>·</span>
-                        <span>${p.protein_g}g ${tr("đạm", "protein", "蛋白质", "단백질", "タンパク質")}</span>
-                      </div>
-                      <div class="text-xs font-extrabold text-[#234d38] mt-0.5">${money(nbExpiryInfo(p).effectivePrice)}</div>
-                    </div>
-                  </div>
-                  <div class="mt-2.5 pt-2 border-t border-[#f0f3e8] flex items-center gap-1.5">
-                    <button type="button" onclick="diaryFromProduct(${p.id})" class="flex-1 inline-flex min-h-[32px] items-center justify-center rounded-lg bg-[#f4f6f0] px-2 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-[#e8f5e9] transition-colors cursor-pointer">
-                      + ${tr("Ghi nhật ký", "Log diary", "记录日记", "식단 기록", "日記に記録")}
-                    </button>
-                    <button type="button" onclick="addToCart(${p.id}, 1)" class="inline-flex min-h-[32px] items-center justify-center rounded-lg bg-[#234d38] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#193a2a] transition-colors cursor-pointer">
-                      + ${tr("Đặt mua", "Order", "购买", "주문", "注文")}
-                    </button>
-                  </div>
-                </div>
-              `).join("")}
-            </div>
-          </div>
-        `;
-      })()}
 
       <h2 class="mt-8 text-lg font-semibold text-[#234d38]">${nbT("Đã ăn hôm nay", "Eaten")}</h2>
       ${(() => {
@@ -9705,6 +9615,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         }
       }
       nbInitScrollReveal();
+      if (typeof nbMeasureScrollCache === "function") nbMeasureScrollCache();
       if (window.NB3D && typeof window.NB3D.onRouteRender === "function") {
         window.NB3D.onRouteRender(State.route);
       }
