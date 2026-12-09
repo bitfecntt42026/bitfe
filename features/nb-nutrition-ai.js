@@ -1570,6 +1570,10 @@
       btn.id = "nbVisualSearchBtn";
       btn.type = "button";
       btn.className = "nb-vision-cam-btn";
+      input.parentElement.appendChild(btn);
+    }
+    if (!btn._nbRealVisionBound) {
+      btn._nbRealVisionBound = true;
       btn.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -1577,7 +1581,6 @@
         const fi = document.getElementById("nbVisualSearchFile");
         if (fi) fi.click();
       });
-      input.parentElement.appendChild(btn);
     }
 
     updateVisualSearchBtnUI();
@@ -2381,16 +2384,13 @@
   function getEligibleProducts() {
     const st = getState();
     const list = (st && Array.isArray(st.products)) ? st.products : [];
-    const avoid = new Set(userAllergens());
+    const M2Ref = window.NBM2;
     return list.filter((p) => {
       if (!p || p.is_active === false) return false;
       if (typeof window.isSample === "function" && window.isSample(p)) return false;
       if (Number(p.stock_quantity) <= 0) return false;
       if (typeof window.nbExpiryInfo === "function" && window.nbExpiryInfo(p).status === "expired") return false;
-      if (avoid.size && typeof window.nbAllergens === "function") {
-        const al = window.nbAllergens(p) || [];
-        if (al.some((k) => avoid.has(k))) return false;
-      }
+      if (M2Ref && typeof M2Ref.productHasUserAllergen === "function" && M2Ref.productHasUserAllergen(p)) return false;
       return effectivePrice(p) > 0;
     });
   }
@@ -2789,7 +2789,14 @@
         detail: { productIds: plan.items.map((p) => p.id), count: plan.items.length }
       }));
     } catch (_) {}
-    if (typeof window.showNotice === "function") {
+    const st = getState();
+    const onShopOrDetail = st && (st.route === "shop" || st.route === "detail");
+    if (onShopOrDetail && typeof window.showToast === "function") {
+      window.showToast(
+        tr5(`Đã thêm trọn bộ ${plan.items.length} món (${fmtMoney(plan.totalCost)}) vào giỏ!`, `Added all ${plan.items.length} dishes (${fmtMoney(plan.totalCost)}) to bag!`, `已将 ${plan.items.length} 道菜加入购物车！`, `${plan.items.length}개 메뉴를 장바구니에 담았습니다!`, `${plan.items.length}品をカートに追加しました！`),
+        "success"
+      );
+    } else if (typeof window.showNotice === "function") {
       window.showNotice(
         `Đã thêm trọn bộ ${plan.items.length} món (${fmtMoney(plan.totalCost)}) vào giỏ hàng!`,
         `Added all ${plan.items.length} planned dishes (${fmtMoney(plan.totalCost)}) to your bag!`
@@ -2829,11 +2836,19 @@
     } catch (_) {}
     const banner = document.getElementById("nbSharedPlanBanner");
     if (banner) banner.remove();
-    if (typeof window.showNotice === "function" && added) {
-      window.showNotice(
-        `Đã thêm ${added} món từ thực đơn nhóm vào giỏ hàng!`,
-        `Added ${added} shared group dishes to your bag!`
-      );
+    const onShopOrDetail = st && (st.route === "shop" || st.route === "detail");
+    if (added) {
+      if (onShopOrDetail && typeof window.showToast === "function") {
+        window.showToast(
+          tr5(`Đã thêm ${added} món từ thực đơn nhóm vào giỏ!`, `Added ${added} group dishes to bag!`, `已将团队菜单 ${added} 道菜加入购物车！`, `공유 식단 ${added}개 메뉴를 장바구니에 담았습니다!`, `共有メニュー${added}品をカートに追加しました！`),
+          "success"
+        );
+      } else if (typeof window.showNotice === "function") {
+        window.showNotice(
+          `Đã thêm ${added} món từ thực đơn nhóm vào giỏ hàng!`,
+          `Added ${added} shared group dishes to your bag!`
+        );
+      }
     }
   };
 

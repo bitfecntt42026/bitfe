@@ -93,8 +93,17 @@
           subtotal: draft.subtotal || 0,
           source: "cross-tab"
         });
-        if (typeof window.renderAll === "function" && !State.loading) {
-          window.renderAll();
+        if (!State.loading) {
+          if (State.route === "shop" || State.route === "detail") {
+            if (typeof window.renderHeader === "function") window.renderHeader();
+            if (typeof window.renderMobileBottomNav === "function") window.renderMobileBottomNav();
+            if (typeof window.nbRefreshLiveCartBar === "function") window.nbRefreshLiveCartBar();
+            if (document.getElementById("nbQuickBagDrawer") && typeof window.nbOpenQuickBagDrawer === "function") {
+              window.nbOpenQuickBagDrawer();
+            }
+          } else if (typeof window.renderAll === "function") {
+            window.renderAll();
+          }
         }
       } catch (_) {}
     });
@@ -138,23 +147,6 @@
         saving
       };
     }).sort((a, b) => (b.eligible - a.eligible) || (b.saving - a.saving));
-  }
-
-  function pickFreeshipBooster(gapVnd) {
-    const inCartIds = new Set(getAllCartItems().map(i => Number(i.id)));
-    const avail = ((window.State && State.products) || []).filter(p =>
-      p && p.is_active &&
-      !(typeof window.isSample === "function" && window.isSample(p)) &&
-      p.stock_quantity > 0 &&
-      (typeof window.nbExpiryInfo !== "function" || window.nbExpiryInfo(p).status !== "expired") &&
-      !inCartIds.has(Number(p.id))
-    );
-    if (!avail.length) return null;
-    // Prefer item with price >= gapVnd (closest above gap), else highest value small item
-    const covers = avail.filter(p => M2.effectivePrice(p) >= gapVnd)
-      .sort((a, b) => M2.effectivePrice(a) - M2.effectivePrice(b));
-    if (covers.length) return covers[0];
-    return [...avail].sort((a, b) => M2.effectivePrice(a) - M2.effectivePrice(b))[0];
   }
 
   window.nbM2ApplyBestCoupon = async function (code) {
@@ -336,45 +328,31 @@
       </div>`;
   }
 
-  function buildCartMacroStrip(selected) {
-    if (!selected || !selected.length) return "";
-    const tot = selected.reduce((a, i) => {
-      const m = M2.getProductMacros(i);
-      const q = Number(i.quantity) || 1;
-      a.kcal += m.kcal * q; a.p += m.protein * q; a.c += m.carbs * q; a.f += m.fat * q;
-      return a;
-    }, { kcal: 0, p: 0, c: 0, f: 0 });
-    const target = M2.getHealthMetrics().target || 1800;
-    const pct = Math.min(200, Math.round((tot.kcal / target) * 100));
-    return `
-      <div id="nbM2CartMacroBar" class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce2d4] bg-[#fafcf7] px-3.5 py-2.5 text-xs tabular-nums">
-        <span class="font-bold text-[#173727]">🥗 ${M2.tr5("Tổng dinh dưỡng giỏ đã chọn:", "Selected Bag Nutrition:", "已选餐品总营养：", "선택 상품 총 영양:", "選択カートの総栄養:")}</span>
-        <span class="text-[#526348]"><b>${Math.round(tot.kcal)} kcal</b> (${pct}% TDEE) · <b class="text-[#234d38]">${Math.round(tot.p)}g P</b> · <b>${Math.round(tot.c)}g C</b> · <b>${Math.round(tot.f)}g F</b></span>
-      </div>`;
-  }
-
   const KITCHEN_NOTE_PRESETS = [
-    { id: "less_sauce", vi: "Ít sốt", en: "Light dressing", zh: "少酱", ko: "소스 적게", ja: "ソース少なめ" },
+    { id: "less_sauce", vi: "Ít sốt", en: "Less sauce", zh: "少酱", ko: "소스 적게", ja: "ソース少なめ" },
     { id: "sauce_side", vi: "Để riêng sốt", en: "Sauce on side", zh: "酱料分装", ko: "소스 따로", ja: "ソース別添え" },
-    { id: "no_onion", vi: "Không hành/tỏi", en: "No onion/garlic", zh: "不放葱蒜", ko: "양파/마늘 제외", ja: "ねぎ・ニンニク抜き" },
-    { id: "no_cutlery", vi: "Không lấy muỗng nhựa", en: "No plastic cutlery", zh: "不要一次性餐具", ko: "일회용 수저 제외", ja: "カトラリー不要" }
+    { id: "no_onion", vi: "Không hành/tỏi", en: "No onion/garlic", zh: "去葱蒜", ko: "파/마늘 제외", ja: "ネギ・ニンニク抜き" },
+    { id: "no_cutlery", vi: "Không lấy dao nĩa nhựa", en: "No plastic cutlery", zh: "不用塑料餐具", ko: "일회용품 제외", ja: "プラスチックカトラリー不要" }
   ];
 
   window.nbM2ApplyKitchenNotePreset = function (presetId) {
-    const preset = KITCHEN_NOTE_PRESETS.find(x => x.id === presetId);
+    const presetList = Array.isArray(window.NB_KITCHEN_NOTE_PRESETS) ? window.NB_KITCHEN_NOTE_PRESETS : KITCHEN_NOTE_PRESETS;
+    const preset = presetList.find(x => x.id === presetId);
     if (!preset || !window.State) return;
     const selected = getSelectedCartItems();
     if (!selected.length) return;
     if (!State.cartNotes) State.cartNotes = {};
     const label = M2.tr5(preset.vi, preset.en, preset.zh, preset.ko, preset.ja);
+    const variants = [preset.vi, preset.en, preset.zh, preset.ko, preset.ja, "Light dressing", "Không lấy muỗng nhựa", "不要一次性餐具", "일회용 수저 제외", "カトラリー不要"].filter(Boolean);
     let applied = 0;
     selected.forEach(item => {
       const prev = String(State.cartNotes[item.id] || "").trim();
-      const parts = prev ? prev.split(/\s*(?:,|·)\s*/).filter(Boolean) : [];
-      const existsIdx = parts.indexOf(label);
-      if (existsIdx >= 0) parts.splice(existsIdx, 1);
+      let parts = prev ? prev.split(/\s*(?:,|·)\s*/).filter(Boolean) : [];
+      const hasAny = parts.some(part => variants.includes(part));
+      if (hasAny) parts = parts.filter(part => !variants.includes(part));
       else parts.push(label);
-      State.cartNotes[item.id] = parts.join(", ");
+      if (parts.length) State.cartNotes[item.id] = parts.join(", ");
+      else delete State.cartNotes[item.id];
       applied++;
     });
     if (typeof window.saveStorage === "function") window.saveStorage();
@@ -389,24 +367,6 @@
     if (typeof window.nbSyncCheckoutDraftFromDom === "function") window.nbSyncCheckoutDraftFromDom();
     if (typeof window.renderAll === "function") window.renderAll();
   };
-
-  function buildKitchenNotePresetBar(selected) {
-    if (!selected || !selected.length) return "";
-    const activeNotes = selected.map(i => (window.State && State.cartNotes && State.cartNotes[i.id]) || "").join(", ");
-    return `
-      <div id="nbM2KitchenNotePresets" class="rounded-2xl border border-[#dce2d4] bg-white p-3.5 text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <span class="font-bold text-[#173727]">👩‍🍳 ${M2.tr5("Ghi chú bếp nhanh (1 chạm cho các món đã chọn):", "Quick Kitchen Notes (1-tap for selected items):", "快捷厨房备注（一键应用已选餐品）：", "빠른 주방 요청사항 (선택 메뉴 일괄 적용):", "ワンタップ調理メモ（選択商品に一括適用）:")}</span>
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          ${KITCHEN_NOTE_PRESETS.map(p => {
-            const lbl = M2.tr5(p.vi, p.en, p.zh, p.ko, p.ja);
-            const active = activeNotes.includes(lbl);
-            return `<button type="button" onclick="nbM2ApplyKitchenNotePreset('${p.id}')" data-active="${active}" class="nb-m2-chip text-[11px]">${active ? "✓ " : "+ "}${M2.escHtml(lbl)}</button>`;
-          }).join("")}
-        </div>
-      </div>`;
-  }
 
   // ---- 4. Strict VietQR / COD Form Validator --------------------------------
   function normalizeVnPhone(raw) {
@@ -1279,11 +1239,13 @@
       document.body.appendChild(drawer);
     }
     renderQuickBagDrawerContent();
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
   };
 
   window.nbCloseQuickBagDrawer = function () {
     const drawer = document.getElementById("nbQuickBagDrawer");
     if (drawer) drawer.remove();
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
   };
 
   window.nbQuickBagAdjust = function (pid, delta) {
@@ -1782,13 +1744,20 @@
       document.body.appendChild(modal);
     }
     renderQuickTdeeModalContent();
-    if (M2 && typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
   };
 
   window.nbCloseQuickTdeeModal = function () {
     const modal = document.getElementById("nbQuickTdeeModal");
     if (modal) modal.remove();
-    if (M2 && typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
+    const st = getState();
+    if (st && st.route === "shop") {
+      const dock = document.getElementById("nbPersonalizationDock");
+      if (dock && dock.querySelector("#nbQuickTdeeStrip") && typeof window.nbBuildPersonalizationDockHtml === "function") {
+        dock.outerHTML = window.nbBuildPersonalizationDockHtml();
+      }
+    }
   };
 
   window.nbUpdateQuickTdeeField = function (field, val) {
@@ -1818,9 +1787,12 @@
     }
   };
 
-  window.nbApplyQuickTdeeToPlanner = function (kcalForPlanner) {
+  window.nbApplyQuickTdeeToPlanner = async function (kcalForPlanner) {
     const m = saveTdeeProfile(tdeeForm);
     window.nbCloseQuickTdeeModal();
+    if (typeof window.nbEnsureNutritionAi === "function") {
+      try { await window.nbEnsureNutritionAi(); } catch (_) {}
+    }
     const goalMap = { lose: "lose", maintain: "keep", gain: "gain" };
     if (typeof window.nbApplyMealPlannerPreset === "function") {
       window.nbApplyMealPlannerPreset({

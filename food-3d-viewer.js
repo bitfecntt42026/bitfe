@@ -164,6 +164,20 @@
     return _orbitPromise;
   }
 
+  let _dracoPromise = null;
+  let _sharedDracoLoader = null;
+  let _manifestPromise = null;
+  let _manifestCache = null;
+
+  function loadDRACOLoader() {
+    if (!_dracoPromise) {
+      _dracoPromise = import("three/addons/loaders/DRACOLoader.js")
+        .then((m) => m.DRACOLoader)
+        .catch(() => null);
+    }
+    return _dracoPromise;
+  }
+
   function loadGLTFLoader() {
     if (!_gltfPromise) {
       _gltfPromise = import("three/addons/loaders/GLTFLoader.js")
@@ -171,6 +185,47 @@
         .catch(() => null);
     }
     return _gltfPromise;
+  }
+
+  function loadMediaManifest() {
+    if (_manifestCache) return Promise.resolve(_manifestCache);
+    if (!_manifestPromise) {
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261209j")
+        .then((r) => (r && r.ok ? r.json() : {}))
+        .catch(() => ({}))
+        .then((data) => {
+          _manifestCache = (data && typeof data === "object") ? data : { heroVideo: "", heroPoster: "", heroModel: "", models: {}, videos: {} };
+          return _manifestCache;
+        });
+    }
+    return _manifestPromise;
+  }
+
+  function isValidMediaUrl(url, extRe) {
+    if (typeof url !== "string") return false;
+    const t = url.trim();
+    if (!t) return false;
+    if (!(/^(https?:\/\/|\.\/|\/)/i.test(t))) return false;
+    return !extRe || extRe.test(t);
+  }
+
+  function getGlbUrlForProduct(product, manifest) {
+    if (!product) return "";
+    const direct = product.model_3d_url || product.model_url || product.glb_url || "";
+    if (isValidMediaUrl(direct, /\.(glb|gltf)(\?.*)?$/i)) return direct.trim();
+    const m = manifest && manifest.models && product.id != null ? manifest.models[String(product.id)] : "";
+    if (isValidMediaUrl(m, /\.(glb|gltf)(\?.*)?$/i)) return m.trim();
+    return "";
+  }
+
+  function getVideoUrlForProduct(product, manifest) {
+    if (!product) return "";
+    const m = manifest || _manifestCache;
+    const direct = product.video_3d_url || product.video_url || "";
+    if (isValidMediaUrl(direct, /\.(mp4|webm)(\?.*)?$/i)) return direct.trim();
+    const mapped = m && m.videos && product.id != null ? m.videos[String(product.id)] : "";
+    if (isValidMediaUrl(mapped, /\.(mp4|webm)(\?.*)?$/i)) return mapped.trim();
+    return "";
   }
 
   /* ==========================================================================
@@ -183,6 +238,12 @@
       "aoMap", "alphaMap", "emissiveMap", "clearcoatMap", "clearcoatNormalMap", "clearcoatRoughnessMap"
     ];
     root.traverse((obj) => {
+      if (obj.userData && obj.userData.mixer && typeof obj.userData.mixer.stopAllAction === "function") {
+        try {
+          obj.userData.mixer.stopAllAction();
+          obj.userData.mixer.uncacheRoot(obj);
+        } catch (_) {}
+      }
       if (obj.isInstancedMesh && typeof obj.dispose === "function") {
         try { obj.dispose(); } catch (_) {}
       }
@@ -3206,12 +3267,26 @@
   function applyRealFoodPhotoToMound(THREE, mat, imageUrl, rimTint = "#355e3b") {
     if (!mat || typeof imageUrl !== "string" || !/^https?:\/\//i.test(imageUrl.trim())) return;
     const url = imageUrl.trim();
+    const cacheKey = `foodMound|${url}|${rimTint}`;
+    if (_sharedTexCache[cacheKey]) {
+      const cachedTex = _sharedTexCache[cacheKey];
+      mat.map = cachedTex;
+      mat.color.setHex(0xffffff);
+      mat.needsUpdate = true;
+      return;
+    }
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.decoding = "async";
     img.onload = () => {
       if (mat.userData && mat.userData._disposed) return;
       try {
+        if (_sharedTexCache[cacheKey]) {
+          mat.map = _sharedTexCache[cacheKey];
+          mat.color.setHex(0xffffff);
+          mat.needsUpdate = true;
+          return;
+        }
         const size = 512;
         const c = document.createElement("canvas");
         c.width = size;
@@ -3242,13 +3317,13 @@
         ctx.fillStyle = edgeGrad;
         ctx.fillRect(0, 0, size, size);
 
-        const tex = new THREE.CanvasTexture(c);
+        const tex = markSharedTex(new THREE.CanvasTexture(c));
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 4;
         tex.needsUpdate = true;
+        _sharedTexCache[cacheKey] = tex;
 
         if (mat.userData && mat.userData._disposed) {
-          tex.dispose();
           return;
         }
         const prevMap = mat.map;
@@ -5457,50 +5532,75 @@
     return buildKraftPouchModel(THREE, product);
   }
 
-  async function buildFoodOrGLB(THREE, product, opts = {}) {
-    const modelUrl = product && (product.model_3d_url || product.model_url || product.glb_url || "");
-    if (typeof modelUrl === "string" && /\.(glb|gltf)(\?.*)?$/i.test(modelUrl.trim())) {
-      const GLTFLoader = await loadGLTFLoader();
-      if (GLTFLoader) {
-        try {
-          const loader = new GLTFLoader();
-          loader.setCrossOrigin("anonymous");
-          const gltf = await new Promise((resolve, reject) =>
-            loader.load(modelUrl.trim(), resolve, undefined, reject)
-          );
-          const model = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-          if (model) {
-            const box = new THREE.Box3().setFromObject(model);
-            const size = new THREE.Vector3();
-            const center = new THREE.Vector3();
-            box.getSize(size);
-            box.getCenter(center);
-            const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-            const scale = 2.0 / maxDim;
-            model.scale.setScalar(scale);
-            model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-            // Photorealistic GLTF material normalization: crisp shadows, SRGBColorSpace maps & boosted IBL vibrancy
-            model.traverse((obj) => {
-              if (!obj.isMesh) return;
-              obj.castShadow = true;
-              obj.receiveShadow = true;
-              if (obj.material) {
-                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-                mats.forEach((mat) => {
-                  if (!mat) return;
-                  if (mat.map && "colorSpace" in mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
-                  if (mat.emissiveMap && "colorSpace" in mat.emissiveMap) mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
-                  if ("envMapIntensity" in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity || 1.0, 1.32);
-                  mat.needsUpdate = true;
-                });
-              }
-            });
-            const wrapper = new THREE.Group();
-            wrapper.add(model);
-            return wrapper;
-          }
-        } catch (_) {}
+  function normalizeGlbModel(THREE, gltf, targetRadius = 1.0) {
+    const model = gltf && (gltf.scene || (gltf.scenes && gltf.scenes[0]));
+    if (!model) return null;
+    const box = new THREE.Box3().setFromObject(model);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+    const scale = (targetRadius * 2.0) / maxDim;
+    model.scale.setScalar(scale);
+    model.position.set(-center.x * scale, 0.02 - box.min.y * scale, -center.z * scale);
+    model.traverse((obj) => {
+      if (!obj.isMesh) return;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((mat) => {
+          if (!mat) return;
+          if (mat.map && "colorSpace" in mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+          if (mat.emissiveMap && "colorSpace" in mat.emissiveMap) mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+          if ("envMapIntensity" in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity || 1.0, 1.32);
+          mat.needsUpdate = true;
+        });
       }
+    });
+    const wrapper = new THREE.Group();
+    wrapper.add(model);
+    if (gltf.animations && gltf.animations.length && typeof THREE.AnimationMixer === "function") {
+      try {
+        const mixer = new THREE.AnimationMixer(model);
+        const action = mixer.clipAction(gltf.animations[0]);
+        if (action) action.play();
+        wrapper.userData.mixer = mixer;
+      } catch (_) {}
+    }
+    return wrapper;
+  }
+
+  async function loadGlbFromUrl(THREE, modelUrl, targetRadius = 1.0) {
+    if (!isValidMediaUrl(modelUrl, /\.(glb|gltf)(\?.*)?$/i)) return null;
+    const [GLTFLoader, DRACOLoader] = await Promise.all([loadGLTFLoader(), loadDRACOLoader()]);
+    if (!GLTFLoader) return null;
+    try {
+      const loader = new GLTFLoader();
+      loader.setCrossOrigin("anonymous");
+      if (DRACOLoader) {
+        if (!_sharedDracoLoader) {
+          _sharedDracoLoader = new DRACOLoader();
+          _sharedDracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+        }
+        loader.setDRACOLoader(_sharedDracoLoader);
+      }
+      const gltf = await new Promise((resolve, reject) =>
+        loader.load(modelUrl.trim(), resolve, undefined, reject)
+      );
+      return normalizeGlbModel(THREE, gltf, targetRadius);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function buildFoodOrGLB(THREE, product, opts = {}) {
+    const manifest = await loadMediaManifest();
+    const modelUrl = getGlbUrlForProduct(product, manifest);
+    if (modelUrl) {
+      const loaded = await loadGlbFromUrl(THREE, modelUrl, 1.0);
+      if (loaded) return loaded;
     }
     return buildProceduralFood(THREE, product, opts);
   }
@@ -5711,7 +5811,97 @@
   let _heroDelayTimer = null;
   let _heroIdleId = null;
 
+  let _heroVideoSession = null;
+
+  function unmountHeroBgVideo() {
+    if (!_heroVideoSession) return;
+    const vs = _heroVideoSession;
+    _heroVideoSession = null;
+    if (vs.io) vs.io.disconnect();
+    if (vs.onVis) document.removeEventListener("visibilitychange", vs.onVis);
+    if (vs.video) {
+      try { vs.video.pause(); vs.video.removeAttribute("src"); vs.video.load(); } catch (_) {}
+      vs.video.remove();
+    }
+    if (vs.scrim) vs.scrim.remove();
+    if (vs.btn) vs.btn.remove();
+  }
+
+  function mountHeroBgVideo(heroEl, videoUrl, posterUrl) {
+    unmountHeroBgVideo();
+    if (!heroEl || !videoUrl) return false;
+    const reducedOrEco = prefersReducedMotion() || nbIsEcoMode();
+
+    const vid = document.createElement("video");
+    vid.id = "nbHeroBgVideo";
+    vid.className = "nb-hero-bg-video";
+    vid.muted = true;
+    vid.loop = true;
+    vid.playsInline = true;
+    vid.setAttribute("muted", "");
+    vid.setAttribute("playsinline", "");
+    vid.preload = "metadata";
+    vid.setAttribute("aria-hidden", "true");
+    if (posterUrl) vid.poster = posterUrl;
+    if (!reducedOrEco) {
+      vid.src = videoUrl;
+      vid.autoplay = true;
+    }
+
+    const scrim = document.createElement("div");
+    scrim.className = "nb-hero-video-scrim";
+    scrim.setAttribute("aria-hidden", "true");
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.id = "nbHeroVideoToggleBtn";
+    toggleBtn.className = "nb-hero-video-toggle";
+    let userPaused = reducedOrEco;
+    const updateBtn = () => {
+      const t5 = window.NBM2 && window.NBM2.tr5
+        ? window.NBM2.tr5
+        : (vi, en) => ((window.State && window.State.language === "en") ? en : vi);
+      toggleBtn.textContent = userPaused
+        ? `▶ ${t5("Phát nền", "Play bg", "播放背景", "배경 재생", "背景再生")}`
+        : `⏸ ${t5("Tạm dừng nền", "Pause bg", "暂停背景", "배경 정지", "背景一時停止")}`;
+    };
+    updateBtn();
+
+    const syncPlay = () => {
+      if (userPaused || nbIsEcoMode() || prefersReducedMotion() || document.hidden || !session.inView) {
+        try { vid.pause(); } catch (_) {}
+      } else {
+        if (!vid.src) vid.src = videoUrl;
+        vid.play().catch(() => {});
+      }
+    };
+
+    const session = { video: vid, scrim, btn: toggleBtn, inView: true, io: null, onVis: null };
+    toggleBtn.onclick = () => {
+      userPaused = !userPaused;
+      updateBtn();
+      syncPlay();
+    };
+    session.onVis = syncPlay;
+    document.addEventListener("visibilitychange", session.onVis);
+    if ("IntersectionObserver" in window) {
+      session.io = new IntersectionObserver((entries) => {
+        session.inView = !!(entries[0] && entries[0].isIntersecting);
+        syncPlay();
+      }, { threshold: 0.05 });
+      session.io.observe(heroEl);
+    }
+
+    heroEl.insertBefore(scrim, heroEl.firstChild);
+    heroEl.insertBefore(vid, heroEl.firstChild);
+    heroEl.appendChild(toggleBtn);
+    _heroVideoSession = session;
+    if (!reducedOrEco) syncPlay();
+    return true;
+  }
+
   function unmountHeroShowcase() {
+    unmountHeroBgVideo();
     unmountHeroCaustics();
     if (_heroIdleId && typeof window.cancelIdleCallback === "function") {
       try { window.cancelIdleCallback(_heroIdleId); } catch (_) {}
@@ -5793,7 +5983,7 @@
       _heroDelayTimer = null;
       if (session.destroyed || !canvas.isConnected) return;
 
-      const core = await loadThreeCore();
+      const [core, manifest] = await Promise.all([loadThreeCore(), loadMediaManifest()]);
       if (!core || session.destroyed || !canvas.isConnected) return;
       const { THREE, RoomEnvironment } = core;
 
@@ -5842,8 +6032,12 @@
         scene.add(volGlow.mesh);
         session.volGlow = volGlow;
 
-        // Mount lightweight GLSL Dappled Sunlight Caustics background shader on #nbHeroCanvas
-        mountHeroCaustics(THREE);
+        // Mount lightweight GLSL Dappled Sunlight Caustics background shader or Hero Background Video
+        if (manifest && isValidMediaUrl(manifest.heroVideo, /\.(mp4|webm)(\?.*)?$/i)) {
+          mountHeroBgVideo(heroEl, manifest.heroVideo.trim(), isValidMediaUrl(manifest.heroPoster) ? manifest.heroPoster.trim() : "");
+        } else {
+          mountHeroCaustics(THREE);
+        }
 
         const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 40);
         session.camera = camera;
@@ -5858,7 +6052,20 @@
         const oakBoard = buildOakServingBoard(THREE, true);
         showcaseGroup.add(oakBoard);
 
-        // Mini glazed stoneware dipping ramekin with golden olive-herb vinaigrette
+        let heroGlbCenterpiece = null;
+        let heroSteam = null;
+        let juiceBottle = null;
+        const floatItems = [];
+        if (manifest && isValidMediaUrl(manifest.heroModel, /\.(glb|gltf)(\?.*)?$/i)) {
+          heroGlbCenterpiece = await loadGlbFromUrl(THREE, manifest.heroModel.trim(), 1.35);
+        }
+        if (heroGlbCenterpiece) {
+          heroGlbCenterpiece.position.set(0, 0.14, 0.08);
+          showcaseGroup.add(heroGlbCenterpiece);
+          session.heroGlbModel = heroGlbCenterpiece;
+          floatItems.push({ mesh: heroGlbCenterpiece, bx: 0, by: 0.14, bz: 0.08, rotY: 0, amp: 0.045, speed: 1.1, phase: 0.0, sx: 0, sy: 0.22, sz: 0.06 });
+        } else {
+          // Mini glazed stoneware dipping ramekin with golden olive-herb vinaigrette
         const ramGrp = new THREE.Group();
         const ramBody = new THREE.Mesh(
           new THREE.CylinderGeometry(0.24, 0.19, 0.19, 28),
@@ -5909,7 +6116,7 @@
         showcaseGroup.add(ramGrp);
 
         // Delicate rising GLSL aroma steam above Hero Quinoa Bowl (0 extra WebGL contexts)
-        const heroSteam = prefersReducedMotion()
+        heroSteam = prefersReducedMotion()
           ? null
           : createWarmSteamFX(THREE, { width: 1.05, height: 0.95, opacity: 0.28 });
         if (heroSteam) {
@@ -5931,7 +6138,7 @@
             calories_kcal: 200,
             protein_g: 3.5
           };
-        const juiceBottle = buildBottleModel(THREE, smoothieProduct, "green", { lightGlass: true });
+        juiceBottle = buildBottleModel(THREE, smoothieProduct, "green", { lightGlass: true });
         juiceBottle.scale.setScalar(0.86);
         juiceBottle.position.set(0.96, 0.15, -0.32);
         juiceBottle.rotation.y = -0.36;
@@ -6007,11 +6214,12 @@
         showcaseGroup.add(spoonGrp);
 
         // Base coords + scroll-exploded storytelling offsets (Apple-style scroll layer separation!)
-        const floatItems = [
+        floatItems.push(
           { mesh: saladBowl, bx: -0.56, by: 0.15, bz: 0.22, rotY: 0, amp: 0.048, speed: 1.22, phase: 0.0, sx: -0.15, sy: 0.24, sz: 0.08 },
           { mesh: juiceBottle, bx: 0.96, by: 0.15, bz: -0.32, rotY: -0.36, amp: 0.068, speed: 1.04, phase: 2.1, sx: 0.14, sy: 0.34, sz: -0.1 },
           { mesh: avocado, bx: 0.76, by: 0.66, bz: 0.64, rotY: -0.34, amp: 0.058, speed: 1.42, phase: 4.2, sx: 0.1, sy: 0.28, sz: 0.18 }
-        ];
+        );
+        }
 
         const instancedFX = createInstancedAmbientFX(THREE, 24, 5, 2.4);
         showcaseGroup.add(instancedFX.group);
@@ -6090,7 +6298,7 @@
             cachedStageRect = r;
             const w = Math.max(220, Math.round(r.width));
             const h = Math.max(200, Math.round(r.height));
-            renderer.setPixelRatio(0.5);
+            renderer.setPixelRatio(nbCapPixelRatio());
             renderer.setSize(w, h, false);
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
@@ -6206,6 +6414,9 @@
           volGlow.uniforms.uMood.value = moodVal;
           volGlow.mesh.quaternion.copy(camera.quaternion);
           if (heroSteam) heroSteam.update(elapsed, moodVal);
+          if (heroGlbCenterpiece && heroGlbCenterpiece.userData && heroGlbCenterpiece.userData.mixer) {
+            heroGlbCenterpiece.userData.mixer.update(dt);
+          }
 
           // Unified living sloshing liquid physics + refractive glass caustics on Hero Smoothie Bottle
           const heroRig = juiceBottle && juiceBottle.userData ? juiceBottle.userData.liquidRig : null;
@@ -6584,7 +6795,7 @@
             const r = stageEl.getBoundingClientRect();
             const w = Math.max(240, Math.round(r.width));
             const h = Math.max(180, Math.round(r.height));
-            renderer.setPixelRatio(0.5);
+            renderer.setPixelRatio(nbCapPixelRatio());
             renderer.setSize(w, h, false);
             const a = w / h;
             camera.aspect = a;
@@ -6849,6 +7060,7 @@
     if (!_qvActive || _qvActive.destroyed) return;
     setQuickViewPreset(idx === 1 ? "top" : "closeup");
     if (!prefersReducedMotion()) _qvActive.bounceVel = 0.22;
+    if (typeof _qvActive.wakeLoop === "function") _qvActive.wakeLoop();
   }
 
   function syncAutoSpinButtons(isSpinning) {
@@ -7187,6 +7399,7 @@
       session.onPointerUp = (e) => {
         if (!prefersReducedMotion() && Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
           session.bounceVel = 0.24;
+          if (typeof session.wakeLoop === "function") session.wakeLoop();
         }
       };
       session.domEl.addEventListener("pointerdown", session.onPointerDown, { passive: true });
@@ -7237,6 +7450,8 @@
             camera.position.copy(session.camLerp.toPos);
             session.camLerp.active = false;
             if (session.renderOnce) session.renderOnce();
+          } else if (typeof session.wakeLoop === "function") {
+            session.wakeLoop();
           }
         } else if (e.key === " ") {
           const modal = document.getElementById("nbQuickViewModal");
@@ -7391,20 +7606,23 @@
         }
       };
       controls.addEventListener("start", session.wakeLoop);
-      controls.addEventListener("change", session.wakeLoop);
+      controls.addEventListener("change", () => {
+        if (!session.rafId) session.wakeLoop();
+      });
 
       function tickQv(now) {
         session.rafId = 0;
         if (session.destroyed || !session.tabVisible || !containerEl.isConnected) return;
 
         const hasActiveSlosh = sloshEnergy > 0.0008;
+        const hasGlbAnim = !!(foodModel && foodModel.userData && foodModel.userData.mixer);
         const isUserActive =
           now <= qvInteractingUntil ||
           !!(session.camLerp && session.camLerp.active) ||
           Math.abs(session.bounceVel) >= 0.01 ||
           Math.abs(session.bounceOffset) >= 0.005 ||
           hasActiveSlosh;
-        const isLongIdle = !controls.autoRotate && !isUserActive && qvInteractingUntil > 0 && now > (qvInteractingUntil + 1200);
+        const isLongIdle = !controls.autoRotate && !hasGlbAnim && !isUserActive && qvInteractingUntil > 0 && now > (qvInteractingUntil + 1200);
         if (isLongIdle && !warmSteam) {
           return;
         }
@@ -7465,6 +7683,9 @@
           foodModel.userData.causticUniforms.uMood.value = qvMoodVal;
         }
         if (warmSteam) warmSteam.update(elapsed, qvMoodVal);
+        if (foodModel && foodModel.userData && foodModel.userData.mixer) {
+          foodModel.userData.mixer.update(dt);
+        }
         updateLiquidSlosh(dt);
 
         pivot.updateMatrixWorld();
@@ -7547,6 +7768,8 @@
     captureQuickViewSnapshot,
     setLightingMood,
     getLightingMood,
+    getMediaManifest: loadMediaManifest,
+    getVideoUrlForProduct,
     setBackgroundPaused: (paused) => {
       _manualBgPaused = !!paused;
       syncBackgroundLoopsForModal();

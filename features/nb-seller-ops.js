@@ -1462,6 +1462,7 @@
       document.body.appendChild(modal);
     }
     renderKdsModalContent();
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
     if (kdsClockTimer) clearInterval(kdsClockTimer);
     kdsClockTimer = setInterval(() => {
       const el = document.getElementById("nbKdsClock");
@@ -1477,6 +1478,7 @@
     }
     const modal = document.getElementById("nbKdsModal");
     if (modal) modal.remove();
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
   };
 
   window.nbKdsSetShift = function (shift) {
@@ -1522,7 +1524,7 @@
     const valid = orders.filter(o => o && o.status !== "cancelled");
     const cancelled = orders.filter(o => o && o.status === "cancelled").length;
     const delivered = valid.filter(o => o.status === "delivered").length;
-    const active = valid.filter(o => o.status === "pending" || o.status === "confirmed" || o.status === "shipping").length;
+    const active = valid.filter(o => o.status === "pending" || o.status === "confirmed" || o.status === "shipped").length;
 
     let totalRev = 0, paidRev = 0, vietqr = 0, cod = 0, recurringCount = 0;
     const slots = { morning: 0, lunch: 0, evening: 0 };
@@ -1571,6 +1573,12 @@
     return lines.join("\n");
   }
 
+  window.nbCloseZaloEodModal = function () {
+    const modal = document.getElementById("nbZaloEodModal");
+    if (modal) modal.remove();
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
+  };
+
   function renderZaloModal() {
     let modal = document.getElementById("nbZaloEodModal");
     if (!modal) {
@@ -1579,7 +1587,7 @@
       modal.setAttribute("role", "dialog");
       modal.setAttribute("aria-modal", "true");
       modal.className = "fixed inset-0 z-[88] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs";
-      modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+      modal.addEventListener("click", (e) => { if (e.target === modal) window.nbCloseZaloEodModal(); });
       document.body.appendChild(modal);
     }
     const text = buildZaloEodSummaryText(zaloScope);
@@ -1587,7 +1595,7 @@
       <div class="w-full max-w-lg rounded-2xl border border-[#dce2d4] bg-[#fafaf5] p-5 shadow-2xl space-y-3">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-base font-extrabold text-[#173727]">💬 ${t5("Báo cáo cuối ngày chuẩn Zalo", "Zalo End-of-Day Summary", "Zalo 日结报表", "Zalo 일일 마감 리포트", "Zalo 1日締めレポート")}</h3>
-          <button type="button" onclick="document.getElementById('nbZaloEodModal')?.remove()" class="inline-flex size-8 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-xs font-bold text-[#234d38] cursor-pointer">✕</button>
+          <button type="button" onclick="nbCloseZaloEodModal()" class="inline-flex size-8 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-xs font-bold text-[#234d38] cursor-pointer">✕</button>
         </div>
         <div class="flex flex-wrap gap-1.5">
           <button type="button" onclick="nbSetZaloEodScope('today')" class="rounded-full px-3 py-1 text-xs font-semibold cursor-pointer ${zaloScope === "today" ? "bg-[#234d38] text-white" : "border border-[#d8dfcf] bg-white text-[#234d38]"}">${t5("Đơn hôm nay", "Today's Orders", "今日订单", "오늘 주문", "本日の注文")}</button>
@@ -1595,10 +1603,11 @@
         </div>
         <textarea id="nbZaloEodTextarea" readonly rows="12" class="w-full rounded-xl border border-[#d8dfcf] bg-white p-3 font-mono text-xs leading-relaxed text-[#173727]">${escHtml(text)}</textarea>
         <div class="flex flex-wrap justify-end gap-2">
-          <button type="button" onclick="document.getElementById('nbZaloEodModal')?.remove()" class="rounded-full border border-[#d8dfcf] bg-white px-4 py-2 text-xs font-semibold text-[#526348] cursor-pointer">${t5("Đóng", "Close", "关闭", "닫기", "閉じる")}</button>
+          <button type="button" onclick="nbCloseZaloEodModal()" class="rounded-full border border-[#d8dfcf] bg-white px-4 py-2 text-xs font-semibold text-[#526348] cursor-pointer">${t5("Đóng", "Close", "关闭", "닫기", "閉じる")}</button>
           <button type="button" onclick="nbCopyZaloEodSummary(true)" class="rounded-full bg-[#234d38] px-5 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">📋 ${t5("Chép dán vào Zalo ngay", "Copy for Zalo", "一键复制", "Zalo용 복사", "コピーする")}</button>
         </div>
       </div>`;
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
   }
 
   window.nbSetZaloEodScope = function (scope) {
@@ -1668,7 +1677,7 @@
         if (document.getElementById("nbKdsModal")) {
           window.nbCloseKdsMode();
         } else if (document.getElementById("nbZaloEodModal")) {
-          document.getElementById("nbZaloEodModal").remove();
+          window.nbCloseZaloEodModal();
         }
       });
     }

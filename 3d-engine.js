@@ -617,8 +617,8 @@
 
     const duration = 620;
     const t0 = performance.now();
-    const trailMarks = [0.22, 0.44, 0.66, 0.84];
-    const trailColors = ["#234d38", "#16a34a", "#ea580c", "#ca8a04"];
+    const trailMarks = [0.35, 0.7];
+    const trailColors = ["#234d38", "#ea580c"];
     let trailIdx = 0;
 
     function easeOutQuart(t) {
@@ -666,10 +666,10 @@
         document.body.appendChild(plusOne);
         setTimeout(() => plusOne.remove(), 740);
 
-        // 8 Organic glowing micro-sparkle particles bursting outward
+        // 4 Organic glowing micro-sparkle particles bursting outward
         const sparkColors = ["#234d38", "#ea580c", "#16a34a", "#ca8a04"];
-        for (let i = 0; i < 8; i++) {
-          const ang = (i / 8) * Math.PI * 2 + 0.25;
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + 0.25;
           const dist = 26 + (i % 2) * 14;
           const dot = document.createElement("span");
           dot.className = "nb-cart-sparkle-dot";

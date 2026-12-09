@@ -819,9 +819,14 @@
       carb_g: Math.round(Number(rec.carbs_g) || 0),
       fat_g: Math.round(Number(rec.fat_g) || 0)
     };
+    const markLoggedBtn = () => {
+      const btn = document.getElementById("nbFcLogDiaryBtn");
+      if (btn) btn.textContent = "✓ " + t5("Đã ghi Nhật ký!", "Logged!", "已记录！", "기록 완료!", "記録しました！");
+    };
     const st = M2.getState();
     if (st && st.signedIn && typeof window.nbAddDiary === "function") {
       await window.nbAddDiary(entry);
+      markLoggedBtn();
       return;
     }
     const date = (st && st.diaryDate) || (typeof window.nbTodayVN === "function" ? window.nbTodayVN() : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10));
@@ -833,6 +838,7 @@
     if (st && st.route === "diary" && typeof window.renderAll === "function") {
       window.renderAll();
     }
+    markLoggedBtn();
     if (typeof window.showToast === "function") {
       window.showToast(
         t5(`Đã ghi "${rec.title}" (${entry.kcal} kcal) vào Nhật ký hôm nay!`, `Logged "${rec.title}" (${entry.kcal} kcal) to today's diary!`, `已将“${rec.title}”（${entry.kcal} 千卡）记入今日日记！`, `"${rec.title}" (${entry.kcal} kcal) 오늘 식단 일기에 기록됨!`, `「${rec.title}」（${entry.kcal} kcal）を本日の記録に追加しました！`),

@@ -1334,6 +1334,7 @@
       if (typeof window.isSample === "function" && window.isSample(p)) return false;
       if (Number(p.stock_quantity) <= 0) return false;
       if (typeof window.nbExpiryInfo === "function" && window.nbExpiryInfo(p).status === "expired") return false;
+      if (window.NBM2 && typeof window.NBM2.productHasUserAllergen === "function" && window.NBM2.productHasUserAllergen(p)) return false;
       return true;
     });
     if (!active.length) return [];
@@ -1418,6 +1419,11 @@
         </div>
       </section>`;
   }
+
+  window.nbRefreshTimeOfDayStrip = function () {
+    const strip = document.getElementById("nbTimeOfDayStrip");
+    if (strip) strip.outerHTML = renderTimeOfDayStripHtml();
+  };
 
   window.nbSelectTimeSlot = function (slot) {
     if (SLOT_META[slot]) {
@@ -1844,29 +1850,14 @@
   function pickSmartPairings(p) {
     const st = getState();
     const all = (st && st.products) || [];
-    const rawAl = getSafeAllergens();
-    const normList = (window.NBM2 && typeof window.NBM2.normalizeAllergenList === "function")
-      ? window.NBM2.normalizeAllergenList
-      : (arr) => arr.map(a => String(a || "").toLowerCase()).filter(Boolean);
-    const allergens = normList(rawAl);
+    const M2Ref = window.NBM2;
 
     const eligible = all.filter(x => {
       if (!x || Number(x.id) === Number(p.id)) return false;
       if (!x.is_active || Number(x.stock_quantity) <= 0) return false;
       if (typeof window.isSample === "function" && window.isSample(x)) return false;
       if (typeof window.nbExpiryInfo === "function" && window.nbExpiryInfo(x).status === "expired") return false;
-      if (allergens.length) {
-        let pAl = [];
-        if (typeof window.nbAllergens === "function") {
-          try {
-            const res = window.nbAllergens(x);
-            if (Array.isArray(res)) pAl = res;
-          } catch (_) {}
-        }
-        if (!pAl.length && Array.isArray(x.allergens)) pAl = x.allergens;
-        const normItem = normList(pAl);
-        if (allergens.some(al => normItem.includes(al))) return false;
-      }
+      if (M2Ref && typeof M2Ref.productHasUserAllergen === "function" && M2Ref.productHasUserAllergen(x)) return false;
       return true;
     });
 
@@ -2326,6 +2317,7 @@
         decorateProductCardsWithAllergenPills();
       }
       if (typeof window.nbRefreshSmartCombosSection === "function") window.nbRefreshSmartCombosSection();
+      if (typeof window.nbRefreshTimeOfDayStrip === "function") window.nbRefreshTimeOfDayStrip();
       return;
     }
     if (typeof window.renderAll === "function") window.renderAll();
@@ -2355,6 +2347,7 @@
         decorateProductCardsWithAllergenPills();
       }
       if (typeof window.nbRefreshSmartCombosSection === "function") window.nbRefreshSmartCombosSection();
+      if (typeof window.nbRefreshTimeOfDayStrip === "function") window.nbRefreshTimeOfDayStrip();
       return;
     }
     if (typeof window.renderAll === "function") window.renderAll();
@@ -2482,7 +2475,7 @@
               const hits = getProductAllergensSafe(p).filter((k) => active.includes(k));
               if (hits.length) {
                 showAllergenGuardModal(p, hits, 1, { btn, imgUrl });
-                return;
+                return false;
               }
             }
           }
@@ -2506,7 +2499,7 @@
               const hits = getProductAllergensSafe(p).filter((k) => active.includes(k));
               if (hits.length) {
                 showAllergenGuardModal(p, hits, qty || 1);
-                return;
+                return false;
               }
             }
           }
@@ -2613,22 +2606,39 @@
   window.__nbDockInit = true;
   let _activeTab = ""; // "" | "tdee" | "allergen" | "planner"
 
-  window.nbTogglePersonalizationTab = function (tab) {
-    _activeTab = _activeTab === tab ? "" : tab;
+  let _plannerLazyLoading = false;
+  function refreshDockNow() {
     const dock = document.getElementById("nbPersonalizationDock");
     if (dock && typeof window.nbBuildPersonalizationDockHtml === "function") {
       dock.outerHTML = window.nbBuildPersonalizationDockHtml();
-    } else if (typeof window.renderAll === "function") {
+    }
+  }
+
+  function ensurePlannerReadyAndRefresh() {
+    const M2 = window.NBM2;
+    if (M2 && typeof M2._renderMealPlannerTab === "function") return;
+    if (typeof window.nbEnsureNutritionAi === "function" && !_plannerLazyLoading) {
+      _plannerLazyLoading = true;
+      window.nbEnsureNutritionAi()
+        .then(() => { _plannerLazyLoading = false; refreshDockNow(); })
+        .catch(() => { _plannerLazyLoading = false; refreshDockNow(); });
+    }
+  }
+
+  window.nbTogglePersonalizationTab = function (tab) {
+    _activeTab = _activeTab === tab ? "" : tab;
+    refreshDockNow();
+    if (_activeTab === "planner") ensurePlannerReadyAndRefresh();
+    if (!document.getElementById("nbPersonalizationDock") && typeof window.renderAll === "function") {
       window.renderAll();
     }
   };
 
   window.nbOpenPersonalizationTab = function (tab) {
     _activeTab = tab || "";
-    const dock = document.getElementById("nbPersonalizationDock");
-    if (dock && typeof window.nbBuildPersonalizationDockHtml === "function") {
-      dock.outerHTML = window.nbBuildPersonalizationDockHtml();
-    } else if (typeof window.renderAll === "function") {
+    refreshDockNow();
+    if (_activeTab === "planner") ensurePlannerReadyAndRefresh();
+    if (!document.getElementById("nbPersonalizationDock") && typeof window.renderAll === "function") {
       window.renderAll();
     }
   };
@@ -2654,7 +2664,13 @@
     let activeBody = "";
     if (_activeTab === "tdee" && hasTdee) activeBody = M2._renderQuickTdeeTab();
     else if (_activeTab === "allergen" && hasAllergen) activeBody = M2._renderAllergenTab(true);
-    else if (_activeTab === "planner" && hasPlanner) activeBody = M2._renderMealPlannerTab(true);
+    else if (_activeTab === "planner") {
+      if (hasPlanner) {
+        activeBody = M2._renderMealPlannerTab(true);
+      } else {
+        activeBody = `<div class="py-3 text-center text-xs text-[#526348]">⏳ ${t5("Đang tải Lập thực đơn Ngân sách...", "Loading Budget Meal Planner...", "正在加载预算配餐...", "예산 식단 플래너 로딩 중...", "予算プランナーを読み込み中...")}</div>`;
+      }
+    }
 
     return `
       <section id="nbPersonalizationDock" class="relative z-10 mb-4 rounded-2xl border border-[#d6e2cf] bg-white/90 px-3.5 py-2.5 shadow-2xs">
@@ -2673,11 +2689,10 @@
                 class="nb-m2-chip !py-1 !px-2.5 !text-[11px] ${_activeTab === 'allergen' ? 'nb-m2-chip-accent' : ''}">
                 🛡️ ${t5("Dị ứng", "Allergens", "过敏原", "알레르기", "アレルゲン")}${allergens.length ? ` (${allergens.length})` : ""}
               </button>` : ""}
-            ${hasPlanner ? `
-              <button type="button" onclick="nbTogglePersonalizationTab('planner')" data-active="${_activeTab === 'planner'}"
-                class="nb-m2-chip !py-1 !px-2.5 !text-[11px] ${_activeTab === 'planner' ? 'nb-m2-chip-accent' : ''}">
-                🍱 ${t5("Thực đơn Ngân sách", "Budget Planner", "预算配餐", "예산 식단", "予算プランナー")}
-              </button>` : ""}
+            <button type="button" onclick="nbTogglePersonalizationTab('planner')" data-active="${_activeTab === 'planner'}"
+              class="nb-m2-chip !py-1 !px-2.5 !text-[11px] ${_activeTab === 'planner' ? 'nb-m2-chip-accent' : ''}">
+              🍱 ${t5("Thực đơn Ngân sách", "Budget Planner", "预算配餐", "예산 식단", "予算プランナー")}
+            </button>
           </div>
           ${_activeTab ? `
             <button type="button" onclick="nbTogglePersonalizationTab('${_activeTab}')" class="text-[11px] font-semibold text-[#526348] hover:text-[#234d38] cursor-pointer">
@@ -2687,6 +2702,49 @@
         ${activeBody ? `<div class="mt-3 border-t border-dashed border-[#dce2d4] pt-3">${activeBody}</div>` : ""}
       </section>`;
   };
+
+  function mountHeaderVisualSearchStub() {
+    const input = document.getElementById("headerSearch");
+    if (!input || !input.parentElement) return;
+    input.classList.add("nb-has-vision-btn");
+    const M2 = window.NBM2;
+    const label = M2 && typeof M2.tr5 === "function"
+      ? M2.tr5("Tìm món bằng ảnh chụp (AI Vision)", "Search menu by food photo (AI Vision)", "拍照识食搜菜品（AI视觉）", "사진으로 메뉴 검색", "写真でメニューを検索")
+      : "Search menu by food photo (AI Vision)";
+    let btn = document.getElementById("nbVisualSearchBtn");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "nbVisualSearchBtn";
+      btn.type = "button";
+      btn.setAttribute("data-nb-vision-stub", "1");
+      btn.className = "nb-vision-cam-btn";
+      btn.innerHTML = `<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`;
+      btn.addEventListener("click", async (ev) => {
+        if (btn._nbRealVisionBound) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        btn.setAttribute("aria-busy", "true");
+        try {
+          if (typeof window.nbEnsureNutritionAi === "function") await window.nbEnsureNutritionAi();
+        } finally {
+          btn.removeAttribute("aria-busy");
+        }
+        const fi = document.getElementById("nbVisualSearchFile");
+        if (fi) fi.click();
+      });
+      input.parentElement.appendChild(btn);
+    }
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountHeaderVisualSearchStub);
+  } else {
+    mountHeaderVisualSearchStub();
+  }
+  if (window.NBM2 && typeof window.NBM2.onLanguageChange === "function") {
+    window.NBM2.onLanguageChange(mountHeaderVisualSearchStub);
+  }
 
   window.nbBuildUspQuickBarHtml = function () {
     const M2 = window.NBM2;
@@ -2719,7 +2777,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261209i";
+      s.src = "./features/nb-fridge-chef.js?v=20261209j";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2759,7 +2817,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261209i";
+      s.src = "./features/nb-cheat-rescue.js?v=20261209j";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

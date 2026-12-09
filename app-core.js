@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261209i");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261209j");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209i");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209j");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -37,6 +37,35 @@
       return _nbSellerOpsPromise;
     }
     window.nbEnsureSellerOps = nbEnsureSellerOps;
+
+    let _nbNutritionAiLoaded = false;
+    let _nbNutritionAiPromise = null;
+    function nbEnsureNutritionAi() {
+      if (_nbNutritionAiLoaded || window.__nbNutritionAiLoaded) {
+        _nbNutritionAiLoaded = true;
+        return Promise.resolve(true);
+      }
+      if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261209j")
+        .then(() => {
+          _nbNutritionAiLoaded = true;
+          window.__nbNutritionAiLoaded = true;
+          const r = typeof State !== "undefined" ? State.route : "";
+          const hasPlanHash = (window.location.hash || "").includes("nb_plan=");
+          if (["diary", "advice", "account", "policy", "cart"].includes(r) || hasPlanHash) {
+            if (typeof window.renderAll === "function") {
+              try { window.renderAll(); } catch (_) {}
+            }
+          }
+          return true;
+        })
+        .catch((err) => {
+          _nbNutritionAiPromise = null;
+          throw err;
+        });
+      return _nbNutritionAiPromise;
+    }
+    window.nbEnsureNutritionAi = nbEnsureNutritionAi;
 
     // ============================================================================
     // 1. DỮ LIỆU SẢN PHẨM
@@ -639,7 +668,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209i`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209j`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -972,7 +1001,7 @@
           "Search meals, ingredients, nutrition (quinoa, salmon...)",
           "搜索餐品、食材成分、营养指标（藜麦、三文鱼...）"
         );
-        if (searchInput.value !== State.search) {
+        if (document.activeElement !== searchInput && searchInput.value !== State.search) {
           searchInput.value = State.search;
         }
       }
@@ -1764,13 +1793,12 @@
         el.classList.toggle("hidden", !(State.search !== "" || State.vitaminQuery !== "" || State.maxCalories !== "" || hasExtraFilters));
       });
 
-      document.querySelectorAll("img.nb-img-reveal").forEach(img => {
+      gridBox.querySelectorAll("img.nb-img-reveal").forEach(img => {
         if (img.complete) img.classList.add("nb-img-loaded");
       });
       gridBox.querySelectorAll(".nb-reveal-3d").forEach(el => {
         el.classList.add("nb-revealed", "nb-reveal-settled");
       });
-      nbInitScrollReveal();
       if (typeof nbMeasureScrollCache === "function") nbMeasureScrollCache();
       try {
         window.dispatchEvent(new CustomEvent("nb:products-rendered", {
@@ -1884,7 +1912,7 @@
 
           <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
             <div class="nb-hero-layer-text lg:col-span-7 space-y-4">
-              <div class="inline-flex items-center gap-2 rounded-full border border-[#234d38]/15 bg-white/80 backdrop-blur-md px-3.5 py-1.5 text-xs font-bold text-[#234d38] shadow-xs">
+              <div class="inline-flex items-center gap-2 rounded-full border border-[#234d38]/15 bg-white/92 px-3.5 py-1.5 text-xs font-bold text-[#234d38] shadow-xs">
                 <span class="flex size-5 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38]">${nbSvg('leaf', 'size-3.5')}</span>
                 <span>${tr(
                   "100% Hữu cơ chuẩn sạch · Minh bạch Kcal & Macro",
@@ -1971,7 +1999,7 @@
                 </div>
 
                 <!-- Bottom glass caption bar -->
-                <div class="relative z-10 flex items-center justify-between gap-2 border-t border-[#234d38]/10 bg-white/85 backdrop-blur-md px-3.5 sm:px-4 py-2.5">
+                <div class="relative z-10 flex items-center justify-between gap-2 border-t border-[#234d38]/10 bg-white/95 px-3.5 sm:px-4 py-2.5">
                   <div class="min-w-0">
                     <p class="text-xs font-bold text-[#234d38] font-heading truncate">${heroFeatured ? pname(heroFeatured) : "NourishBitfe Organic Set"}</p>
                     <p class="text-[11px] text-[#526348] truncate">${tr("Kéo xoay 360° · Chạm nhún 3D", "Drag spin 360° · Tap bounce", "拖动 360° 旋转 · 点击弹跳", "360° 드래그 · 클릭 바운스", "360°ドラッグ・タップで弾む")}</p>
@@ -2224,6 +2252,50 @@
       }
     }
 
+    const NB_KITCHEN_NOTE_PRESETS = [
+      { id: "less_sauce", vi: "Ít sốt", en: "Less sauce", zh: "少酱", ko: "소스 적게", ja: "ソース少なめ" },
+      { id: "sauce_side", vi: "Để riêng sốt", en: "Sauce on side", zh: "酱料分装", ko: "소스 따로", ja: "ソース別添え" },
+      { id: "no_onion", vi: "Không hành/tỏi", en: "No onion/garlic", zh: "去葱蒜", ko: "파/마늘 제외", ja: "ネギ・ニンニク抜き" },
+      { id: "no_cutlery", vi: "Không lấy dao nĩa nhựa", en: "No plastic cutlery", zh: "不用塑料餐具", ko: "일회용품 제외", ja: "プラスチックカトラリー不要" }
+    ];
+    window.NB_KITCHEN_NOTE_PRESETS = NB_KITCHEN_NOTE_PRESETS;
+
+    function nbParseCartNoteParts(raw) {
+      return String(raw || "").split(/\s*(?:,|·)\s*/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function nbPresetVariants(preset) {
+      return [preset.vi, preset.en, preset.zh, preset.ko, preset.ja].filter(Boolean);
+    }
+
+    function nbHasNotePreset(rawNote, preset) {
+      const parts = nbParseCartNoteParts(rawNote);
+      const variants = nbPresetVariants(preset);
+      return parts.some(part => variants.includes(part));
+    }
+
+    function nbGetProductVideoUrl(p) {
+      if (!p) return "";
+      const direct = p.video_3d_url || p.video_url || "";
+      if (typeof direct === "string" && /\.(mp4|webm)(\?.*)?$/i.test(direct.trim())) return direct.trim();
+      if (window.NBFood3D && typeof window.NBFood3D.getVideoUrlForProduct === "function") {
+        return window.NBFood3D.getVideoUrlForProduct(p) || "";
+      }
+      return "";
+    }
+
+    function nbRevealVideoTabIfAvailable(p, tabId, playerId) {
+      if (!p || !window.NBFood3D || typeof window.NBFood3D.getMediaManifest !== "function") return;
+      window.NBFood3D.getMediaManifest().then((m) => {
+        const url = (m && m.videos && m.videos[String(p.id)]) || nbGetProductVideoUrl(p);
+        if (!url) return;
+        const tab = document.getElementById(tabId);
+        const player = document.getElementById(playerId);
+        if (tab) tab.classList.remove("hidden");
+        if (player && !player.getAttribute("src")) player.src = url;
+      }).catch(() => {});
+    }
+
     function renderDetail() {
       const p = State.products.find(x => x.id === State.selectedProductId);
       if (!p) return `<div class="py-20 text-center"><h1 class="text-2xl text-[#234d38]">${tr("Không tìm thấy sản phẩm", "Product not found")}</h1></div>`;
@@ -2237,9 +2309,11 @@
       const crossedPrice = exp.discountPct > 0 ? p.price_vnd : (p.original_price_vnd && p.original_price_vnd > sellPrice ? p.original_price_vnd : null);
       const hasOrig = !!crossedPrice;
       const isExpired = exp.status === "expired";
-      const dMode = State.detailViewMode === "3d" ? "3d" : "2d";
+      const dVideoUrl = nbGetProductVideoUrl(p);
+      const dMode = (State.detailViewMode === "3d" || (State.detailViewMode === "video" && dVideoUrl)) ? State.detailViewMode : "2d";
       const model3dUrl = String(p.model_3d_url || p.model_url || p.glb_url || "").trim();
       const hasArGlb = /\.(glb|gltf)(\?.*)?$/i.test(model3dUrl);
+      if (!dVideoUrl) setTimeout(() => nbRevealVideoTabIfAvailable(p, "nbDetailTabVideo", "nbDetailVideoPlayer"), 60);
       return `
     <div class="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 lg:px-16">
       <a href="#/" onclick="navigate('shop')" class="mb-7 inline-flex min-h-[44px] items-center gap-2 text-sm text-[#557448] hover:underline">
@@ -2258,12 +2332,15 @@
                 <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3 2 8.5 12 14l10-5.5L12 3Z"/><path d="M2 15.5 12 21l10-5.5"/><path d="M2 8.5v7"/><path d="M22 8.5v7"/><path d="M12 14v7"/></svg>
                 <span>${tr("Xem 3D 360°", "3D 360° View", "3D 360° 预览", "3D 360° 보기", "3D 360° 表示")}</span>
               </button>
+              <button id="nbDetailTabVideo" type="button" role="tab" aria-selected="${dMode === 'video'}" onclick="switchDetailViewMode('video')" class="nb-qv-mode-tab ${dVideoUrl ? '' : 'hidden'} ${dMode === 'video' ? 'nb-tab-active' : ''}">
+                <span>🎬 ${tr("Video 3D", "3D Video", "3D 视频", "3D 비디오", "3D動画")}</span>
+              </button>
             </div>
             <span class="text-[11px] font-semibold text-[#526348]">${tr("Studio Soft-PBR 360°", "Studio Soft-PBR 360°", "工作室 Soft-PBR 360°", "스튜디오 Soft-PBR 360°", "スタジオ Soft-PBR 360°")}</span>
           </div>
 
           <!-- Pane 1: Tactile 2D Photo with 1-tap 3D 360° Launch Pill -->
-          <div id="nbDetailPane2d" class="${dMode === '3d' ? 'hidden' : ''}">
+          <div id="nbDetailPane2d" class="${dMode === '2d' ? '' : 'hidden'}">
             <div class="nb-glass-card nb-specular-edge group relative overflow-hidden rounded-3xl border border-[#dce2d4] bg-[#f4f6f0]">
               <img src="${imgSrc(p, 'detail')}" alt="${pname(p)}" loading="lazy" decoding="async" class="aspect-square max-h-[520px] w-full object-cover transition-transform duration-500 ease-[var(--nb-ease)] group-hover:scale-105">
               <button type="button" data-nb-magnetic onclick="switchDetailViewMode('3d')"
@@ -2344,6 +2421,13 @@
                   </button>
                 </div>
               ` : ""}
+            </div>
+          </div>
+
+          <!-- Pane 3: 3D Showcase Video (if manifest/product has video) -->
+          <div id="nbDetailPaneVideo" class="${dMode === 'video' ? '' : 'hidden'}">
+            <div class="overflow-hidden rounded-3xl border border-[#dce2d4] bg-black/95 aspect-square max-h-[520px] flex items-center justify-center shadow-sm">
+              <video id="nbDetailVideoPlayer" class="w-full h-full object-contain" muted loop playsinline controls preload="metadata" ${dVideoUrl ? `src="${esc(dVideoUrl)}"` : ""}></video>
             </div>
           </div>
 
@@ -2657,15 +2741,11 @@
                         ${nbSvg("note", "size-3 text-[#234d38]")}
                         <span>${tr("Ghi chú chế biến:", "Cooking note:", "定制备注：", "조리 요청:", "調理リクエスト:")}</span>
                       </span>
-                      ${[
-                        { vi: "Ít sốt", en: "Less sauce", zh: "少酱", ko: "소스 적게", ja: "ソース少なめ" },
-                        { vi: "Không hành/tỏi", en: "No onion/garlic", zh: "去葱蒜", ko: "파/마늘 제외", ja: "ネギ・ニンニク抜き" },
-                        { vi: "Để riêng sốt", en: "Sauce on side", zh: "酱料分装", ko: "소스 따로", ja: "ソース別添え" }
-                      ].map(pill => {
+                      ${NB_KITCHEN_NOTE_PRESETS.map(pill => {
                         const curNote = (State.cartNotes && State.cartNotes[item.id]) || "";
-                        const isActive = curNote.split(", ").includes(pill.vi);
+                        const isActive = nbHasNotePreset(curNote, pill);
                         return `
-                          <button type="button" onclick="nbToggleCartNote(${item.id}, '${esc(pill.vi)}')" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium border transition-all cursor-pointer ${
+                          <button type="button" onclick="nbToggleCartNote(${item.id}, '${pill.id}')" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium border transition-all cursor-pointer ${
                             isActive
                               ? 'bg-[#234d38] border-[#234d38] text-white shadow-xs font-semibold'
                               : 'bg-white border-[#dce2d4] text-[#526348] hover:border-[#234d38] hover:text-[#234d38]'
@@ -3307,17 +3387,25 @@
       } catch (_) {}
     }
 
+    var _nbOrdersInflight = null;
     async function nbLoadOrders() {
       if (!NB_SUPABASE_READY || !NB_AUTH_USER) { State.orders = []; State.orderMeta = {}; return; }
-      try {
-        const [orders, meta] = await Promise.all([
-          nbRpc("nb2_my_orders"),
-          nbRpc("nb2_orders_meta").catch(() => ({}))
-        ]);
-        State.orders = orders || [];
-        State.orderMeta = meta || {};
-      }
-      catch (e) { console.error("Không tải được đơn hàng:", e); }
+      if (_nbOrdersInflight) return _nbOrdersInflight;
+      _nbOrdersInflight = (async () => {
+        try {
+          const [orders, meta] = await Promise.all([
+            nbRpc("nb2_my_orders"),
+            nbRpc("nb2_orders_meta").catch(() => ({}))
+          ]);
+          State.orders = orders || [];
+          State.orderMeta = meta || {};
+        } catch (e) {
+          console.error("Không tải được đơn hàng:", e);
+        } finally {
+          _nbOrdersInflight = null;
+        }
+      })();
+      return _nbOrdersInflight;
     }
 
     async function nbLoadPaymentInfo() {
@@ -3537,6 +3625,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         });
       }
       const initialHash = nbRouteFromHash();
+      const rawHash = window.location.hash || "";
+      if (["diary", "advice", "account", "policy", "cart"].includes(initialHash.route) || rawHash.includes("nb_plan=")) {
+        nbEnsureNutritionAi().catch(() => {});
+      }
       if (initialHash.route && initialHash.route !== "shop") {
         navigate(initialHash.route, initialHash.param);
       } else {
@@ -3662,8 +3754,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const sample = isSample(p);
       const unavailable = p.stock_quantity <= 0 || sample || State.demo;
       const al = nbAllergens(p);
+      const qvVideoUrl = nbGetProductVideoUrl(p);
+      if (initialMode === "video" && qvVideoUrl) State.quickViewMode = "video";
       const model3dUrl = String(p.model_3d_url || p.model_url || p.glb_url || "").trim();
       const hasArGlb = /\.(glb|gltf)(\?.*)?$/i.test(model3dUrl);
+      if (!qvVideoUrl) setTimeout(() => nbRevealVideoTabIfAvailable(p, "nbQvTabVideo", "nbQvVideoPlayer"), 50);
 
       modal.innerHTML = `
         <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-md p-0 sm:p-6" onclick="if(event.target===this)closeQuickView()">
@@ -3684,11 +3779,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                       <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3 2 8.5 12 14l10-5.5L12 3Z"/><path d="M2 15.5 12 21l10-5.5"/><path d="M2 8.5v7"/><path d="M22 8.5v7"/><path d="M12 14v7"/></svg>
                       <span>${tr("Xem 3D 360°", "3D 360° View", "3D 360° 预览", "3D 360° 보기", "3D 360° 表示")}</span>
                     </button>
+                    <button id="nbQvTabVideo" type="button" role="tab" aria-selected="${State.quickViewMode === 'video'}" onclick="switchQuickViewMode('video')" class="nb-qv-mode-tab ${qvVideoUrl ? '' : 'hidden'} ${State.quickViewMode === 'video' ? 'nb-tab-active' : ''}">
+                      <span>🎬 ${tr("Video 3D", "3D Video", "3D 视频", "3D 비디오", "3D動画")}</span>
+                    </button>
                   </div>
                 </div>
 
                 <!-- Chế độ 1: Ảnh 2D tương tác nghiêng chiều sâu -->
-                <div id="nbQvPane2d" class="${State.quickViewMode === '3d' ? 'hidden' : ''}">
+                <div id="nbQvPane2d" class="${State.quickViewMode === '2d' ? '' : 'hidden'}">
                   <div id="nbQv3dStage" class="nb-qv-stage">
                     <div id="nbQvCard3d" class="nb-qv-card-3d">
                       <div class="nb-qv-card-frame">
@@ -3778,6 +3876,12 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                         </button>
                       </div>
                     ` : ""}
+                  </div>
+                </div>
+                <!-- Chế độ 3: Video 3D giới thiệu món -->
+                <div id="nbQvPaneVideo" class="${State.quickViewMode === 'video' ? '' : 'hidden'}">
+                  <div class="overflow-hidden rounded-2xl border border-[#dce2d4] bg-black/95 aspect-[4/3] flex items-center justify-center">
+                    <video id="nbQvVideoPlayer" class="w-full h-full object-contain" muted loop playsinline controls preload="metadata" ${qvVideoUrl ? `src="${esc(qvVideoUrl)}"` : ""}></video>
                   </div>
                 </div>
                 <!-- Bảng dinh dưỡng chi tiết -->
@@ -3987,13 +4091,16 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     }
 
     function switchQuickViewMode(mode) {
-      const targetMode = mode === "3d" ? "3d" : "2d";
+      const targetMode = mode === "3d" ? "3d" : (mode === "video" ? "video" : "2d");
       State.quickViewMode = targetMode;
       const p = State.products.find(x => x.id === State.quickViewId);
       const tab2d = document.getElementById("nbQvTab2d");
       const tab3d = document.getElementById("nbQvTab3d");
+      const tabVideo = document.getElementById("nbQvTabVideo");
       const pane2d = document.getElementById("nbQvPane2d");
       const pane3d = document.getElementById("nbQvPane3d");
+      const paneVideo = document.getElementById("nbQvPaneVideo");
+      const qvVid = document.getElementById("nbQvVideoPlayer");
       if (!pane2d || !pane3d) return;
 
       if (tab2d) {
@@ -4004,12 +4111,35 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         tab3d.classList.toggle("nb-tab-active", targetMode === "3d");
         tab3d.setAttribute("aria-selected", String(targetMode === "3d"));
       }
+      if (tabVideo) {
+        tabVideo.classList.toggle("nb-tab-active", targetMode === "video");
+        tabVideo.setAttribute("aria-selected", String(targetMode === "video"));
+      }
+      if (targetMode !== "video" && qvVid) {
+        try { qvVid.pause(); } catch (_) {}
+      }
 
-      if (targetMode === "3d") {
+      if (targetMode === "video") {
+        if (window.NB3D && typeof window.NB3D.unmountQuickViewStage === "function") {
+          window.NB3D.unmountQuickViewStage();
+        }
+        if (window.NBFood3D && typeof window.NBFood3D.unmountQuickView3D === "function") {
+          window.NBFood3D.unmountQuickView3D();
+        }
+        pane2d.classList.add("hidden");
+        pane3d.classList.add("hidden");
+        if (paneVideo) paneVideo.classList.remove("hidden");
+        if (qvVid) {
+          const url = nbGetProductVideoUrl(p);
+          if (url && !qvVid.getAttribute("src")) qvVid.src = url;
+          qvVid.play().catch(() => {});
+        }
+      } else if (targetMode === "3d") {
         if (window.NB3D && typeof window.NB3D.unmountQuickViewStage === "function") {
           window.NB3D.unmountQuickViewStage();
         }
         pane2d.classList.add("hidden");
+        if (paneVideo) paneVideo.classList.add("hidden");
         pane3d.classList.remove("hidden");
         const viewport = document.getElementById("nbQv3dViewport");
         if (viewport && window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {
@@ -4024,6 +4154,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           window.NBFood3D.unmountQuickView3D();
         }
         pane3d.classList.add("hidden");
+        if (paneVideo) paneVideo.classList.add("hidden");
         pane2d.classList.remove("hidden");
         if (window.NB3D && typeof window.NB3D.mountQuickViewStage === "function") {
           window.NB3D.mountQuickViewStage(document.getElementById("nbQv3dStage"), p);
@@ -4032,13 +4163,16 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     }
 
     function switchDetailViewMode(mode) {
-      const targetMode = mode === "3d" ? "3d" : "2d";
+      const targetMode = mode === "3d" ? "3d" : (mode === "video" ? "video" : "2d");
       State.detailViewMode = targetMode;
       const p = State.products.find(x => x.id === State.selectedProductId);
       const tab2d = document.getElementById("nbDetailTab2d");
       const tab3d = document.getElementById("nbDetailTab3d");
+      const tabVideo = document.getElementById("nbDetailTabVideo");
       const pane2d = document.getElementById("nbDetailPane2d");
       const pane3d = document.getElementById("nbDetailPane3d");
+      const paneVideo = document.getElementById("nbDetailPaneVideo");
+      const dVid = document.getElementById("nbDetailVideoPlayer");
       if (!pane2d || !pane3d) return;
 
       if (tab2d) {
@@ -4049,9 +4183,29 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         tab3d.classList.toggle("nb-tab-active", targetMode === "3d");
         tab3d.setAttribute("aria-selected", String(targetMode === "3d"));
       }
+      if (tabVideo) {
+        tabVideo.classList.toggle("nb-tab-active", targetMode === "video");
+        tabVideo.setAttribute("aria-selected", String(targetMode === "video"));
+      }
+      if (targetMode !== "video" && dVid) {
+        try { dVid.pause(); } catch (_) {}
+      }
 
-      if (targetMode === "3d") {
+      if (targetMode === "video") {
+        if (window.NBFood3D && typeof window.NBFood3D.unmountQuickView3D === "function") {
+          window.NBFood3D.unmountQuickView3D();
+        }
         pane2d.classList.add("hidden");
+        pane3d.classList.add("hidden");
+        if (paneVideo) paneVideo.classList.remove("hidden");
+        if (dVid) {
+          const url = nbGetProductVideoUrl(p);
+          if (url && !dVid.getAttribute("src")) dVid.src = url;
+          dVid.play().catch(() => {});
+        }
+      } else if (targetMode === "3d") {
+        pane2d.classList.add("hidden");
+        if (paneVideo) paneVideo.classList.add("hidden");
         pane3d.classList.remove("hidden");
         const viewport = document.getElementById("nbDetail3dViewport");
         const panelEl = document.getElementById("nbDetail3dPanel");
@@ -4073,12 +4227,17 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           window.NBFood3D.unmountQuickView3D();
         }
         pane3d.classList.add("hidden");
+        if (paneVideo) paneVideo.classList.add("hidden");
         pane2d.classList.remove("hidden");
       }
     }
     window.switchDetailViewMode = switchDetailViewMode;
 
     function closeQuickView() {
+      const qvVid = document.getElementById("nbQvVideoPlayer");
+      if (qvVid) {
+        try { qvVid.pause(); qvVid.removeAttribute("src"); } catch (_) {}
+      }
       if (window.NB3D && typeof window.NB3D.unmountQuickViewStage === "function") {
         window.NB3D.unmountQuickViewStage();
       }
@@ -4128,7 +4287,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
       const isFilteredGrid = State.category !== "all" || !!State.search || (State.diet && State.diet.length > 0) || !!State.onlyWish || !!State.inStock;
       return `
-        <article class="nb-card-hover nb-tilt-card ${isFilteredGrid ? 'nb-filter-flip-in' : 'nb-reveal-3d'} group relative min-w-0 rounded-2xl border border-[#e3e7db] bg-white flex flex-col cursor-pointer" style="--nb-idx:${Math.min(idx || 0, 10)}; --nb-stagger:${(idx || 0) % 4}" data-product-id="${p.id}" data-nb-tilt data-nb-tilt-max="8.5" onclick="openQuickView(${p.id})">
+        <article class="nb-card-hover nb-tilt-card ${isFilteredGrid ? 'nb-filter-flip-in' : 'nb-reveal-3d'} group relative min-w-0 rounded-2xl border border-[#e3e7db] bg-white flex flex-col cursor-pointer" style="--nb-idx:${Math.min(idx || 0, 10)}; --nb-stagger:${Math.min(idx || 0, 5)}" data-product-id="${p.id}" data-nb-tilt data-nb-tilt-max="8.5" onclick="openQuickView(${p.id})">
           <div class="nb-tilt-glare-wrap" aria-hidden="true"><div class="nb-tilt-glare"></div></div>
           <div class="nb-tilt-media nb-depth-1 relative block aspect-[4/3]">
             <div class="nb-tilt-media-crop bg-[#f4f6f0] nb-img-sheen">
@@ -4729,7 +4888,13 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           window.dispatchEvent(new CustomEvent("nb:cart:synced", { detail: { count: added } }));
         } catch (_) {}
       }
-      showNotice(`Đã thêm ${added} sản phẩm vào giỏ hàng.`, `Added ${added} items to your bag.`);
+      if (added > 0) {
+        if (State.route === "shop" || State.route === "detail") {
+          showToast(tr(`Đã thêm ${added} món vào giỏ hàng`, `Added ${added} items to bag`, `已添加 ${added} 件商品到购物车`, `${added}개 상품을 장바구니에 담았습니다`, `${added}品をカートに追加しました`), "success");
+        } else {
+          showNotice(`Đã thêm ${added} sản phẩm vào giỏ hàng.`, `Added ${added} items to your bag.`);
+        }
+      }
       nbTriggerCartBump();
     }
     function nbAddPlan(ids) { const c = {}; ids.forEach(id => { c[id] = (c[id] || 0) + 1; }); nbAddCounts(c); }
@@ -6328,7 +6493,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         return;
       }
       if (isStaff && route === "manage") State.manageTab = "stock";
+      const dVid = document.getElementById("nbDetailVideoPlayer");
+      if (dVid && State.route === "detail" && route !== "detail") {
+        try { dVid.pause(); } catch (_) {}
+      }
       const sellerReady = nbSellerRoute(route) ? nbEnsureSellerOps() : null;
+      if (["diary", "advice", "account", "policy", "cart"].includes(route)) {
+        nbEnsureNutritionAi().catch(() => {});
+      }
       State.route = route;
       if (route === "detail" && param !== null) {
         State.selectedProductId = Number(param);
@@ -6565,7 +6737,12 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
      * Thêm vào giỏ kèm hiệu ứng bay và phản hồi "✓" xanh trong ~800ms
      */
     function nbAddToCartWithFeedback(btn, id, imgUrl) {
-      if (btn) {
+      const ok = addToCart(id, 1);
+      if (!ok) return false;
+
+      const skipFx = document.documentElement.classList.contains("nb-eco-mode") ||
+        (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      if (btn && !skipFx) {
         try {
           const rect = btn.getBoundingClientRect();
           const circle = document.createElement("span");
@@ -6584,7 +6761,6 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (imgUrl && typeof nbFlyToCart === "function") {
         nbFlyToCart(btn, imgUrl);
       }
-      addToCart(id, 1);
 
       if (btn && !btn._nbAdding) {
         btn._nbAdding = true;
@@ -6600,6 +6776,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           }
         }, 850);
       }
+      return true;
     }
 
     /**
@@ -6618,14 +6795,24 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     /**
      * Chuyển đổi nhanh pill ghi chú chế biến từng món trong giỏ hàng
      */
-    function nbToggleCartNote(id, noteText) {
+    function nbToggleCartNote(id, noteIdOrText) {
       if (!State.cartNotes) State.cartNotes = {};
-      let cur = State.cartNotes[id] || "";
-      let parts = cur ? cur.split(/\s*(?:,|·)\s*/).filter(Boolean) : [];
-      if (parts.includes(noteText)) {
-        parts = parts.filter(p => p !== noteText);
+      const cur = State.cartNotes[id] || "";
+      let parts = nbParseCartNoteParts(cur);
+      const preset = NB_KITCHEN_NOTE_PRESETS.find(
+        p => p.id === noteIdOrText || nbPresetVariants(p).includes(noteIdOrText)
+      );
+      if (preset) {
+        const variants = nbPresetVariants(preset);
+        const already = parts.some(part => variants.includes(part));
+        if (already) {
+          parts = parts.filter(part => !variants.includes(part));
+        } else {
+          parts.push(tr(preset.vi, preset.en, preset.zh, preset.ko, preset.ja));
+        }
       } else {
-        parts.push(noteText);
+        if (parts.includes(noteIdOrText)) parts = parts.filter(p => p !== noteIdOrText);
+        else parts.push(noteIdOrText);
       }
       if (parts.length > 0) {
         State.cartNotes[id] = parts.join(", ");

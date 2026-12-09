@@ -598,7 +598,7 @@
       setEcoMode,
       syncBodyScrollLock: function () {
         if (typeof document === "undefined") return;
-        const ids = ["nbFridgeChefModal", "nbCheatRescueModal", "nbQuickTdeeModal", "nbAllergenGuardModal", "nbShortcutsModal", "nbKdsModal"];
+        const ids = ["nbFridgeChefModal", "nbCheatRescueModal", "nbQuickTdeeModal", "nbAllergenGuardModal", "nbShortcutsModal", "nbKdsModal", "nbZaloEodModal"];
         const hasDynamic = ids.some((id) => {
           const el = document.getElementById(id);
           return !!(el && !el.classList.contains("hidden"));

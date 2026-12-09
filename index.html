@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209i">
+  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209j">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="importmap">
     {
@@ -43,16 +43,15 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./3d-effects.css?v=20261209i">
-  <script defer src="./app-core.js?v=20261209i"></script>
-  <script defer src="./food-3d-viewer.js?v=20261209i"></script>
-  <script defer src="./3d-engine.js?v=20261209i"></script>
-  <!-- [M2 Features] Consolidated 5-bundle architecture -->
-  <link rel="stylesheet" href="./features/nb-features.css?v=20261209i">
-  <script defer src="./features/nb-core.js?v=20261209i"></script>
-  <script defer src="./features/nb-shop-ux.js?v=20261209i"></script>
-  <script defer src="./features/nb-nutrition-ai.js?v=20261209i"></script>
-  <script defer src="./features/nb-checkout-flow.js?v=20261209i"></script>
+  <link rel="stylesheet" href="./3d-effects.css?v=20261209j">
+  <script defer src="./app-core.js?v=20261209j"></script>
+  <script defer src="./food-3d-viewer.js?v=20261209j"></script>
+  <script defer src="./3d-engine.js?v=20261209j"></script>
+  <!-- [M2 Features] Consolidated architecture (nb-nutrition-ai.js lazy-loaded on demand) -->
+  <link rel="stylesheet" href="./features/nb-features.css?v=20261209j">
+  <script defer src="./features/nb-core.js?v=20261209j"></script>
+  <script defer src="./features/nb-shop-ux.js?v=20261209j"></script>
+  <script defer src="./features/nb-checkout-flow.js?v=20261209j"></script>
   <style>
     /* BẢNG 10 MÀU CHUẨN ĐỒNG NHẤT CỦA NOURISHBITFE */
     :root {
@@ -438,7 +437,7 @@
 
   <!-- HEADER -->
   <header
-    class="sticky top-0 z-30 w-full border-b border-[#234d38]/10 bg-[#fafaf5]/90 backdrop-blur-md shadow-xs transition-colors transition-shadow duration-300">
+    class="sticky top-0 z-30 w-full border-b border-[#234d38]/10 bg-[#fafaf5]/95 shadow-xs transition-colors transition-shadow duration-300">
     <!-- Họa tiết lá xanh nhạt tinh tế, không che chữ và không làm cắt dropdown tìm kiếm -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <svg class="pointer-events-none select-none absolute -left-5 -top-5 size-24 text-[#88b394] opacity-25"

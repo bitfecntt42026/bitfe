@@ -440,3 +440,28 @@
 - **Kiểm thử cuối (`./build-css.sh`, `node --check`, `http://127.0.0.1:8123/`)**:
   - `./build-css.sh` (`104K`), `node --check` 100% JS (`EXIT=0`), `MOJIBAKE_FILES=0`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`.
   - Live Browser QA Desktop `1440×900` & Mobile `390×844`: 12/12 sản phẩm hiển thị ngay từ đầu, Dock 1 chạm, `#nbAllergenGuardModal` mở/đóng `Esc`, `#nbSmartPairCard` → `3D` không lỗi, `#nbOpenFridgeChefBtn` & `#nbOpenCheatRescueBtn` cập nhật cục bộ mượt, `#/policy` FAQ không dấu VN, phím `?` đủ phím 3D (`1/2/3/4`, `←/→`, `L`, `S`, `Space`, `R`), Mobile `0px` tràn ngang (`375.2px <= 390px`), chuyển ngôn ngữ `vi → en → vi`, **0 lỗi JS/ReferenceError**.
+
+
+---
+
+## Wave 5 + 3D Media (2026-12-09 19:45 +07:00) — Master Pass (12 Fixes, Lazy `nb-nutrition-ai.js`, DRACOLoader `.glb` & Video 3D, `?v=20261209j`)
+
+| Hạng mục | Trước (Wave 4) | Sau (Wave 5) |
+| --- | --- | --- |
+| Guest Initial JS (`#/`) | Nạp sẵn `nb-nutrition-ai.js` (`180.8 KB`) lúc boot | Tải lười `nb-nutrition-ai.js` qua `nbEnsureNutritionAi()` (`0 KB` lúc mới vào `#/` — giảm **176.5 KB / ~181 KB** JS đầu trang; tổng JS lazy-load đạt **556.2 KB** gồm `nb-nutrition-ai.js`, `app-seller-core.js`, `nb-seller-ops.js`, `nb-fridge-chef.js`, `nb-cheat-rescue.js`) |
+| 3D DPR, `wakeLoop` & Cache Mound | Hero/Combo `ResizeObserver` hạ nhầm `0.5x` DPR; `change` event ép `wakeLoop` 60 FPS; `ArrowLeft/Right`/tap bounce/hotspot chưa đánh thức sleep; ảnh tô chưa cache | Hero & Combo `ResizeObserver` giữ `nbCapPixelRatio()`; `change` chỉ wake khi `rafId === 0`; `ArrowLeft/Right`, `onPointerUp`, `focusQuickViewHotspot()` gọi `wakeLoop()`; `applyRealFoodPhotoToMound` cache `_sharedTexCache` |
+| Giỏ hàng, CLS & Dị ứng | `nbAddToCartWithFeedback` tạo ripple/bay cả khi bị chặn; `nbAddCounts`/Planner gọi `showNotice` gây CLS; `nbTimeOfDayStrip` & `nbRefreshTimeOfDayStrip` chưa đồng bộ; `NB_KITCHEN_NOTE_PRESETS` không xóa ghi chú khác ngôn ngữ | Kiểm tra `addToCart` trước hiệu ứng & bỏ ripple ở Eco/Reduced; dùng `showToast` trên `shop`/`detail`; đồng bộ `NBM2.productHasUserAllergen` + `nbRefreshTimeOfDayStrip()`; gộp 4 preset đa ngôn ngữ `NB_KITCHEN_NOTE_PRESETS` |
+| IME, Network, Zalo EOD & Scroll Lock | Gõ IME `#headerSearch` dễ bị ghi đè; `nbLoadOrders` gọi trùng; Zalo EOD lọc `"shipping"`; thiếu `syncBodyScrollLock` ở QuickBag/KDS/Zalo; Header/Hero nhiều `backdrop-blur-md` | IME guard `document.activeElement !== searchInput`; `_nbOrdersInflight` dedupe; `"shipped"`; `syncBodyScrollLock` toàn bộ modal/drawer; bỏ `backdrop-blur-md` dư ở Header/Hero; `flyToCart3D` giảm 2 trail + 4 hạt |
+| Model `.glb` DRACO & Video 3D | Chưa hỗ trợ `.glb` nén DRACO, animation sẵn hay manifest trung tâm; chưa có tab Video 3D từng món & video nền Hero | Tạo `./assets/models/`, `./assets/videos/`, `./assets/media-manifest.json`; nạp `DRACOLoader` + `GLTFLoader` + `normalizeGlbModel` + `AnimationMixer`; tab `🎬 Video 3D` trong Quick View & `#/detail/:id`; video nền Hero `#nbHeroBgVideo` (tự pause ngoài viewport/ẩn tab/Eco, bỏ WebGL caustics khi có video) |
+
+### Bảng ánh xạ Media 3D (`./assets/media-manifest.json`)
+- Kết quả quét `./assets/` & Google Drive `Project bitfe`: hiện chưa có file `.glb` / `.gltf` / `.mp4` / `.webm` đầu vào trong repo/Drive nên cấu hình sẵn:
+  - `heroVideo`: `""` *(fallback: `#nbHeroCanvas` GLSL Caustics)*
+  - `heroPoster`: `""`
+  - `heroModel`: `""` *(fallback: Diorama bàn gỗ sồi 3D procedural)*
+  - `models`: `{}` *(toàn bộ 12 món hiện dựng mượt bằng Studio Soft-PBR Procedural Builders; khi thả `./assets/models/product-<id>.glb` và điền vào `media-manifest.json` hoặc `nb2_products.model_3d_url` sẽ tự kích hoạt DRACO + `AnimationMixer`)*
+  - `videos`: `{}` *(tự ẩn tab `🎬 Video 3D` nếu rỗng; tự bật ngay khi điền `"<id>": "./assets/videos/product-<id>.mp4"` hoặc `video_3d_url`)*
+
+- **Kiểm thử cuối (`./build-css.sh`, `node --check`, `http://127.0.0.1:8124/`)**:
+  - `./build-css.sh` (`104K`), `node --check` 100% file JS (`EXIT=0`), `assets/media-manifest.json` hợp lệ, `MOJIBAKE_FILES=0`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`.
+  - Live Browser QA Desktop `1440×900` & Mobile `390×844` (`?v=20261209j`): Khách vào `#/` = `0` request tới `nb-nutrition-ai.js`, `app-seller-core.js`, `nb-seller-ops.js`, `nb-fridge-chef.js`, `nb-cheat-rescue.js`; `media-manifest.json?v=20261209j` HTTP `200`; `#nbHeroFoodCanvas` (`550×407`) & `#nbCombo3dCanvas` (`916×266`) DPR `1.25×` sắc nét; bấm tab Planner nạp `nb-nutrition-ai.js?v=20261209j` HTTP `200` không phá WebGL; `#/?nb_plan=1:1,3:1` hiện `#nbSharedPlanBanner`; dị ứng `fish` loại cá khỏi `#nbTimeOfDayStrip`; `+ Thêm trọn bộ` không bật `#globalFeedback` (0 CLS); Quick View 3D Pause → 2s → `ArrowRight` (`309° → 339°`) & drag (`339° → 284°`) đánh thức tức thì; 5 ngôn ngữ (`vi → en → zh → ko → ja → vi`) + Eco Mode; Mobile `390×844` render đủ 12 món, `0px` tràn ngang (`375.2px <= 390px`), **0 lỗi JS/WebGL Console**.
