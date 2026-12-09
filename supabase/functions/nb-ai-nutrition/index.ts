@@ -1,0 +1,247 @@
+// NourishBitfe Organics — Supabase Edge Function: nb-ai-nutrition
+// Supports modes: "chat" | "visual_search" | "fridge_chef"
+// Deploy: supabase functions deploy nb-ai-nutrition
+
+const corsHeaders: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+function stripCodeFences(raw: string): string {
+  const trimmed = (raw || "").trim();
+  const match = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return match ? match[1].trim() : trimmed;
+}
+
+function safeParseJson<T>(raw: string): T | null {
+  const cleaned = stripCodeFences(raw);
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch (_) {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1)) as T;
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+function langLabel(code: string): string {
+  const map: Record<string, string> = {
+    vi: "Vietnamese",
+    en: "English",
+    zh: "Simplified Chinese",
+    ko: "Korean",
+    ja: "Japanese",
+  };
+  return map[code] || "Vietnamese";
+}
+
+function summarizeCatalog(catalog: unknown): string {
+  if (!Array.isArray(catalog) || catalog.length === 0) return "[]";
+  const compact = catalog.slice(0, 40).map((item: Record<string, unknown>) => ({
+    id: item.id,
+    name: item.name_vi || item.name_en || item.name || "",
+    name_en: item.name_en || "",
+    category: item.category || "",
+    kcal: item.calories_kcal ?? item.kcal ?? null,
+    protein_g: item.protein_g ?? null,
+    carb_g: item.carbohydrate_g ?? item.carb_g ?? null,
+    fat_g: item.fat_g ?? null,
+    price_vnd: item.price_vnd ?? null,
+    allergens: item.allergens_declared || item.allergens || [],
+  }));
+  return JSON.stringify(compact);
+}
+
+async function callGeminiWithFallback(
+  apiKey: string,
+  parts: Array<Record<string, unknown>>,
+  systemInstruction: string,
+): Promise<{ text: string; model: string }> {
+  const envModel = Deno.env.get("GEMINI_MODEL")?.trim();
+  const candidates = Array.from(
+    new Set([
+      ...(envModel ? [envModel] : []),
+      "gemini-2.5-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-2.0-flash",
+    ]),
+  );
+
+  let lastError = "No Gemini model succeeded.";
+  for (const model of candidates) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts }],
+          generationConfig: {
+            temperature: 0.4,
+            responseMimeType: "application/json",
+          },
+        }),
+      });
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        lastError = `Model ${model} HTTP ${res.status}: ${errBody.slice(0, 240)}`;
+        if (res.status === 404 || res.status === 400 || res.status === 503 || res.status === 429) {
+          continue;
+        }
+        throw new Error(lastError);
+      }
+
+      const data = await res.json();
+      const text =
+        data?.candidates?.[0]?.content?.parts
+          ?.map((p: Record<string, unknown>) => (typeof p.text === "string" ? p.text : ""))
+          .join("\n")
+          .trim() || "";
+
+      if (!text) {
+        lastError = `Model ${model} returned empty content.`;
+        continue;
+      }
+      return { text, model };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+    }
+  }
+  throw new Error(lastError);
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { status: 200, headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  const apiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
+  if (!apiKey) {
+    return jsonResponse({ error: "Missing GEMINI_API_KEY secret on Supabase Edge Function." }, 500);
+  }
+
+  try {
+    const body = await req.json();
+    const mode = String(body?.mode || "chat");
+    const language = String(body?.language || "vi");
+    const targetLang = langLabel(language);
+    const catalogJson = summarizeCatalog(body?.catalog);
+    const healthJson = JSON.stringify(body?.health || {});
+    const imageBase64 = typeof body?.imageBase64 === "string" ? body.imageBase64.replace(/^data:[^;]+;base64,/, "") : "";
+    const mimeType = typeof body?.mimeType === "string" && body.mimeType ? body.mimeType : "image/jpeg";
+
+    if (mode === "visual_search") {
+      if (!imageBase64) {
+        return jsonResponse({ error: "imageBase64 is required for visual_search mode." }, 400);
+      }
+      const sys = [
+        "You are a visual food recognition assistant for NourishBitfe Organics.",
+        `Respond strictly in JSON and write "detectedFood" and "summary" in ${targetLang}.`,
+        'Schema: {"matchedIds":[number],"detectedFood":string,"summary":string}',
+        "Match up to 6 relevant product IDs from the provided catalog only.",
+      ].join(" ");
+      const parts: Array<Record<string, unknown>> = [
+        { inlineData: { mimeType, data: imageBase64 } },
+        { text: `Catalog: ${catalogJson}\nIdentify the dish/ingredients in the photo and match catalog product IDs.` },
+      ];
+      const { text } = await callGeminiWithFallback(apiKey, parts, sys);
+      const parsed = safeParseJson<{ matchedIds?: number[]; detectedFood?: string; summary?: string }>(text);
+      return jsonResponse({
+        matchedIds: Array.isArray(parsed?.matchedIds) ? parsed.matchedIds.map(Number).filter(Number.isFinite) : [],
+        detectedFood: parsed?.detectedFood || "",
+        summary: parsed?.summary || stripCodeFences(text),
+      });
+    }
+
+    if (mode === "fridge_chef") {
+      const ingredientsText = String(body?.ingredientsText || "");
+      const sys = [
+        "You are an executive clean-eating chef for NourishBitfe Organics.",
+        "Strictly respect user health targets and exclude ALL user allergens listed in health.allergens.",
+        `Write all text fields in ${targetLang}, except youtube_query which should be concise English/Vietnamese search keywords.`,
+        "Return strict JSON matching schema:",
+        '{"detected_ingredients":[string],"chef_note":string,"recipes":[{"title":string,"cook_time_min":number,"difficulty":string,"calories_kcal":number,"protein_g":number,"carb_g":number,"fat_g":number,"have_ingredients":[string],"missing_ingredients":[string],"shop_product_ids":[number],"youtube_query":string,"video_topic":string,"steps":[{"step":number,"instruction":string,"timer_sec":number}]}]}',
+        "Provide 2 to 3 healthy recipes with practical step-by-step instructions and timer_sec (0 if no timer needed).",
+      ].join(" ");
+
+      const parts: Array<Record<string, unknown>> = [];
+      if (imageBase64) {
+        parts.push({ inlineData: { mimeType, data: imageBase64 } });
+      }
+      parts.push({
+        text: `User ingredients text: ${ingredientsText || "(see photo)"}\nUser health & allergens: ${healthJson}\nStore catalog: ${catalogJson}`,
+      });
+
+      const { text } = await callGeminiWithFallback(apiKey, parts, sys);
+      const parsed = safeParseJson<Record<string, unknown>>(text);
+      if (!parsed) {
+        return jsonResponse({ error: "Invalid JSON returned from Gemini.", raw: text }, 502);
+      }
+      return jsonResponse({
+        detected_ingredients: Array.isArray(parsed.detected_ingredients) ? parsed.detected_ingredients : [],
+        chef_note: typeof parsed.chef_note === "string" ? parsed.chef_note : "",
+        recipes: Array.isArray(parsed.recipes) ? parsed.recipes : [],
+      });
+    }
+
+    // Default mode: "chat"
+    const message = String(body?.message || body?.question || "");
+    const history = Array.isArray(body?.history) ? body.history.slice(-8) : [];
+    const sys = [
+      "You are the NourishBitfe Organics AI Nutrition Assistant.",
+      "Always respect health goals, TDEE, and strictly avoid recommending any catalog item matching health.allergens.",
+      `Reply in ${targetLang}.`,
+      "Return strict JSON matching schema:",
+      '{"reply":string,"recommended_ids":[number],"estimated_meal":{"name":string,"kcal":number,"protein_g":number,"carb_g":number,"fat_g":number}|null}',
+    ].join(" ");
+
+    const parts: Array<Record<string, unknown>> = [
+      {
+        text: [
+          `User health & allergens: ${healthJson}`,
+          `Recent conversation: ${JSON.stringify(history)}`,
+          `Store catalog: ${catalogJson}`,
+          `User message: ${message}`,
+        ].join("\n"),
+      },
+    ];
+
+    const { text } = await callGeminiWithFallback(apiKey, parts, sys);
+    const parsed = safeParseJson<{
+      reply?: string;
+      recommended_ids?: number[];
+      estimated_meal?: { name: string; kcal: number; protein_g: number; carb_g: number; fat_g: number } | null;
+    }>(text);
+
+    return jsonResponse({
+      reply: parsed?.reply || stripCodeFences(text),
+      recommended_ids: Array.isArray(parsed?.recommended_ids)
+        ? parsed.recommended_ids.map(Number).filter(Number.isFinite)
+        : [],
+      estimated_meal: parsed?.estimated_meal ?? null,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return jsonResponse({ error: msg }, 500);
+  }
+});

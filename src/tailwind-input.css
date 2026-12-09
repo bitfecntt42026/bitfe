@@ -13,4 +13,8 @@
     outline: 2px solid transparent;
     outline-offset: 2px;
   }
+  .backdrop-blur-xs {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
 }

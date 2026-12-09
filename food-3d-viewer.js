@@ -5649,9 +5649,14 @@
 
   let _heroSession = null;
   let _heroDelayTimer = null;
+  let _heroIdleId = null;
 
   function unmountHeroShowcase() {
     unmountHeroCaustics();
+    if (_heroIdleId && typeof window.cancelIdleCallback === "function") {
+      try { window.cancelIdleCallback(_heroIdleId); } catch (_) {}
+      _heroIdleId = null;
+    }
     if (_heroDelayTimer) {
       clearTimeout(_heroDelayTimer);
       _heroDelayTimer = null;
@@ -5723,7 +5728,8 @@
     };
     _heroSession = session;
 
-    _heroDelayTimer = setTimeout(async () => {
+    const startHeroThree = async () => {
+      _heroIdleId = null;
       _heroDelayTimer = null;
       if (session.destroyed || !canvas.isConnected) return;
 
@@ -6185,7 +6191,12 @@
       } catch (err) {
         console.warn("[NBFood3D] Hero showcase init failed:", err && err.message ? err.message : err);
       }
-    }, 40);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      _heroIdleId = window.requestIdleCallback(startHeroThree, { timeout: 700 });
+    } else {
+      _heroDelayTimer = setTimeout(startHeroThree, 250);
+    }
   }
 
   /* ==========================================================================

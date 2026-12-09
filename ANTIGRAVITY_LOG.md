@@ -363,3 +363,31 @@
 - **Kiểm thử (`./build-css.sh`, `node --check`, `http://127.0.0.1:8123/`)**:
   - `./build-css.sh` (`104K`) & `node --check` 100% file JS (`app-core.js`, `3d-engine.js`, `food-3d-viewer.js`, `features/*.js`): `EXIT=0`.
   - Browser QA Desktop `1440×900` & Mobile `390×844` (trạng thái khách): 10/10 file local tải `?v=20261209f` HTTP `200`, **0 lỗi JS/WebGL Console** (sau khi vá `cachedStageRect`), lọc Diet Goals / Còn hàng / Tránh dị ứng / 100% Hữu cơ hoạt động đúng, `#nbLiveCartMacroBar` & `#nbTimeOfDayStrip` giữ nguyên khi lọc tìm kiếm, `#nbQuickBagDrawer` `+`/`−`, Quick TDEE → Planner, `#/detail/1` 3D 360° partial updates + nút `3D` ở Ghép đôi hoàn hảo, lọc dị ứng `fish` hoạt động đồng bộ trên Quick View Cross-sell / Smart Combos (`#nbSmartCombosGrid` giữ nguyên `#nbCombo3dCanvas`) / Đầu bếp AI / Cứu cánh bữa lỡ, đổi 5 ngôn ngữ (`vi → zh → ko → ja → vi`), Eco Mode, Mobile `390×844` đạt `0px` tràn ngang. *(Các route yêu cầu Google Sign-In `#/checkout`, `#/seller_orders`, `#/manage` mới xác minh qua `node --check` & kiểm tra mã nguồn.)*
+
+
+---
+
+## Wave 2 — Initial Load Speed (LCP / CLS), Seller Core Code-Splitting & Edge Function Source (2026-12-09)
+
+| Chỉ số đo trực tiếp | Trước Wave 2 | Sau Wave 2 |
+| --- | --- | --- |
+| Dung lượng `app-core.js` | `717,641 bytes` (`9,747` dòng) | `560,367 bytes` (`7,527` dòng, giảm `157,274 bytes` / `21.9%`) |
+| `app-seller-core.js` (tải lười Seller/Staff) | Gộp chung trong `app-core.js` | `163,149 bytes` (`0` request khi là Khách) |
+| Tổng JS Guest nạp ban đầu (`app-core` + `3d` + `features`) | `1,546,436 bytes` | `1,389,594 bytes` |
+| `nbWeekPlan(1800, "keep", ["fish"])` (16 món) | Bitmask $2^{16}$ cấp phát mảng | `1.59 ms` (7 ngày, loại trừ `fish`) |
+| CLS khi bấm `+ Thêm` trên `#/` | `#globalFeedback` đẩy trang xuống | `0 px` (`#globalFeedback` rỗng, chỉ dùng `showToast`) |
+
+- **Phần 1 — Tối ưu tốc độ tải đầu trang (`LCP / CLS / Code-Splitting`)**:
+  1. **Script & Preconnect ([index.html](index.html))**: thêm `defer` cho `@supabase/supabase-js@2`; nâng `dns-prefetch` Supabase thành `preconnect ... crossorigin` và thêm `preconnect` `https://cdn.jsdelivr.net`.
+  2. **Code-Splitting Seller Core ([app-seller-core.js](app-seller-core.js), [app-core.js](app-core.js))**: tách 7 khối hàm chỉ phục vụ Seller/Staff (quản lý sản phẩm, công thức, nguyên liệu, kho, thống kê, đơn hàng Seller, khách quen, in phiếu, cài đặt, nhân viên) sang `./app-seller-core.js`; giữ `sellerDeleteCustomerReview` ở `app-core.js`; `nbEnsureSellerOps()` nạp tuần tự `./app-seller-core.js?v=20261209g` → `./features/nb-seller-ops.js?v=20261209g`; `navigate()` và `renderAll()` dùng `sellerLoadingView()` an toàn khi đang tải.
+  3. **Khử Waterfall ([app-core.js](app-core.js))**: `nbReloadAll()` chạy `nbLoadProducts()` và `nbLoadSettings()` song song ngay với `nbLoadAuthState()`, tách `nbLoadPaymentInfo()`, gọi `nbLoadCoupons({ silent: true })` (chỉ cập nhật `#nbPromoBannerBox`, cache `nb_active_coupons_cache` + `nb_active_coupons_cache_ts` 10 phút cho khách).
+  4. **LCP Hero 3D ([app-core.js](app-core.js), [food-3d-viewer.js](food-3d-viewer.js))**: luôn render `.nb-hero-food-fallback` với `loading="eager" fetchpriority="high" decoding="async"`; `mountHeroShowcase` dùng `requestIdleCallback(..., { timeout: 700 })` / `setTimeout(..., 250)`.
+  5. **Zero-CLS `+ Thêm` ([app-core.js](app-core.js))**: bỏ `showNotice()` khi thêm giỏ thành công trên `shop`/`detail`.
+- **Phần 2 — Sửa 4 lỗi ẩn & Edge Function**:
+  6. `nbMealPlan()` & `nbWeekPlan()` dùng tổ hợp chỉ số không cấp phát mảng trung gian (`1.59 ms` cho 7 ngày).
+  7. `updateCartQty()` xóa `State.cartNotes[id]` khi `next <= 0`; `reorderOrder()` dùng `Number(i.product_id || i.id)`; `src/tailwind-input.css` bổ sung `.backdrop-blur-xs`; `renderPolicy()` đổi `size-4.5` → `size-[18px]`.
+  8. Tạo [supabase/functions/nb-ai-nutrition/index.ts](supabase/functions/nb-ai-nutrition/index.ts) chuẩn Deno/Supabase Edge Function (CORS đầy đủ, fallback model `gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash`, hỗ trợ đủ 3 mode `chat`, `visual_search`, `fridge_chef`).
+  9. Nâng cache-busting đồng bộ lên `?v=20261209g` trên [index.html](index.html), [app-core.js](app-core.js) và [features/nb-shop-ux.js](features/nb-shop-ux.js).
+- **Kiểm thử (`./build-css.sh`, `node --check`, `http://127.0.0.1:8123/`)**:
+  - `./build-css.sh` (`104K`) & `node --check` 100% JS (`app-core.js`, `app-seller-core.js`, `3d-engine.js`, `food-3d-viewer.js`, `features/*.js`): `EXIT=0`.
+  - Browser QA Desktop `1440×900` & Mobile `390×844` (trạng thái khách): `app-seller-core.js` = `0` request, `nb-seller-ops.js` = `0` request, 10/10 file local tải `?v=20261209g` HTTP `200`, Hero fallback + `#nbHeroFoodCanvas` (`nb-canvas-ready`), `+ Thêm` có `#globalFeedback` rỗng (`0 px`), `.backdrop-blur-xs` trên `#nbQuickBagDrawer` & `#nbCheatRescueModal`, 7 icon `#/policy` đúng `18×18`, Mobile `0px` tràn ngang (`375.2px`), **0 lỗi JS/WebGL Console**.
