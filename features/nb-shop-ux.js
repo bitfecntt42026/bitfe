@@ -149,8 +149,13 @@
   window.nbM2SetQuickSort = function (val) {
     initStateDefaults();
     State.m2QuickSort = val || "default";
+    if (typeof window.nbInvalidateFilterCache === "function") window.nbInvalidateFilterCache();
     M2.emit3DEvent("nb:search:updated", { query: State.search || "", sort: State.m2QuickSort });
-    if (typeof window.renderAll === "function") window.renderAll();
+    if (State.route === "shop" && typeof window.nbRefreshShopGrid === "function") {
+      window.nbRefreshShopGrid();
+    } else if (typeof window.renderAll === "function") {
+      window.renderAll();
+    }
   };
 
   // Expose filter actions globally for inline onclick handlers
@@ -168,6 +173,7 @@
       else if (State.m2CalRange === "lt600") State.maxCalories = "600";
       else State.maxCalories = "";
     }
+    if (typeof window.nbInvalidateFilterCache === "function") window.nbInvalidateFilterCache();
     M2.emit3DEvent("nb:search:updated", {
       query: State.search || "",
       calRange: State.m2CalRange,
@@ -175,7 +181,26 @@
       onlyOrganic: State.m2OnlyOrganic,
       dietGoal: State.m2DietGoal
     });
-    if (typeof window.renderAll === "function") window.renderAll();
+    if (State.route === "shop" && typeof window.nbRefreshShopGrid === "function") {
+      const multiBar = document.getElementById("nbM2MultiFilterBar");
+      if (multiBar && typeof window._nbBuildMultiFilterBarHtml === "function") {
+        multiBar.outerHTML = window._nbBuildMultiFilterBarHtml();
+      }
+      document.querySelectorAll("[data-nb-organic-filter]").forEach((btn) => {
+        const active = !!State.m2OnlyOrganic;
+        btn.setAttribute("data-active", String(active));
+        btn.classList.toggle("border-[#234d38]", active);
+        btn.classList.toggle("bg-[#234d38]", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("shadow-2xs", active);
+        btn.classList.toggle("border-[#d8dfcf]", !active);
+        btn.classList.toggle("bg-white", !active);
+        btn.classList.toggle("text-[#234d38]", !active);
+      });
+      window.nbRefreshShopGrid();
+    } else if (typeof window.renderAll === "function") {
+      window.renderAll();
+    }
   };
 
   window.nbM2ApplySearchTerm = function (term) {
@@ -222,14 +247,9 @@
   // Build BMI/TDEE-matched personalized combo from live catalog
   function buildPersonalizedCombo(avail, health) {
     const mealTarget = Math.round((health.target || 1800) / 2.6);
-    const allergens = Array.isArray(health.allergens) ? health.allergens : [];
 
-    // Filter out items matching user's declared allergens
-    const safePool = avail.filter(p => {
-      if (!allergens.length) return true;
-      if (Array.isArray(p.allergens_declared) && p.allergens_declared.some(a => allergens.includes(a))) return false;
-      return true;
-    });
+    // Filter out items matching user's 7-key allergens
+    const safePool = avail.filter(p => !M2.productHasUserAllergen(p));
     const pool = safePool.length >= 3 ? safePool : avail;
 
     // Categorize into mains (meals) vs complements (drinks/snacks/groceries)
@@ -331,6 +351,13 @@
           State.sort || "default",
           State.vitaminQuery || "",
           State.maxCalories == null ? "" : State.maxCalories,
+          Array.isArray(State.diet) ? State.diet.join(",") : "",
+          Array.isArray(State.avoid) ? State.avoid.join(",") : "",
+          State.inStock ? "1" : "0",
+          State.onlyWish ? "1" : "0",
+          Array.isArray(State.wishlist) ? State.wishlist.join(",") : "",
+          State.onlyFit ? "1" : "0",
+          typeof window.nbUserAllergens === "function" ? window.nbUserAllergens().join(",") : "",
           State.m2CalRange || "",
           State.m2PriceRange || "",
           State.m2OnlyOrganic ? "1" : "0",
@@ -561,43 +588,40 @@
     }
 
     // 3. Upgrade renderHealthyFilters to include Multi-Criteria Smart Filter Bar
-    if (typeof window.renderHealthyFilters === "function" && !window.renderHealthyFilters.__m2Patched) {
-      const origHealthyFilters = window.renderHealthyFilters;
-      const wrappedHealthyFilters = function () {
-        initStateDefaults();
-        const baseHtml = origHealthyFilters.apply(this, arguments) || "";
-        const activeCount = countActiveM2Filters();
+    window._nbBuildMultiFilterBarHtml = function () {
+      initStateDefaults();
+      const activeCount = countActiveM2Filters();
 
-        const calOpts = [
-          { id: "lt300", label: M2.tr5("≤ 300 kcal", "≤ 300 kcal", "≤ 300 千卡", "≤ 300 kcal", "≤ 300 kcal") },
-          { id: "300_500", label: M2.tr5("300–500 kcal", "300–500 kcal", "300–500 千卡", "300–500 kcal", "300–500 kcal") },
-          { id: "lt600", label: M2.tr5("≤ 600 kcal", "≤ 600 kcal", "≤ 600 千卡", "≤ 600 kcal", "≤ 600 kcal") }
-        ];
-        const priceOpts = [
-          { id: "lt60k", label: M2.tr5("≤ 60k", "≤ 60k VND", "≤ 60k", "≤ 60k", "≤ 60k") },
-          { id: "60_120k", label: M2.tr5("60k–120k", "60k–120k", "60k–120k", "60k–120k", "60k–120k") },
-          { id: "gt120k", label: M2.tr5("> 120k", "> 120k VND", "> 120k", "> 120k", "> 120k") }
-        ];
-        const goalOpts = [
-          { id: "lose", label: M2.tr5("Giảm cân", "Fat Loss", "减脂低卡", "다이어트", "減量・低糖") },
-          { id: "muscle", label: M2.tr5("Tăng cơ (≥18g đạm)", "Muscle (≥18g P)", "增肌 (≥18g蛋白)", "고단백 (≥18g)", "高タンパク (≥18g)") },
-          { id: "keto", label: M2.tr5("Keto / Ít tinh bột", "Keto / Low-Carb", "生酮低碳", "키토/저탄수", "ケト・低糖質") },
-          { id: "vegan", label: M2.tr5("Thuần thực vật", "Plant-Based", "纯素轻食", "비건/식물성", "プラントベース") },
-          { id: "fiber", label: M2.tr5("Giàu chất xơ", "High Fiber", "高膳食纤维", "고식이섬유", "食物繊維豊富") }
-        ];
-        const proOpts = [
-          { id: 15, label: M2.tr5("≥ 15g Đạm", "≥ 15g P", "≥ 15g蛋白", "≥ 15g 단백질", "≥ 15g P") },
-          { id: 25, label: M2.tr5("≥ 25g Đạm", "≥ 25g P", "≥ 25g蛋白", "≥ 25g 단백질", "≥ 25g P") },
-          { id: 30, label: M2.tr5("≥ 30g Đạm", "≥ 30g P", "≥ 30g蛋白", "≥ 30g 단백질", "≥ 30g P") }
-        ];
-        const activeChips = [];
-        if (State.m2OnlyOrganic) activeChips.push({ lbl: M2.tr5("100% Hữu cơ", "100% Organic", "100%有机", "100% 유기농", "100%有機"), act: "nbM2SetFilter('m2OnlyOrganic',true)" });
-        if (State.m2CalRange !== "all") activeChips.push({ lbl: calOpts.find(x => x.id === State.m2CalRange)?.label || State.m2CalRange, act: `nbM2SetFilter('m2CalRange','${State.m2CalRange}')` });
-        if (State.m2PriceRange !== "all") activeChips.push({ lbl: priceOpts.find(x => x.id === State.m2PriceRange)?.label || State.m2PriceRange, act: `nbM2SetFilter('m2PriceRange','${State.m2PriceRange}')` });
-        if (State.m2DietGoal !== "all") activeChips.push({ lbl: goalOpts.find(x => x.id === State.m2DietGoal)?.label || State.m2DietGoal, act: `nbM2SetFilter('m2DietGoal','${State.m2DietGoal}')` });
-        if (Number(State.m2MinProtein) > 0) activeChips.push({ lbl: `≥ ${State.m2MinProtein}g P`, act: `nbM2SetFilter('m2MinProtein',${State.m2MinProtein})` });
+      const calOpts = [
+        { id: "lt300", label: M2.tr5("≤ 300 kcal", "≤ 300 kcal", "≤ 300 千卡", "≤ 300 kcal", "≤ 300 kcal") },
+        { id: "300_500", label: M2.tr5("300–500 kcal", "300–500 kcal", "300–500 千卡", "300–500 kcal", "300–500 kcal") },
+        { id: "lt600", label: M2.tr5("≤ 600 kcal", "≤ 600 kcal", "≤ 600 千卡", "≤ 600 kcal", "≤ 600 kcal") }
+      ];
+      const priceOpts = [
+        { id: "lt60k", label: M2.tr5("≤ 60k", "≤ 60k VND", "≤ 60k", "≤ 60k", "≤ 60k") },
+        { id: "60_120k", label: M2.tr5("60k–120k", "60k–120k", "60k–120k", "60k–120k", "60k–120k") },
+        { id: "gt120k", label: M2.tr5("> 120k", "> 120k VND", "> 120k", "> 120k", "> 120k") }
+      ];
+      const goalOpts = [
+        { id: "lose", label: M2.tr5("Giảm cân", "Fat Loss", "减脂低卡", "다이어트", "減量・低糖") },
+        { id: "muscle", label: M2.tr5("Tăng cơ (≥18g đạm)", "Muscle (≥18g P)", "增肌 (≥18g蛋白)", "고단백 (≥18g)", "高タンパク (≥18g)") },
+        { id: "keto", label: M2.tr5("Keto / Ít tinh bột", "Keto / Low-Carb", "生酮低碳", "키토/저탄수", "ケト・低糖質") },
+        { id: "vegan", label: M2.tr5("Thuần thực vật", "Plant-Based", "纯素轻食", "비건/식물성", "プラントベース") },
+        { id: "fiber", label: M2.tr5("Giàu chất xơ", "High Fiber", "高膳食纤维", "고식이섬유", "食物繊維豊富") }
+      ];
+      const proOpts = [
+        { id: 15, label: M2.tr5("≥ 15g Đạm", "≥ 15g P", "≥ 15g蛋白", "≥ 15g 단백질", "≥ 15g P") },
+        { id: 25, label: M2.tr5("≥ 25g Đạm", "≥ 25g P", "≥ 25g蛋白", "≥ 25g 단백질", "≥ 25g P") },
+        { id: 30, label: M2.tr5("≥ 30g Đạm", "≥ 30g P", "≥ 30g蛋白", "≥ 30g 단백질", "≥ 30g P") }
+      ];
+      const activeChips = [];
+      if (State.m2OnlyOrganic) activeChips.push({ lbl: M2.tr5("100% Hữu cơ", "100% Organic", "100%有机", "100% 유기농", "100%有機"), act: "nbM2SetFilter('m2OnlyOrganic',true)" });
+      if (State.m2CalRange !== "all") activeChips.push({ lbl: calOpts.find(x => x.id === State.m2CalRange)?.label || State.m2CalRange, act: `nbM2SetFilter('m2CalRange','${State.m2CalRange}')` });
+      if (State.m2PriceRange !== "all") activeChips.push({ lbl: priceOpts.find(x => x.id === State.m2PriceRange)?.label || State.m2PriceRange, act: `nbM2SetFilter('m2PriceRange','${State.m2PriceRange}')` });
+      if (State.m2DietGoal !== "all") activeChips.push({ lbl: goalOpts.find(x => x.id === State.m2DietGoal)?.label || State.m2DietGoal, act: `nbM2SetFilter('m2DietGoal','${State.m2DietGoal}')` });
+      if (Number(State.m2MinProtein) > 0) activeChips.push({ lbl: `≥ ${State.m2MinProtein}g P`, act: `nbM2SetFilter('m2MinProtein',${State.m2MinProtein})` });
 
-        const extraBar = `
+      return `
           <div id="nbM2MultiFilterBar" class="nb-m2-panel mt-3 p-3.5 sm:p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
@@ -639,8 +663,13 @@
                 </div>` : ""}
             </div>
           </div>`;
+    };
 
-        return baseHtml + extraBar;
+    if (typeof window.renderHealthyFilters === "function" && !window.renderHealthyFilters.__m2Patched) {
+      const origHealthyFilters = window.renderHealthyFilters;
+      const wrappedHealthyFilters = function () {
+        const baseHtml = origHealthyFilters.apply(this, arguments) || "";
+        return baseHtml + window._nbBuildMultiFilterBarHtml();
       };
       wrappedHealthyFilters.__m2Patched = true;
       window.renderHealthyFilters = wrappedHealthyFilters;
@@ -670,12 +699,14 @@
       const origRenderSmartCombos = window.renderSmartCombos;
       const wrappedSmartCombos = function () {
         initStateDefaults();
-        const avail = (State.products || []).filter(p =>
+        const allAvail = (State.products || []).filter(p =>
           p && p.is_active &&
           !(typeof window.isSample === "function" && window.isSample(p)) &&
           p.stock_quantity > 0 &&
           (typeof window.nbExpiryInfo !== "function" || window.nbExpiryInfo(p).status !== "expired")
         );
+        const safeAvail = allAvail.filter(p => !M2.productHasUserAllergen(p));
+        const avail = safeAvail.length >= 3 ? safeAvail : allAvail;
         if (avail.length < 3) return origRenderSmartCombos.apply(this, arguments);
 
         const health = M2.getHealthMetrics();
@@ -759,7 +790,7 @@
           </div>`;
 
         return `
-          <div class="nb-glass-card nb-specular-edge nb-reveal-3d relative z-10 mb-8 rounded-3xl border border-[#dce2d4] bg-gradient-to-br from-[#fafcf7] via-white to-[#f4f7ee] p-5 sm:p-6">
+          <div id="nbSmartCombosSection" class="nb-glass-card nb-specular-edge nb-reveal-3d relative z-10 mb-8 rounded-3xl border border-[#dce2d4] bg-gradient-to-br from-[#fafcf7] via-white to-[#f4f7ee] p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h2 class="text-lg sm:text-xl font-bold text-[#234d38] font-heading flex items-center gap-2">
@@ -790,7 +821,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div id="nbSmartCombosGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
               ${displayCombos.map((cb, cbIdx) => {
                 const totKcal = cb.items.reduce((s, p) => s + M2.getProductMacros(p).kcal, 0);
                 const totPro = cb.items.reduce((s, p) => s + M2.getProductMacros(p).protein, 0);
@@ -915,14 +946,13 @@
   function pickQuickViewPairings(product) {
     if (!product || !window.State) return [];
     const health = M2.getHealthMetrics();
-    const allergens = health.allergens || [];
     const avail = (State.products || []).filter(p =>
       p && p.is_active &&
       p.id !== product.id &&
       !(typeof window.isSample === "function" && window.isSample(p)) &&
       p.stock_quantity > 0 &&
       (typeof window.nbExpiryInfo !== "function" || window.nbExpiryInfo(p).status !== "expired") &&
-      !(Array.isArray(p.allergens_declared) && p.allergens_declared.some(a => allergens.includes(a)))
+      !M2.productHasUserAllergen(p)
     );
     if (!avail.length) return [];
 
@@ -1044,8 +1074,6 @@
   window.__nbValueSorterLoaded = true;
 
   let proSortMode = "default"; // default | protein_value | protein_density | low_kcal | high_fiber
-  let memoKey = "";
-  let memoResult = null;
 
   const getState = () => (window.NBM2 && window.NBM2.getState ? window.NBM2.getState() : window.State);
 
@@ -1092,35 +1120,6 @@
       return mb - ma;
     });
     return copy;
-  }
-
-  function buildFilterSignature(st) {
-    if (!st) return "";
-    const vs = st.visualSearch && Array.isArray(st.visualSearch.matchedIds) ? st.visualSearch.matchedIds.join(",") : "";
-    const userAl = typeof window.nbUserAllergens === "function" ? window.nbUserAllergens().join(",") : "";
-    return [
-      proSortMode,
-      st.category || "",
-      st.search || "",
-      st.sort || "",
-      st.vitaminQuery || "",
-      st.maxCalories || "",
-      Array.isArray(st.diet) ? st.diet.join(",") : "",
-      Array.isArray(st.avoid) ? st.avoid.join(",") : "",
-      st.inStock ? "1" : "0",
-      st.onlyWish ? "1" : "0",
-      st.onlyFit ? "1" : "0",
-      st.m2CalRange || "",
-      st.m2PriceRange || "",
-      st.m2OnlyOrganic ? "1" : "0",
-      st.m2DietGoal || "",
-      st.m2MinProtein || "",
-      st.m2QuickSort || "",
-      vs,
-      userAl,
-      (st.products || []).length,
-      st.language || "vi"
-    ].join("|");
   }
 
   function buildLeaderText(topItem, mode) {
@@ -1451,7 +1450,12 @@
   window.nbSelectTimeSlot = function (slot) {
     if (SLOT_META[slot]) {
       _selectedSlot = slot;
-      if (typeof window.renderAll === "function") window.renderAll();
+      const strip = document.getElementById("nbTimeOfDayStrip");
+      if (strip) {
+        strip.outerHTML = renderTimeOfDayStripHtml();
+      } else if (typeof window.renderAll === "function") {
+        window.renderAll();
+      }
     }
   };
 
@@ -1630,8 +1634,9 @@
         if (idx !== -1) {
           return html.slice(0, idx) + strip + "\n" + html.slice(idx);
         }
-        const alt = '<div id="nbMenuGridHeading"';
-        const idx2 = html.indexOf(alt);
+        let alt = '<div id="nbShopGridArea"';
+        let idx2 = html.indexOf(alt);
+        if (idx2 === -1) idx2 = html.indexOf('<div id="nbMenuGridHeading"');
         if (idx2 !== -1) {
           return html.slice(0, idx2) + strip + "\n" + html.slice(idx2);
         }
@@ -1947,7 +1952,7 @@
                   <div class="flex items-center justify-between gap-2 pt-0.5">
                     <span class="text-xs font-extrabold text-[#ea580c] tabular-nums">${fmtMoney(price)}</span>
                     <div class="flex items-center gap-1">
-                      <button type="button" onclick="nbOpenQuickView3D && nbOpenQuickView3D(${x.id})" class="rounded-full border border-[#d5decb] bg-[#f4f7ef] px-2 py-0.5 text-[10.5px] font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">3D</button>
+                      <button type="button" onclick="openQuickView(${x.id}, '3d')" class="rounded-full border border-[#d5decb] bg-[#f4f7ef] px-2 py-0.5 text-[10.5px] font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">3D</button>
                       <button type="button" onclick="nbAddPairToCart(${p.id}, ${x.id})" class="rounded-full bg-[#234d38] px-2.5 py-0.5 text-[10.5px] font-bold text-white hover:bg-[#173727] cursor-pointer">+ ${t5("Thêm đôi", "Add Pair", "一起加入", "함께 담기", "ペア追加")}</button>
                     </div>
                   </div>
@@ -2257,6 +2262,16 @@
 
   window.nbToggleAllergenShield = function () {
     _shieldOpen = !_shieldOpen;
+    const dock = document.getElementById("nbPersonalizationDock");
+    if (dock && typeof window.nbBuildPersonalizationDockHtml === "function") {
+      dock.outerHTML = window.nbBuildPersonalizationDockHtml();
+      return;
+    }
+    const card = document.getElementById("nbAllergenShieldCard");
+    if (card) {
+      card.outerHTML = renderAllergenShieldHtml();
+      return;
+    }
     if (typeof window.renderAll === "function") window.renderAll();
   };
 
@@ -2308,9 +2323,23 @@
       st.health.allergens = nextMerged;
     }
     syncQuickHealthAllergens(nextMerged);
+    if (typeof window.nbInvalidateFilterCache === "function") window.nbInvalidateFilterCache();
     try {
       window.dispatchEvent(new CustomEvent("nb:health:allergens-updated", { detail: { allergens: nextMerged, source: "dock" } }));
     } catch (_) {}
+    if (st && st.route === "shop") {
+      const dock = document.getElementById("nbPersonalizationDock");
+      if (dock && typeof window.nbBuildPersonalizationDockHtml === "function") {
+        dock.outerHTML = window.nbBuildPersonalizationDockHtml();
+      }
+      if (st.onlyFit && typeof window.nbRefreshShopGrid === "function") {
+        window.nbRefreshShopGrid();
+      } else {
+        decorateProductCardsWithAllergenPills();
+      }
+      if (typeof window.nbRefreshSmartCombosSection === "function") window.nbRefreshSmartCombosSection();
+      return;
+    }
     if (typeof window.renderAll === "function") window.renderAll();
   };
 
@@ -2323,9 +2352,23 @@
       if (st.profile && Array.isArray(st.profile.allergens)) st.profile.allergens = [];
     }
     syncQuickHealthAllergens([]);
+    if (typeof window.nbInvalidateFilterCache === "function") window.nbInvalidateFilterCache();
     try {
       window.dispatchEvent(new CustomEvent("nb:health:allergens-updated", { detail: { allergens: [], source: "dock" } }));
     } catch (_) {}
+    if (st && st.route === "shop") {
+      const dock = document.getElementById("nbPersonalizationDock");
+      if (dock && typeof window.nbBuildPersonalizationDockHtml === "function") {
+        dock.outerHTML = window.nbBuildPersonalizationDockHtml();
+      }
+      if (st.onlyFit && typeof window.nbRefreshShopGrid === "function") {
+        window.nbRefreshShopGrid();
+      } else {
+        decorateProductCardsWithAllergenPills();
+      }
+      if (typeof window.nbRefreshSmartCombosSection === "function") window.nbRefreshSmartCombosSection();
+      return;
+    }
     if (typeof window.renderAll === "function") window.renderAll();
   };
 
@@ -2594,6 +2637,16 @@
     }
   };
 
+  window.nbOpenPersonalizationTab = function (tab) {
+    _activeTab = tab || "";
+    const dock = document.getElementById("nbPersonalizationDock");
+    if (dock && typeof window.nbBuildPersonalizationDockHtml === "function") {
+      dock.outerHTML = window.nbBuildPersonalizationDockHtml();
+    } else if (typeof window.renderAll === "function") {
+      window.renderAll();
+    }
+  };
+
   window.nbJumpToDockTdee = function () {
     if (_activeTab !== "tdee") window.nbTogglePersonalizationTab("tdee");
     const dock = document.getElementById("nbPersonalizationDock");
@@ -2688,7 +2741,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261209e";
+      s.src = "./features/nb-fridge-chef.js?v=20261209f";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2728,7 +2781,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261209e";
+      s.src = "./features/nb-cheat-rescue.js?v=20261209f";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

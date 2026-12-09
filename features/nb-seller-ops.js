@@ -30,7 +30,7 @@
   function initAdminState() {
     if (!window.State) return;
     if (State.m2OrderQuickFilter === undefined) State.m2OrderQuickFilter = "all"; // all | urgent_15m | vietqr_unpaid | high_cod | today
-    if (State.m2OrderSlotFilter === undefined) State.m2OrderSlotFilter = "all";   // all | morning | lunch | evening
+    if (State.ordersSlotFilter === undefined) State.ordersSlotFilter = "all";   // all | morning | lunch | evening
     if (State.m2StockThreshold === undefined) State.m2StockThreshold = 5;
     if (State.m2StockKindFilter === undefined) State.m2StockKindFilter = "all";   // all | import | loss | adjust
     if (State.m2StockReasonQuery === undefined) State.m2StockReasonQuery = "";
@@ -42,6 +42,10 @@
   window.nbM2SetReviewFilter = function (key, val) {
     initAdminState();
     State[key] = key === "m2ReviewStarMode" && State[key] === val ? "all" : val;
+    if (key === "m2ReviewStarMode") {
+      State.sellerReviewsFilter = (State.m2ReviewStarMode === "unreplied" || State.m2ReviewStarMode === "low")
+        ? State.m2ReviewStarMode : "all";
+    }
     if (key === "m2ReviewSearch") {
       clearTimeout(_reviewSearchTimer);
       _reviewSearchTimer = setTimeout(() => {
@@ -64,7 +68,8 @@
 
   window.nbM2SetOrderSlotFilter = function (slot) {
     initAdminState();
-    State.m2OrderSlotFilter = State.m2OrderSlotFilter === slot ? "all" : slot;
+    const cur = State.ordersSlotFilter || "all";
+    State.ordersSlotFilter = cur === slot ? "all" : slot;
     if (typeof window.renderAll === "function") window.renderAll();
   };
 
@@ -229,7 +234,7 @@
             { id: "morning", lbl: `${M2.tr5("Sáng 08–10h", "Morning", "早间", "오전", "午前")} (${slots.morning})` },
             { id: "lunch", lbl: `${M2.tr5("Trưa 11–13h", "Lunch", "午间", "점심", "昼")} (${slots.lunch})` },
             { id: "evening", lbl: `${M2.tr5("Chiều tối 17–19h", "Evening", "晚间", "저녁", "夕方")} (${slots.evening})` }
-          ].map(s => `<button type="button" onclick="nbM2SetOrderSlotFilter('${s.id}')" data-active="${State.m2OrderSlotFilter === s.id}" class="nb-m2-chip text-[11px]">${s.lbl}</button>`).join("")}
+          ].map(s => `<button type="button" onclick="nbM2SetOrderSlotFilter('${s.id}')" data-active="${(State.ordersSlotFilter || "all") === s.id}" class="nb-m2-chip text-[11px]">${s.lbl}</button>`).join("")}
         </div>
         ${topCats.length ? `
           <div id="nbM2CatMixStrip" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#eef2e8] text-[11px] tabular-nums">
@@ -311,6 +316,7 @@
                 <span class="font-bold">${M2.escHtml(nameOf(product))}</span>
                 <span class="tabular-nums">${isExp ? M2.tr5("Hết hạn", "Expired", "已过期", "만료", "期限切れ") : M2.tr5(`Còn ${info.daysLeft ?? 1} ngày`, `${info.daysLeft ?? 1}d left`, `剩${info.daysLeft ?? 1}天`, `${info.daysLeft ?? 1}일 남음`, `残${info.daysLeft ?? 1}日`)}</span>
                 <button type="button" onclick="nbM2PrefillLossForm(${product.id})" class="rounded-lg bg-white border border-orange-300 px-2 py-0.5 text-[10px] font-bold text-orange-900 hover:bg-orange-100 cursor-pointer">${M2.tr5("Xử lý", "Handle", "处理", "처리", "対応")}</button>
+                ${isExp ? `<button type="button" onclick="typeof toggleArchiveProduct==='function'&&toggleArchiveProduct(${product.id})" class="rounded-lg bg-white border border-red-300 px-2 py-0.5 text-[10px] font-bold text-red-700 hover:bg-red-50 cursor-pointer">🗑️ ${M2.tr5("Ẩn khỏi kệ", "Archive", "下架", "숨기기", "非公開")}</button>` : ""}
               </div>`;
           }).join("")}
         </div>
@@ -725,17 +731,6 @@
                 </div>`;
             }).join("")}
           </div>` : `<p class="text-xs font-semibold text-emerald-700">✓ ${M2.tr5(`Tất cả sản phẩm đều có tồn kho > ${State.m2StockThreshold}.`, `All active products have stock > ${State.m2StockThreshold}.`, `所有在售商品库存均高于 ${State.m2StockThreshold}。`, `모든 상품의 재고가 ${State.m2StockThreshold}개 초과입니다.`, `全商品の在庫が ${State.m2StockThreshold} を上回っています。`)}</p>`}
-        ${alerts.expired.length ? `
-          <div class="space-y-1.5 pt-2 border-t border-red-200">
-            <p class="text-xs font-bold text-red-700">⛔ ${M2.tr5("Sản phẩm đã hết hạn — nên ẩn ngay khỏi kệ:", "Expired products — archive immediately:", "已过期商品 — 建议立即下架:", "유통기한 만료 — 즉시 숨김 권장:", "期限切れ商品 — 非公開推奨:")}</p>
-            <div class="flex flex-wrap gap-2">
-              ${alerts.expired.map(({ p }) => `
-                <button type="button" onclick="typeof toggleArchiveProduct==='function'&&toggleArchiveProduct(${p.id})"
-                  class="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-white px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50 cursor-pointer">
-                  🗑️ ${M2.escHtml(nameOf(p))} (${M2.tr5("Ẩn khỏi kệ", "Archive", "下架", "숨기기", "非公開")})
-                </button>`).join("")}
-            </div>
-          </div>` : ""}
         ${buildExpiryRadarBanner()}
       </div>`;
   }
@@ -1012,8 +1007,8 @@
         else if (qf === "vietqr_unpaid") list = list.filter(o => o.method === "bank_transfer" && o.payment === "unpaid" && o.status !== "cancelled");
         else if (qf === "high_cod") list = list.filter(o => o.method === "cod" && Number(o.total || 0) >= 300000 && o.status !== "cancelled");
         else if (qf === "today") list = list.filter(o => isTodayVN(o.created_at));
-        if (State.m2OrderSlotFilter && State.m2OrderSlotFilter !== "all") {
-          list = list.filter(o => detectOrderSlot(o) === State.m2OrderSlotFilter);
+        if (State.ordersSlotFilter && State.ordersSlotFilter !== "all") {
+          list = list.filter(o => detectOrderSlot(o) === State.ordersSlotFilter);
         }
         return list;
       };
@@ -1021,20 +1016,19 @@
       window.nbFilteredOrders = wrappedFilteredOrders;
     }
 
-    // 2. Enhance renderSellerOrders with Quick Ops Filter Bar & Low-Stock Watch
+    // 2. Enhance renderSellerOrders with Quick Ops Filter Bar & Low-Stock Watch (orders tab only)
     if (typeof window.renderSellerOrders === "function" && !window.renderSellerOrders.__m2Patched) {
       const origRenderSellerOrders = window.renderSellerOrders;
       const wrappedRenderSellerOrders = function () {
         const html = origRenderSellerOrders.apply(this, arguments) || "";
+        if (window.State && State.sellerOrdersTab === "customers") return html;
         const toolbar = buildOrdersQuickToolbar();
-        const idx = html.indexOf("</h1>");
-        if (idx !== -1) {
-          const sectionHeaderEnd = html.indexOf("</div>", html.indexOf("</div>", idx) + 6);
-          if (sectionHeaderEnd !== -1) {
-            return html.slice(0, sectionHeaderEnd + 6) + "\n" + toolbar + html.slice(sectionHeaderEnd + 6);
-          }
+        const anchor = "<!-- NB_SELLER_ORDERS_TOOLBAR_ANCHOR -->";
+        const anchorIdx = html.indexOf(anchor);
+        if (anchorIdx !== -1) {
+          return html.slice(0, anchorIdx + anchor.length) + "\n" + toolbar + html.slice(anchorIdx + anchor.length);
         }
-        return toolbar + html;
+        return html;
       };
       wrappedRenderSellerOrders.__m2Patched = true;
       window.renderSellerOrders = wrappedRenderSellerOrders;
@@ -1074,8 +1068,15 @@
       const origRenderReviews = window.renderSellerReviewsTab;
       const wrappedRenderReviews = function () {
         initAdminState();
+        if (State.sellerReviewsFilter === "unreplied" || State.sellerReviewsFilter === "low") {
+          State.m2ReviewStarMode = State.sellerReviewsFilter;
+        } else if (State.m2ReviewStarMode !== "high") {
+          State.m2ReviewStarMode = "all";
+        }
         const bar = buildReviewTemplatesBar();
         const origAll = State.allSellerReviews;
+        const origFilter = State.sellerReviewsFilter;
+        if (State.m2ReviewStarMode === "high") State.sellerReviewsFilter = "all";
         if (Array.isArray(origAll) && (State.m2ReviewSearch || State.m2ReviewStarMode !== "all")) {
           const qNorm = M2.stripVN(State.m2ReviewSearch || "");
           State.allSellerReviews = origAll.filter(r => {
@@ -1096,6 +1097,7 @@
           html = origRenderReviews.apply(this, arguments) || "";
         } finally {
           State.allSellerReviews = origAll;
+          State.sellerReviewsFilter = origFilter;
         }
         return bar + html;
       };
@@ -1640,20 +1642,19 @@
 
   // ---- 4. Plug-and-Play Hooks (Seller KDS & Zalo EOD) -----------------------
   function installHooks() {
-    // Wrap renderSellerOrders to inject KDS & Zalo EOD bar
+    // Wrap renderSellerOrders to inject KDS & Zalo EOD bar (orders tab only)
     if (typeof window.renderSellerOrders === "function" && !window.renderSellerOrders.__nbKdsPatched) {
       const origSellerOrders = window.renderSellerOrders;
       const wrappedSellerOrders = function () {
         const html = origSellerOrders.apply(this, arguments) || "";
+        if (window.State && State.sellerOrdersTab === "customers") return html;
         const bar = buildSellerKdsOpsBar();
-        const h1End = html.indexOf("</h1>");
-        if (h1End !== -1) {
-          const divAfter = html.indexOf("</div>", h1End);
-          if (divAfter !== -1) {
-            return html.slice(0, divAfter + 6) + "\n" + bar + html.slice(divAfter + 6);
-          }
+        const anchor = "<!-- NB_SELLER_ORDERS_TOOLBAR_ANCHOR -->";
+        const anchorIdx = html.indexOf(anchor);
+        if (anchorIdx !== -1) {
+          return html.slice(0, anchorIdx + anchor.length) + "\n" + bar + html.slice(anchorIdx + anchor.length);
         }
-        return bar + html;
+        return html;
       };
       wrappedSellerOrders.__nbKdsPatched = true;
       window.renderSellerOrders = wrappedSellerOrders;

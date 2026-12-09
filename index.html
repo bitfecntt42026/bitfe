@@ -31,7 +31,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209e">
+  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209f">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="importmap">
     {
@@ -41,16 +41,16 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./3d-effects.css?v=20261209e">
-  <script defer src="./app-core.js?v=20261209e"></script>
-  <script defer src="./food-3d-viewer.js?v=20261209e"></script>
-  <script defer src="./3d-engine.js?v=20261209e"></script>
+  <link rel="stylesheet" href="./3d-effects.css?v=20261209f">
+  <script defer src="./app-core.js?v=20261209f"></script>
+  <script defer src="./food-3d-viewer.js?v=20261209f"></script>
+  <script defer src="./3d-engine.js?v=20261209f"></script>
   <!-- [M2 Features] Consolidated 5-bundle architecture -->
-  <link rel="stylesheet" href="./features/nb-features.css?v=20261209e">
-  <script defer src="./features/nb-core.js?v=20261209e"></script>
-  <script defer src="./features/nb-shop-ux.js?v=20261209e"></script>
-  <script defer src="./features/nb-nutrition-ai.js?v=20261209e"></script>
-  <script defer src="./features/nb-checkout-flow.js?v=20261209e"></script>
+  <link rel="stylesheet" href="./features/nb-features.css?v=20261209f">
+  <script defer src="./features/nb-core.js?v=20261209f"></script>
+  <script defer src="./features/nb-shop-ux.js?v=20261209f"></script>
+  <script defer src="./features/nb-nutrition-ai.js?v=20261209f"></script>
+  <script defer src="./features/nb-checkout-flow.js?v=20261209f"></script>
   <style>
     /* BẢNG 10 MÀU CHUẨN ĐỒNG NHẤT CỦA NOURISHBITFE */
     :root {
@@ -376,16 +376,14 @@
       mask-image: linear-gradient(to right, black 92%, transparent 100%);
     }
 
-    /* Hiệu ứng ảnh hiện mượt (Image Blur-Up Reveal) */
+    /* Hiệu ứng ảnh hiện mượt (Image Fade-In Reveal, zero GPU blur) */
     .nb-img-reveal {
       opacity: 0;
-      filter: blur(6px);
-      transform: scale(1.03);
-      transition: opacity 0.35s ease, filter 0.35s ease, transform 0.45s ease;
+      transform: scale(1.02);
+      transition: opacity 0.3s ease, transform 0.38s ease;
     }
     .nb-img-loaded {
       opacity: 1;
-      filter: blur(0);
       transform: scale(1);
     }
 

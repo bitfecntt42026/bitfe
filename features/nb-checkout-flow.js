@@ -745,29 +745,12 @@
         : `<div class="nb-m2-alert-card nb-m2-alert-warn mb-4 text-xs"><b>! VietQR:</b> ${M2.tr5("Cửa hàng chưa cấu hình ngân hàng VietQR. Khuyên dùng COD.", "Store VietQR bank is not configured yet. COD is recommended.", "店铺尚未配置 VietQR 银行账户，建议改用 COD。", "매장 VietQR 계좌가 미설정 상태입니다. COD를 권장합니다.", "店舗のVietQR口座が未設定のためCODを推奨します。")}</div>`)
       : `<div class="nb-m2-alert-card nb-m2-alert-ok mb-4 text-xs"><b>✓ COD:</b> ${M2.tr5(`Thanh toán ${M2.fmtMoney(pricing.total)} khi nhận hàng · Hệ thống sẽ tự động kiểm tra tồn kho thực tế trước khi gửi đơn.`, `Pay ${M2.fmtMoney(pricing.total)} on delivery · Live stock is automatically verified before placing order.`, `货到付款 ${M2.fmtMoney(pricing.total)} · 下单前将自动校验实时库存。`, `수령 시 ${M2.fmtMoney(pricing.total)} 결제 · 주문 전 실시간 재고를 자동 확인합니다.`, `代金引換 ${M2.fmtMoney(pricing.total)}・注文確定前にリアルタイム在庫を自動検証します。`)}</div>`;
 
-    const subtotal = selected.reduce((s, i) => s + (Number(i.price_vnd) || 0) * (Number(i.quantity) || 1), 0);
-    const eligibleCoupons = evaluateBestCoupons(subtotal).filter(c => c.eligible);
-    if (eligibleCoupons.length) {
-      M2.emit3DEvent("nb:checkout:coupon-ready", { bestCode: eligibleCoupons[0].code, maxSaving: eligibleCoupons[0].saving });
-    }
-    const checkoutCouponBar = eligibleCoupons.length ? `
-      <div id="nbM2CheckoutCouponBar" class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce2d4] bg-white px-3.5 py-2.5 text-xs">
-        <span class="font-bold text-[#173727]">🏷️ ${M2.tr5("Mã giảm giá dùng ngay tại thanh toán:", "Instant Checkout Coupons:", "结账立减优惠码：", "결제 즉시 적용 쿠폰:", "今すぐ使えるクーポン:")}</span>
-        <div class="flex flex-wrap gap-1.5">
-          ${eligibleCoupons.slice(0, 3).map(c => {
-            const isApplied = State.coupon === c.code;
-            return `<button type="button" onclick="nbM2ApplyBestCoupon('${M2.escHtml(c.code)}')" class="nb-m2-chip ${isApplied ? "nb-m2-chip-active" : ""} text-[11px]"><b>${M2.escHtml(c.code)}</b> <span>${c.saving > 0 ? `-${M2.fmtMoney(c.saving)}` : "Freeship"}</span></button>`;
-          }).join("")}
-        </div>
-      </div>` : "";
-
     return `
       <div id="nbM2CheckoutGuard" class="mb-4 space-y-2.5">
         ${issues.length ? buildStockAlertBox(issues) : ""}
         ${buildAllergenAlertBox(allergenFlags)}
         ${errBanner}
         ${payStatus}
-        ${checkoutCouponBar}
         ${buildCheckoutEtaBanner()}
       </div>`;
   }
@@ -839,7 +822,7 @@
           window.NBM2._maybeAutoApplyBestCoupon();
         }
         let html = origRenderCheckout.apply(this, arguments) || "";
-        if (html.indexOf("nbM2CartOptimizer") === -1 && html.indexOf("nbBestCouponAutoBar") === -1 && window.NBM2 && typeof window.NBM2._buildBestCouponAutoBarHtml === "function") {
+        if (html.indexOf("nbBestCouponAutoBar") === -1 && window.NBM2 && typeof window.NBM2._buildBestCouponAutoBarHtml === "function") {
           const bar = window.NBM2._buildBestCouponAutoBarHtml();
           if (bar) {
             const h1End = html.indexOf("</h1>");
@@ -1433,11 +1416,12 @@
       return;
     }
     if (!barHtml) return;
-    const heading = document.getElementById("nbMenuGridHeading");
-    if (heading && heading.parentNode) {
+    const gridArea = document.getElementById("nbShopGridArea");
+    const target = (gridArea && gridArea.parentNode) ? gridArea : document.getElementById("nbMenuGridHeading");
+    if (target && target.parentNode) {
       const wrap = document.createElement("div");
       wrap.innerHTML = barHtml;
-      if (wrap.firstElementChild) heading.parentNode.insertBefore(wrap.firstElementChild, heading);
+      if (wrap.firstElementChild) target.parentNode.insertBefore(wrap.firstElementChild, target);
     }
   };
 
@@ -1449,8 +1433,9 @@
         const html = origShop.apply(this, arguments) || "";
         const bar = buildLiveCartMacroBarHtml();
         if (!bar) return html;
-        const anchor = '<div id="nbMenuGridHeading"';
-        const idx = html.indexOf(anchor);
+        const gridAnchor = '<div id="nbShopGridArea"';
+        let idx = html.indexOf(gridAnchor);
+        if (idx === -1) idx = html.indexOf('<div id="nbMenuGridHeading"');
         if (idx !== -1) {
           return html.slice(0, idx) + bar + "\n" + html.slice(idx);
         }
@@ -1810,11 +1795,21 @@
     const m = saveTdeeProfile(tdeeForm);
     window.nbCloseQuickTdeeModal();
     const goalMap = { lose: "lose", maintain: "keep", gain: "gain" };
-    if (typeof window.nbUpdateMealPlanner === "function") {
+    if (typeof window.nbApplyMealPlannerPreset === "function") {
+      window.nbApplyMealPlannerPreset({
+        kcalTarget: Number(kcalForPlanner) || 900,
+        goal: goalMap[tdeeForm.goal] || "keep",
+        open: true
+      });
+    } else if (typeof window.nbUpdateMealPlanner === "function") {
       window.nbUpdateMealPlanner("kcalTarget", Number(kcalForPlanner) || 900);
       window.nbUpdateMealPlanner("goal", goalMap[tdeeForm.goal] || "keep");
     }
-    if (typeof window.renderAll === "function") window.renderAll();
+    if (typeof window.nbOpenPersonalizationTab === "function") {
+      window.nbOpenPersonalizationTab("planner");
+    } else if (typeof window.renderAll === "function") {
+      window.renderAll();
+    }
     const plannerEl = document.getElementById("nbBudgetPlannerCard");
     if (plannerEl && plannerEl.scrollIntoView) {
       plannerEl.scrollIntoView({ behavior: "smooth", block: "center" });

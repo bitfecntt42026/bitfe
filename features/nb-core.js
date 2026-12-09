@@ -198,6 +198,21 @@
       return Array.from(out);
     }
 
+    function productHasUserAllergen(p, customAllergens) {
+      if (!p) return false;
+      const userList = Array.isArray(customAllergens)
+        ? normalizeAllergenList(customAllergens)
+        : getMergedAllergens();
+      if (!userList.length) return false;
+      let prodList = [];
+      if (typeof window.nbAllergens === "function") {
+        prodList = normalizeAllergenList(window.nbAllergens(p));
+      } else if (Array.isArray(p.allergens_declared)) {
+        prodList = normalizeAllergenList(p.allergens_declared);
+      }
+      return prodList.some((k) => userList.includes(k));
+    }
+
     const eventLog = [];
     function emit3DEvent(name, detail) {
       const payload = Object.assign({ timestamp: Date.now(), source: "M2" }, detail || {});
@@ -460,8 +475,7 @@
             try { langChangeHooks[i](cur); } catch (e) { console.error("[NBM2 langHook]", e); }
           }
         };
-        if (typeof queueMicrotask === "function") queueMicrotask(runHooks);
-        else Promise.resolve().then(runHooks);
+        Promise.resolve(res).then(runHooks);
         return res;
       };
       wrappedSel.__nbM2LangPatched = true;
@@ -566,6 +580,7 @@
       getQuickAllergens,
       saveQuickAllergens,
       getMergedAllergens,
+      productHasUserAllergen,
       emit3DEvent,
       eventLog,
       getState,

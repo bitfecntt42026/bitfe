@@ -683,6 +683,10 @@
     if (s.onVis) document.removeEventListener("visibilitychange", s.onVis);
     if (s.heroEl && s.onPointerMove) s.heroEl.removeEventListener("pointermove", s.onPointerMove);
     if (s.heroEl && s.onPointerLeave) s.heroEl.removeEventListener("pointerleave", s.onPointerLeave);
+    if (s.onInvalidateRect) {
+      window.removeEventListener("scroll", s.onInvalidateRect);
+      window.removeEventListener("resize", s.onInvalidateRect);
+    }
     if (s.scene) disposeObject3D(s.scene);
     if (s.renderer) { try { s.renderer.dispose(); } catch (_) {} }
   }
@@ -848,9 +852,14 @@
       const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
       scene.add(quad);
 
+      let cachedHeroRect = null;
+      session.onInvalidateRect = () => { cachedHeroRect = null; };
+      window.addEventListener("scroll", session.onInvalidateRect, { passive: true });
+      window.addEventListener("resize", session.onInvalidateRect, { passive: true });
+
       if (isFinePointer() && !prefersReducedMotion()) {
         session.onPointerMove = (e) => {
-          const r = heroEl.getBoundingClientRect();
+          const r = cachedHeroRect || (cachedHeroRect = heroEl.getBoundingClientRect());
           if (!r.width || !r.height) return;
           session.mx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
           session.my = 1.0 - Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
@@ -867,6 +876,7 @@
         session.ro = new ResizeObserver(() => {
           if (session.destroyed) return;
           const r = heroEl.getBoundingClientRect();
+          cachedHeroRect = r;
           const w = Math.max(260, Math.round(r.width));
           const h = Math.max(200, Math.round(r.height));
           renderer.setPixelRatio(nbCapPixelRatio());
@@ -1174,6 +1184,8 @@
   }
 
   function createVeinedLeafTexture(THREE, baseHex = "#347846", veinHex = "#8fd194") {
+    const cacheKey = `leaf:${baseHex}:${veinHex}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
     const c = document.createElement("canvas");
     c.width = 128;
     c.height = 256;
@@ -1203,12 +1215,14 @@
       ctx.quadraticCurveTo(36, y - 14, 10, y - 26);
       ctx.stroke();
     }
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
+    _sharedTexCache[cacheKey] = tex;
     return tex;
   }
 
   function createTomatoCutTexture(THREE) {
+    if (_sharedTexCache.tomatoCut) return _sharedTexCache.tomatoCut;
     const c = document.createElement("canvas");
     c.width = 128;
     c.height = 128;
@@ -1238,12 +1252,14 @@
       ctx.ellipse(x, y, 3, 5, 0.2, 0, Math.PI * 2);
       ctx.fill();
     });
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
+    _sharedTexCache.tomatoCut = tex;
     return tex;
   }
 
   function createSalmonFilletTexture(THREE) {
+    if (_sharedTexCache.salmonFillet) return _sharedTexCache.salmonFillet;
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -1275,12 +1291,15 @@
     ctx.fillStyle = sear;
     ctx.fillRect(0, 0, 256, 256);
 
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
+    _sharedTexCache.salmonFillet = tex;
     return tex;
   }
 
   function createGrillMarksTexture(THREE, baseHex = "#f0d5a8", searHex = "rgba(128, 72, 24, 0.56)") {
+    const cacheKey = `grill:${baseHex}:${searHex}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -1308,12 +1327,14 @@
       ctx.stroke();
     }
 
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
+    _sharedTexCache[cacheKey] = tex;
     return tex;
   }
 
   function createBrownRiceTexture(THREE) {
+    if (_sharedTexCache.brownRice) return _sharedTexCache.brownRice;
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -1334,16 +1355,18 @@
       ctx.fill();
       ctx.restore();
     }
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(2, 2);
+    _sharedTexCache.brownRice = tex;
     return tex;
   }
 
   // Fluffy Tri-Color Organic Quinoa & Minced Herb Bed Texture
   function createQuinoaGrainBedTexture(THREE) {
+    if (_sharedTexCache.quinoaBed) return _sharedTexCache.quinoaBed;
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -1367,16 +1390,18 @@
         ctx.stroke();
       }
     }
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(2.4, 2.4);
+    _sharedTexCache.quinoaBed = tex;
     return tex;
   }
 
   // Dark-Emerald Curly Organic Kale & Herb Bed Texture (for Chicken Kale Salad)
   function createKaleBedTexture(THREE) {
+    if (_sharedTexCache.kaleBed) return _sharedTexCache.kaleBed;
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -1393,16 +1418,19 @@
       ctx.ellipse(px, py, 9 + (i % 6), 5 + (i % 4), (i % 8) * 0.4, 0, Math.PI * 2);
       ctx.fill();
     }
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(2, 2);
+    _sharedTexCache.kaleBed = tex;
     return tex;
   }
 
   // Luxury Laser-Etched Bamboo Cap Top Seal Texture (visible in Top-down 3D preset)
   function createBambooCapTopTexture(THREE, light = "#d6ae7c", dark = "#a57948") {
+    const cacheKey = `bambooCap:${light}:${dark}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -1468,12 +1496,14 @@
     ctx.fillText("100% ORGANIC", cx, cy - 52);
     ctx.restore();
 
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
+    _sharedTexCache[cacheKey] = tex;
     return tex;
   }
 
   function createAlmondSkinTexture(THREE) {
+    if (_sharedTexCache.almondSkin) return _sharedTexCache.almondSkin;
     const c = document.createElement("canvas");
     c.width = 128;
     c.height = 128;
@@ -1493,13 +1523,15 @@
       ctx.bezierCurveTo(x + 2, 42, x - 2, 86, x, 128);
       ctx.stroke();
     }
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
+    _sharedTexCache.almondSkin = tex;
     return tex;
   }
 
   // Persian Seeded Cucumber Coin Cross-Section Texture (jade rind + translucent radial seed pockets)
   function createCucumberSliceTexture(THREE) {
+    if (_sharedTexCache.cucumberSlice) return _sharedTexCache.cucumberSlice;
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -1546,13 +1578,16 @@
       }
     }
 
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
+    _sharedTexCache.cucumberSlice = tex;
     return tex;
   }
 
   // Organic Cold-Pressed Smoothie Swirl & Chia Fleck Texture
   function createSmoothieSwirlTexture(THREE, subtype = "green") {
+    const cacheKey = `smoothie:${subtype}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
     const c = document.createElement("canvas");
     c.width = 512;
     c.height = 512;
@@ -1595,10 +1630,11 @@
       ctx.fill();
     }
 
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
+    _sharedTexCache[cacheKey] = tex;
     return tex;
   }
 
@@ -2972,6 +3008,7 @@
   }
 
   function createShrimpTexture(THREE) {
+    if (_sharedTexCache.shrimp) return _sharedTexCache.shrimp;
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 128;
@@ -3001,8 +3038,9 @@
     ctx.fillStyle = ridge;
     ctx.fillRect(0, 0, 256, 128);
 
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
+    _sharedTexCache.shrimp = tex;
     return tex;
   }
 
@@ -5912,20 +5950,30 @@
         const instancedFX = createInstancedAmbientFX(THREE, 24, 5, 2.4);
         showcaseGroup.add(instancedFX.group);
 
-        // Passive Scroll Storytelling tracker
-        const computeScrollProgress = () => {
+        // Passive Scroll Storytelling tracker (rAF-throttled) + cached stage rect
+        let cachedStageRect = null;
+        let scrollTicking = false;
+        const updateScrollProgress = () => {
+          scrollTicking = false;
+          if (session.destroyed) return;
           const r = heroEl.getBoundingClientRect();
           const h = Math.max(260, r.height);
           const raw = -r.top / (h * 0.95);
           session.targetScrollP = Math.max(0, Math.min(1, raw));
         };
-        session.onScroll = computeScrollProgress;
+        session.onScroll = () => {
+          cachedStageRect = null;
+          if (!scrollTicking) {
+            scrollTicking = true;
+            requestAnimationFrame(updateScrollProgress);
+          }
+        };
         window.addEventListener("scroll", session.onScroll, { passive: true });
-        computeScrollProgress();
+        updateScrollProgress();
 
         if (isFinePointer() && !prefersReducedMotion()) {
           session.onPointerMove = (e) => {
-            const r = stageEl.getBoundingClientRect();
+            const r = cachedStageRect || (cachedStageRect = stageEl.getBoundingClientRect());
             if (!r.width || !r.height) return;
             session.mx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
             session.my = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
@@ -5973,6 +6021,7 @@
           session.ro = new ResizeObserver(() => {
             if (session.destroyed) return;
             const r = stageEl.getBoundingClientRect();
+            cachedStageRect = r;
             const w = Math.max(220, Math.round(r.width));
             const h = Math.max(200, Math.round(r.height));
             renderer.setPixelRatio(nbCapPixelRatio());
@@ -6917,6 +6966,8 @@
       const rect = containerEl.getBoundingClientRect();
       const width = Math.max(240, Math.round(rect.width));
       const height = Math.max(240, Math.round(rect.height));
+      session.viewW = width;
+      session.viewH = height;
 
       if (!_qvRenderer) {
         _qvRendererCreations++;
@@ -7048,7 +7099,12 @@
         const hsNodes = hotspotLayer.querySelectorAll("[data-nb-hotspot-idx]");
         hsNodes.forEach((el, idx) => {
           if (anchors[idx]) {
-            session.hotspots.push({ el, localPos: anchors[idx].clone(), worldVec: new THREE.Vector3() });
+            session.hotspots.push({
+              el,
+              localPos: anchors[idx].clone(),
+              worldVec: new THREE.Vector3(),
+              halfW: (el.offsetWidth || 96) / 2 + 10
+            });
           }
         });
       }
@@ -7125,6 +7181,12 @@
           const r = containerEl.getBoundingClientRect();
           const w = Math.max(200, Math.round(r.width));
           const h = Math.max(200, Math.round(r.height));
+          session.viewW = w;
+          session.viewH = h;
+          for (let i = 0; i < session.hotspots.length; i++) {
+            const hs = session.hotspots[i];
+            if (hs && hs.el) hs.halfW = (hs.el.offsetWidth || 96) / 2 + 10;
+          }
           _qvRenderer.setPixelRatio(nbCapPixelRatio());
           _qvRenderer.setSize(w, h, false);
           camera.aspect = w / h;
@@ -7212,14 +7274,14 @@
 
       function updateHotspots() {
         if (!session.hotspots.length) return;
-        const w = containerEl.clientWidth || 280;
-        const h = containerEl.clientHeight || 272;
+        const w = session.viewW || 280;
+        const h = session.viewH || 272;
         for (let i = 0; i < session.hotspots.length; i++) {
           const hs = session.hotspots[i];
           hs.worldVec.copy(hs.localPos).applyMatrix4(pivot.matrixWorld);
           hs.worldVec.project(camera);
           const visible = hs.worldVec.z > -1 && hs.worldVec.z < 1;
-          const halfW = (hs.el.offsetWidth || 96) / 2 + 10;
+          const halfW = hs.halfW || 58;
           const rawX = (hs.worldVec.x * 0.5 + 0.5) * w;
           const rawY = (-hs.worldVec.y * 0.5 + 0.5) * h;
           const sx = Math.max(halfW, Math.min(w - halfW, rawX));
@@ -7246,9 +7308,27 @@
         }
       }
 
+      let qvLastRenderMs = 0;
+      let qvInteractingUntil = 0;
+      controls.addEventListener("start", () => { qvInteractingUntil = performance.now() + 900; });
+
       function tickQv(now) {
         session.rafId = 0;
         if (session.destroyed || !session.tabVisible || !containerEl.isConnected) return;
+
+        const hasActiveSlosh = sloshEnergy > 0.0008;
+        const isIdleQv = !controls.autoRotate &&
+          !(session.camLerp && session.camLerp.active) &&
+          Math.abs(session.bounceVel) < 0.01 &&
+          Math.abs(session.bounceOffset) < 0.005 &&
+          !warmSteam &&
+          !hasActiveSlosh &&
+          now > qvInteractingUntil;
+        if (isIdleQv && qvLastRenderMs && (now - qvLastRenderMs) < 33) {
+          session.rafId = requestAnimationFrame(tickQv);
+          return;
+        }
+        qvLastRenderMs = now;
 
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;

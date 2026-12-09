@@ -262,14 +262,12 @@
   };
 
   function pickGapFillProducts(remainingKcal, remainingPro) {
-    const health = M2.getHealthMetrics();
-    const allergens = health.allergens || [];
     const avail = (State.products || []).filter(p =>
       p && p.is_active &&
       !(typeof window.isSample === "function" && window.isSample(p)) &&
       p.stock_quantity > 0 &&
       (Number(p.calories_kcal) || 0) > 0 &&
-      !(Array.isArray(p.allergens_declared) && p.allergens_declared.some(a => allergens.includes(a)))
+      !M2.productHasUserAllergen(p)
     );
     const fits = avail.filter(p => Number(p.calories_kcal) <= Math.max(250, remainingKcal + 80));
     const pool = fits.length ? fits : avail;
@@ -620,13 +618,12 @@
 
     const health = M2.getHealthMetrics();
     const diaryStats = computeDiaryStats(getActiveDiaryRows());
-    const allergens = health.allergens || [];
 
     const avail = (State.products || []).filter(p =>
       p && p.is_active &&
       !(typeof window.isSample === "function" && window.isSample(p)) &&
       p.stock_quantity > 0 &&
-      !(Array.isArray(p.allergens_declared) && p.allergens_declared.some(a => allergens.includes(a)))
+      !M2.productHasUserAllergen(p)
     );
 
     let intent = "balanced";
@@ -764,13 +761,12 @@
     const goal = goalKey || "keep";
     const health = M2.getHealthMetrics();
     const targetKcal = health.target || (goal === "lose" ? 1500 : goal === "gain" ? 2300 : 1850);
-    const allergens = health.allergens || [];
     const avail = ((window.State && State.products) || []).filter(p =>
       p && p.is_active &&
       !(typeof window.isSample === "function" && window.isSample(p)) &&
       p.stock_quantity > 0 &&
       (Number(p.calories_kcal) || 0) > 0 &&
-      !(Array.isArray(p.allergens_declared) && p.allergens_declared.some(a => allergens.includes(a)))
+      !M2.productHasUserAllergen(p)
     );
     if (!avail.length) return;
 
@@ -847,14 +843,12 @@
 
   window.nbM2GenerateBudgetPlan = function (budgetVnd) {
     const budget = Number(budgetVnd) || 250000;
-    const health = M2.getHealthMetrics();
-    const allergens = health.allergens || [];
     const avail = ((window.State && State.products) || []).filter(p =>
       p && p.is_active &&
       !(typeof window.isSample === "function" && window.isSample(p)) &&
       p.stock_quantity > 0 &&
       (Number(p.calories_kcal) || 0) > 0 &&
-      !(Array.isArray(p.allergens_declared) && p.allergens_declared.some(a => allergens.includes(a)))
+      !M2.productHasUserAllergen(p)
     );
     if (!avail.length) return;
 
@@ -2713,10 +2707,38 @@
   /* ==========================================================================
    * GLOBAL ACTIONS
    * ========================================================================== */
+  function refreshDockOrRenderAll() {
+    const st = getState();
+    const dock = document.getElementById("nbPersonalizationDock");
+    if (st && st.route === "shop" && dock && typeof window.nbBuildPersonalizationDockHtml === "function") {
+      dock.outerHTML = window.nbBuildPersonalizationDockHtml();
+      return;
+    }
+    if (typeof window.renderAll === "function") window.renderAll();
+  }
+
   window.nbToggleMealPlanner = function () {
     _prefs.open = !_prefs.open;
     savePrefs();
-    if (typeof window.renderAll === "function") window.renderAll();
+    refreshDockOrRenderAll();
+  };
+
+  window.nbApplyMealPlannerPreset = function (opts) {
+    const o = opts && typeof opts === "object" ? opts : {};
+    if (o.budget !== undefined) {
+      _prefs.budget = Math.max(50000, Math.min(2000000, Number(o.budget) || 200000));
+    }
+    if (o.kcalTarget !== undefined) {
+      _prefs.kcalTarget = Math.max(300, Math.min(4000, Number(o.kcalTarget) || 900));
+    }
+    if (o.goal && ["lose", "keep", "gain"].includes(o.goal)) {
+      _prefs.goal = o.goal;
+    }
+    if (o.open !== undefined) {
+      _prefs.open = !!o.open;
+    }
+    _prefs.variant = 0;
+    savePrefs();
   };
 
   window.nbUpdateMealPlanner = function (key, value) {
@@ -2731,13 +2753,13 @@
       _prefs.variant = 0;
     }
     savePrefs();
-    if (typeof window.renderAll === "function") window.renderAll();
+    refreshDockOrRenderAll();
   };
 
   window.nbRerollMealPlanner = function () {
     _prefs.variant = (_prefs.variant + 1) % 5;
     savePrefs();
-    if (typeof window.renderAll === "function") window.renderAll();
+    refreshDockOrRenderAll();
   };
 
   window.nbAddPlannedComboToCart = function () {
@@ -2792,6 +2814,11 @@
 
   window.nbDismissSharedPlan = function () {
     if (_sharedPlan) _sharedPlan.dismissed = true;
+    const banner = document.getElementById("nbSharedPlanBanner");
+    if (banner) {
+      banner.remove();
+      return;
+    }
     if (typeof window.renderAll === "function") window.renderAll();
   };
 

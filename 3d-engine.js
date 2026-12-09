@@ -53,6 +53,10 @@
     _heroParallaxSession = null;
     if (s.heroEl && s.onPointerMove) s.heroEl.removeEventListener("pointermove", s.onPointerMove);
     if (s.heroEl && s.onPointerLeave) s.heroEl.removeEventListener("pointerleave", s.onPointerLeave);
+    if (s.onInvalidateRect) {
+      window.removeEventListener("scroll", s.onInvalidateRect);
+      window.removeEventListener("resize", s.onInvalidateRect);
+    }
   }
 
   function mountHero() {
@@ -66,8 +70,12 @@
     if (!isFinePointer() || prefersReducedMotion()) return;
 
     const session = { heroEl };
+    let cachedHeroRect = null;
+    session.onInvalidateRect = () => { cachedHeroRect = null; };
+    window.addEventListener("scroll", session.onInvalidateRect, { passive: true });
+    window.addEventListener("resize", session.onInvalidateRect, { passive: true });
     session.onPointerMove = (e) => {
-      const rect = heroEl.getBoundingClientRect();
+      const rect = cachedHeroRect || (cachedHeroRect = heroEl.getBoundingClientRect());
       if (!rect.width || !rect.height) return;
       const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
       const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height) * 2 - 1));

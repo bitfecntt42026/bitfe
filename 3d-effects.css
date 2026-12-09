@@ -149,6 +149,24 @@ html.nb-eco-mode .nb-glass-card {
   -webkit-backdrop-filter: none !important;
   background: rgba(255, 255, 255, 0.96);
 }
+html.nb-eco-mode .nb-leaf-float,
+html.nb-eco-mode .nb-badge-pulse,
+html.nb-eco-mode .nb-shimmer-bar,
+html.nb-eco-mode .nb-orb-3d,
+html.nb-eco-mode header .animate-pulse,
+html.nb-eco-mode #nbFloatingSupport .animate-ping {
+  animation: none !important;
+}
+html.nb-eco-mode #nbShopGridArea article[data-product-id] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+}
+
+#nbShopDefaultCarousels > section,
+.nb-footer-3d {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+}
 
 .nb-metric-card-3d {
   position: relative;
@@ -1467,6 +1485,10 @@ header.nb-header-scrolled.nb-header-golden {
   .nb-depth-2,
   .nb-depth-3 {
     transform: none !important;
+  }
+  #nbShopGridArea article[data-product-id] {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 380px;
   }
 }
 

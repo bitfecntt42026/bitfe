@@ -9,7 +9,7 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = "./features/nb-seller-ops.js?v=20261209e";
+        s.src = "./features/nb-seller-ops.js?v=20261209f";
         s.async = true;
         s.onload = () => {
           _nbSellerOpsLoaded = true;
@@ -630,7 +630,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209e`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209f`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1491,7 +1491,13 @@
 
         // Bộ gợi ý "Combo Bữa Ăn Thông Minh 1 Chạm"
     function renderSmartCombos() {
-      const avail = State.products.filter(p => p.is_active && !isSample(p) && p.stock_quantity > 0 && nbExpiryInfo(p).status !== "expired");
+      const allAvail = State.products.filter(p => p.is_active && !isSample(p) && p.stock_quantity > 0 && nbExpiryInfo(p).status !== "expired");
+      const userAl = nbUserAllergens();
+      const hasAl = (p) => (window.NBM2 && typeof window.NBM2.productHasUserAllergen === "function")
+        ? window.NBM2.productHasUserAllergen(p)
+        : (userAl.length > 0 && nbAllergens(p).some(k => userAl.includes(k)));
+      const safeAvail = allAvail.filter(p => !hasAl(p));
+      const avail = safeAvail.length >= 3 ? safeAvail : allAvail;
       if (avail.length < 3) return "";
 
       const getP = id => avail.find(p => p.id === id);
@@ -1555,7 +1561,7 @@
       window._nbActiveComboPayload = { id: activeCombo.id, items: activeCombo.items };
 
       return `
-        <div class="nb-glass-card nb-specular-edge nb-reveal-3d relative z-10 mb-8 rounded-3xl border border-[#dce2d4] bg-gradient-to-br from-[#fafcf7] via-white to-[#f4f7ee] p-5 sm:p-6">
+        <div id="nbSmartCombosSection" class="nb-glass-card nb-specular-edge nb-reveal-3d relative z-10 mb-8 rounded-3xl border border-[#dce2d4] bg-gradient-to-br from-[#fafcf7] via-white to-[#f4f7ee] p-5 sm:p-6">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h2 class="text-lg sm:text-xl font-bold text-[#234d38] font-heading flex items-center gap-2">
@@ -1584,7 +1590,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div id="nbSmartCombosGrid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
             ${combos.map((cb, cbIdx) => {
               const totKcal = cb.items.reduce((s, p) => s + (p.calories_kcal || 0), 0);
               const totPro = cb.items.reduce((s, p) => s + (p.protein_g || 0), 0);
@@ -1630,6 +1636,35 @@
         </div>
       `;
     }
+
+    window.nbRefreshSmartCombosSection = function () {
+      if (State.route !== "shop") return;
+      const grid = document.getElementById("nbSmartCombosGrid");
+      const fn = (typeof window.renderSmartCombos === "function") ? window.renderSmartCombos : renderSmartCombos;
+      const html = fn();
+      if (!html) return;
+      if (grid) {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = html;
+        const nextGrid = tmp.querySelector("#nbSmartCombosGrid");
+        if (nextGrid) {
+          grid.innerHTML = nextGrid.innerHTML;
+          grid.querySelectorAll(".nb-reveal-3d").forEach(el => el.classList.add("nb-revealed", "nb-reveal-settled"));
+          nbSelectCombo3d(State.activeComboId);
+          return;
+        }
+      }
+      const box = document.getElementById("nbSmartCombosSection");
+      if (box) {
+        box.outerHTML = html;
+        const nextBox = document.getElementById("nbSmartCombosSection");
+        if (nextBox) {
+          nextBox.classList.add("nb-revealed", "nb-reveal-settled");
+          nextBox.querySelectorAll(".nb-reveal-3d").forEach(el => el.classList.add("nb-revealed", "nb-reveal-settled"));
+        }
+        nbSelectCombo3d(State.activeComboId);
+      }
+    };
 
     function nbSelectCombo3d(comboId) {
       const cat = window._nbComboCatalog;
@@ -2420,9 +2455,9 @@
           <div class="mt-7 flex items-center gap-4 sm:gap-5">
             <span class="text-sm font-medium text-[#526348]">${tr("Số lượng", "Quantity")}</span>
             <div class="flex items-center rounded-full border border-[#dce2d4] bg-white">
-              <button onclick="State.detailQuantity=Math.max(1,State.detailQuantity-1);renderAll()" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors" aria-label="decrease">−</button>
-              <span class="w-10 text-center text-sm font-semibold text-[#234d38]">${State.detailQuantity}</span>
-              <button onclick="State.detailQuantity=Math.min(${p.stock_quantity || 1},State.detailQuantity+1);renderAll()" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors" aria-label="increase">+</button>
+              <button type="button" onclick="State.detailQuantity=Math.max(1,State.detailQuantity-1);var q=document.getElementById('nbDetailQtyVal');if(q)q.textContent=State.detailQuantity;" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" aria-label="decrease">−</button>
+              <span id="nbDetailQtyVal" class="w-10 text-center text-sm font-semibold text-[#234d38] tabular-nums">${State.detailQuantity}</span>
+              <button type="button" onclick="State.detailQuantity=Math.min(${p.stock_quantity || 1},State.detailQuantity+1);var q=document.getElementById('nbDetailQtyVal');if(q)q.textContent=State.detailQuantity;" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" aria-label="increase">+</button>
             </div>
           </div>
 
@@ -3112,6 +3147,15 @@
         nbRefreshShopGrid();
         return;
       }
+      if (State.route === "detail") {
+        const wished = State.wishlist.includes(id);
+        document.querySelectorAll(`[data-nb-detail-wish="${id}"]`).forEach(btn => {
+          btn.innerHTML = `${wished ? nbSvg("heart", "size-4 text-rose-500 fill-rose-500") : nbSvg("heartEmpty", "size-4 text-[#526348]")} ${nbT("Yêu thích", "Wishlist")}`;
+        });
+        renderHeader();
+        renderMobileBottomNav();
+        return;
+      }
       renderAll();
     }
     function nbToggle(key, v) { const a = State[key], i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else a.push(v); if (State.route === "shop" && typeof nbRefreshShopGrid === "function") nbRefreshShopGrid(); else renderAll(); }
@@ -3331,6 +3375,10 @@
       Object.keys(State.cart).forEach(k => { if (!ids.has(Number(k))) { delete State.cart[k]; delete State.cartSelection[k]; } });
       State.compare = State.compare.filter(id => ids.has(id));
       State.wishlist = State.wishlist.filter(id => ids.has(id));
+      try {
+        if (window.NBM2 && typeof window.NBM2.invalidateSearchIndex === "function") window.NBM2.invalidateSearchIndex();
+        if (typeof window.nbInvalidateFilterCache === "function") window.nbInvalidateFilterCache();
+      } catch (_) {}
     }
 
     async function nbLoadOrders() {
@@ -4234,6 +4282,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         renderCompareBar();
         return;
       }
+      if (State.route === "detail") {
+        const cmp = State.compare.includes(id);
+        document.querySelectorAll(`[data-nb-detail-cmp="${id}"]`).forEach(btn => {
+          btn.innerHTML = `${nbSvg("scale")} ${cmp ? nbT("Bỏ khỏi so sánh", "Remove from compare") : nbT("So sánh", "Compare")}`;
+        });
+        renderCompareBar();
+        return;
+      }
       renderAll();
     }
 
@@ -4350,8 +4406,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         <div class="mt-3">${nbRatingHtml(p)}</div>
         <div class="mt-4 flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-[#434f3d]">
           ${g ? `<span class="inline-flex items-center gap-2">${nbNutriBadge(p)} ${nbT("Điểm dinh dưỡng ước tính", "Estimated nutrition grade")}</span>` : ""}
-          <button type="button" onclick="toggleWish(${p.id})" class="nb-tactile-btn-light inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#dce2d4] bg-white/95 px-4 py-2 font-medium text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer">${State.wishlist.includes(p.id) ? nbSvg("heart", "size-4 text-rose-500 fill-rose-500") : nbSvg("heartEmpty", "size-4 text-[#526348]")} ${nbT("Yêu thích", "Wishlist")}</button>
-          <button type="button" onclick="toggleCompare(${p.id})" class="nb-tactile-btn-light inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#dce2d4] bg-white/95 px-4 py-2 font-medium text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer">${nbSvg('scale')} ${State.compare.includes(p.id) ? nbT("Bỏ khỏi so sánh", "Remove from compare") : nbT("So sánh", "Compare")}</button>
+          <button type="button" data-nb-detail-wish="${p.id}" onclick="toggleWish(${p.id})" class="nb-tactile-btn-light inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#dce2d4] bg-white/95 px-4 py-2 font-medium text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer">${State.wishlist.includes(p.id) ? nbSvg("heart", "size-4 text-rose-500 fill-rose-500") : nbSvg("heartEmpty", "size-4 text-[#526348]")} ${nbT("Yêu thích", "Wishlist")}</button>
+          <button type="button" data-nb-detail-cmp="${p.id}" onclick="toggleCompare(${p.id})" class="nb-tactile-btn-light inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#dce2d4] bg-white/95 px-4 py-2 font-medium text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer">${nbSvg('scale')} ${State.compare.includes(p.id) ? nbT("Bỏ khỏi so sánh", "Remove from compare") : nbT("So sánh", "Compare")}</button>
           <button type="button" onclick="shareProduct(${p.id})" class="nb-tactile-btn-light inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#dce2d4] bg-white/95 px-4 py-2 font-medium text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer">
             ${nbSvg("share", "size-4")} ${tr("Chia sẻ", "Share", "分享", "공유", "共有")}
           </button>
@@ -4638,7 +4694,21 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         State.cart[id] = next;
         if (isNewInCart || State.cartSelection[id] === undefined) State.cartSelection[id] = true;
       });
-      saveStorage(); renderAll();
+      saveStorage();
+      if (State.route === "shop" || State.route === "detail") {
+        renderHeader();
+        renderMobileBottomNav();
+        if (typeof window.nbRefreshLiveCartBar === "function") window.nbRefreshLiveCartBar();
+        try {
+          window.dispatchEvent(new CustomEvent("nb:cart-added", { detail: { count: added } }));
+          window.dispatchEvent(new CustomEvent("nb:cart:synced", { detail: { count: added } }));
+        } catch (_) {}
+      } else {
+        renderAll();
+        try {
+          window.dispatchEvent(new CustomEvent("nb:cart:synced", { detail: { count: added } }));
+        } catch (_) {}
+      }
       showNotice(`Đã thêm ${added} sản phẩm vào giỏ hàng.`, `Added ${added} items to your bag.`);
       nbTriggerCartBump();
     }
@@ -5083,6 +5153,17 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       { id: "evening", vi: "Chiều tối (17:00 – 19:00)", en: "Evening (17:00 – 19:00)", zh: "晚间 (17:00 – 19:00)", ko: "저녁 (17:00 – 19:00)", ja: "夕方・夜 (17:00 – 19:00)" }
     ];
 
+    function nbSyncCheckoutDraftFromDom() {
+      const ids = ["ck_name", "ck_phone", "ck_email", "ck_addr", "ck_ward", "ck_dist", "ck_city", "ck_postal", "ck_notes"];
+      const draft = {};
+      let found = false;
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { draft[id] = el.value; found = true; }
+      });
+      if (found) State.checkoutDraft = draft;
+    }
+
     function renderCheckout() {
       if (!State.deliverySlotManual) {
         State.deliverySlot = nbDefaultDeliverySlotByHour();
@@ -5091,9 +5172,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (!selected.length) return renderCart();
       const pr = nbPricing(selected);
       const prof = State.profile;
+      const dft = State.checkoutDraft || {};
+      const dv = (k, fallback) => (dft[k] !== undefined ? dft[k] : fallback);
       const pm = State.paymentMethod === "bank_transfer" ? "bank_transfer" : "cod";
       const field = (id, label, val, extra = "") => `<div><label class="mb-1 block text-xs font-medium">${label}</label><input id="${id}" ${extra} value="${esc(val || "")}" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-4 py-2.5 text-sm"></div>`;
-      const payBtn = (key, label) => `<button type="button" onclick="State.paymentMethod='${key}';renderAll()" class="inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center rounded-xl border px-4 sm:px-5 py-3 text-xs sm:text-sm font-medium transition-colors ${pm === key ? "border-[#234d38] bg-[#234d38] text-white" : "border-[#d8dfcf] bg-white text-[#234d38]"}">${label}</button>`;
+      const payBtn = (key, label) => `<button type="button" onclick="nbSyncCheckoutDraftFromDom();State.paymentMethod='${key}';renderAll()" class="inline-flex min-h-[48px] flex-1 sm:flex-none items-center justify-center rounded-xl border px-4 sm:px-5 py-3 text-xs sm:text-sm font-medium transition-colors ${pm === key ? "border-[#234d38] bg-[#234d38] text-white" : "border-[#d8dfcf] bg-white text-[#234d38]"}">${label}</button>`;
       return `
     <div class="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-8 sm:py-10 lg:px-16 pb-24 sm:pb-12">
       <!-- Thanh tiến trình 3 bước -->
@@ -5106,26 +5189,26 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           <section class="rounded-2xl border border-[#dce2d4] bg-white p-6">
             <h2 class="mb-4 text-lg font-semibold text-[#234d38]">01. ${nbT("Người nhận", "Recipient")}</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              ${field("ck_name", nbT("Họ và tên *", "Full name *"), prof.display_name, "required maxlength=100")}
-              ${field("ck_phone", nbT("Số điện thoại *", "Phone *"), prof.phone, 'required inputmode="tel" placeholder="09xx xxx xxx"')}
-              <div class="sm:col-span-2">${field("ck_email", nbT("Email nhận thông báo", "Contact email"), prof.email, 'type="email"')}</div>
+              ${field("ck_name", nbT("Họ và tên *", "Full name *"), dv("ck_name", prof.display_name), "required maxlength=100")}
+              ${field("ck_phone", nbT("Số điện thoại *", "Phone *"), dv("ck_phone", prof.phone), 'required inputmode="tel" placeholder="09xx xxx xxx"')}
+              <div class="sm:col-span-2">${field("ck_email", nbT("Email nhận thông báo", "Contact email"), dv("ck_email", prof.email), 'type="email"')}</div>
             </div>
           </section>
           <section class="rounded-2xl border border-[#dce2d4] bg-white p-6">
             <h2 class="mb-4 text-lg font-semibold text-[#234d38]">02. ${nbT("Giao hàng tại Việt Nam", "Delivery in Vietnam")}</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div class="sm:col-span-2">${field("ck_addr", nbT("Số nhà, tên đường *", "Street address *"), prof.shipping_address_line1, "required maxlength=200")}</div>
-              ${field("ck_ward", nbT("Phường / xã *", "Ward / commune *"), prof.shipping_ward, "required maxlength=100")}
-              ${field("ck_dist", nbT("Quận / huyện *", "District *"), prof.shipping_district, "required maxlength=100")}
-              ${field("ck_city", nbT("Tỉnh / thành phố *", "Province / city *"), prof.shipping_city, "required maxlength=100")}
-              ${field("ck_postal", nbT("Mã bưu chính", "Postal code"), prof.shipping_postal_code, "maxlength=10")}
+              <div class="sm:col-span-2">${field("ck_addr", nbT("Số nhà, tên đường *", "Street address *"), dv("ck_addr", prof.shipping_address_line1), "required maxlength=200")}</div>
+              ${field("ck_ward", nbT("Phường / xã *", "Ward / commune *"), dv("ck_ward", prof.shipping_ward), "required maxlength=100")}
+              ${field("ck_dist", nbT("Quận / huyện *", "District *"), dv("ck_dist", prof.shipping_district), "required maxlength=100")}
+              ${field("ck_city", nbT("Tỉnh / thành phố *", "Province / city *"), dv("ck_city", prof.shipping_city), "required maxlength=100")}
+              ${field("ck_postal", nbT("Mã bưu chính", "Postal code"), dv("ck_postal", prof.shipping_postal_code), "maxlength=10")}
               <div class="sm:col-span-2">
                 <label class="mb-2 block text-xs font-semibold text-[#234d38]">${nbSvg("clock", "size-3.5 inline-block mr-1 text-[#234d38]")} ${tr("Chọn khung giờ nhận hàng", "Preferred delivery time slot", "选择期望配送时段")}</label>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   ${DELIVERY_SLOTS.map(s => {
                     const active = (State.deliverySlot || "lunch") === s.id;
                     return `
-                      <button type="button" onclick="State.deliverySlot='${s.id}';State.deliverySlotManual=true;renderAll()" class="group relative flex min-h-[50px] items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all cursor-pointer ${active ? 'border-[#234d38] bg-[#edf4e7] ring-2 ring-[#234d38]/20 shadow-xs' : 'border-[#dce2d4] bg-[#fafaf6] hover:border-[#648358] hover:bg-white'}">
+                      <button type="button" onclick="nbSyncCheckoutDraftFromDom();State.deliverySlot='${s.id}';State.deliverySlotManual=true;renderAll()" class="group relative flex min-h-[50px] items-center justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all cursor-pointer ${active ? 'border-[#234d38] bg-[#edf4e7] ring-2 ring-[#234d38]/20 shadow-xs' : 'border-[#dce2d4] bg-[#fafaf6] hover:border-[#648358] hover:bg-white'}">
                         <span class="text-xs font-semibold ${active ? 'text-[#234d38] font-bold' : 'text-[#434f3d]'}">${tr(s.vi, s.en, s.zh, s.ko, s.ja)}</span>
                         <span class="flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${active ? 'border-[#234d38] bg-[#234d38] text-white' : 'border-[#bac5b3] bg-white'}">
                           ${active ? `<svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
@@ -5135,14 +5218,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                   }).join("")}
                 </div>
               </div>
-              <div class="sm:col-span-2">${field("ck_notes", nbT("Ghi chú giao hàng", "Delivery notes"), "", "maxlength=500")}</div>
+              <div class="sm:col-span-2">${field("ck_notes", nbT("Ghi chú giao hàng", "Delivery notes"), dv("ck_notes", ""), "maxlength=500")}</div>
               <label class="sm:col-span-2 inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-[#434f3d]"><input id="ck_save" type="checkbox" class="size-4" ${prof.shipping_address_line1 ? "" : "checked"}> ${nbT("Lưu thông tin này vào hồ sơ cho lần sau", "Save these details to my profile for next time")}</label>
             </div>
           </section>
           <section class="rounded-2xl border border-[#dce2d4] bg-white p-6">
             <h2 class="mb-4 text-lg font-semibold text-[#234d38]">03. ${nbT("Phương thức thanh toán", "Payment method")}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-              <div onclick="State.paymentMethod='cod';renderAll()" 
+              <div onclick="nbSyncCheckoutDraftFromDom();State.paymentMethod='cod';renderAll()" 
                    class="nb-pay-card-3d group relative flex items-center justify-between gap-3 p-4 rounded-2xl border cursor-pointer ${pm === 'cod' ? 'nb-pay-card-active border-[#234d38] bg-[#edf4e7] ring-2 ring-[#234d38]/20' : 'border-[#dce2d4] bg-[#fafaf6] hover:border-[#648358] hover:bg-white'}">
                 <div class="flex items-center gap-3">
                   <div class="flex size-10 items-center justify-center rounded-xl ${pm === 'cod' ? 'bg-[#234d38] text-white' : 'bg-[#e9eee2] text-[#234d38]'} transition-colors">
@@ -5158,7 +5241,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                 </div>
               </div>
 
-              <div onclick="State.paymentMethod='bank_transfer';renderAll()" 
+              <div onclick="nbSyncCheckoutDraftFromDom();State.paymentMethod='bank_transfer';renderAll()" 
                    class="nb-pay-card-3d group relative flex items-center justify-between gap-3 p-4 rounded-2xl border cursor-pointer ${pm === 'bank_transfer' ? 'nb-pay-card-active border-[#234d38] bg-[#edf4e7] ring-2 ring-[#234d38]/20' : 'border-[#dce2d4] bg-[#fafaf6] hover:border-[#648358] hover:bg-white'}">
                 <div class="flex items-center gap-3">
                   <div class="flex size-10 items-center justify-center rounded-xl ${pm === 'bank_transfer' ? 'bg-[#234d38] text-white' : 'bg-[#e9eee2] text-[#234d38]'} transition-colors">
@@ -5303,6 +5386,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           if (!up.error) Object.assign(State.profile, { display_name: ship.name, phone: ship.phone, shipping_address_line1: ship.line1, shipping_ward: ship.ward, shipping_district: ship.district, shipping_city: ship.city, shipping_postal_code: ship.postal });
         }
         State.busy = false;
+        State.checkoutDraft = null;
         await Promise.all([nbLoadProducts(), nbLoadOrders()]);
         navigate("orders");
         if (window.NB3D && typeof window.NB3D.spawnOrganicConfetti3D === "function") {
@@ -6893,6 +6977,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         </div>
       </div>
       ${isOwner && State.sellerOrdersTab === "customers" ? renderSellerCustomersBlock() : `
+      <!-- NB_SELLER_ORDERS_TOOLBAR_ANCHOR -->
       ${isOwner ? renderSellerStatsBlock() : ""}
       ${(() => {
         const pendingOrders = State.orders.filter(o => o.status === "pending");
@@ -8716,7 +8801,20 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (next <= 0) { delete State.cart[id]; delete State.cartSelection[id]; }
       else State.cart[id] = next;
       saveStorage();
-      renderAll();
+      if (State.route === "shop" || State.route === "detail") {
+        renderHeader();
+        renderMobileBottomNav();
+        if (typeof window.nbRefreshLiveCartBar === "function") window.nbRefreshLiveCartBar();
+        try {
+          window.dispatchEvent(new CustomEvent("nb:cart-added", { detail: { productId: id, delta } }));
+          window.dispatchEvent(new CustomEvent("nb:cart:synced", { detail: { productId: id, delta } }));
+        } catch (_) {}
+      } else {
+        renderAll();
+        try {
+          window.dispatchEvent(new CustomEvent("nb:cart:synced", { detail: { productId: id, delta } }));
+        } catch (_) {}
+      }
       if (window.NB3D && typeof window.NB3D.pulseCartVisual === "function") {
         window.NB3D.pulseCartVisual(delta);
       }
