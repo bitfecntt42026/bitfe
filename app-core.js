@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261209g");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261209h");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209g");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209h");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -639,7 +639,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209g`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209h`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1825,7 +1825,7 @@
       const newArrivals = activeValid.filter(p => p.tag_badge === 'new' || [4, 6, 9].includes(p.id));
 
       const { hasExtraFilters, isDefaultView } = nbComputeShopFilterFlags();
-      const heroFeatured = activeValid[0] || State.products[0] || null;
+      const heroFeatured = activeValid[0] || State.products[0] || (typeof INITIAL_PRODUCTS !== "undefined" ? INITIAL_PRODUCTS[0] : null);
       const heroFeaturedExp = heroFeatured ? nbExpiryInfo(heroFeatured) : null;
 
       return `
@@ -2168,7 +2168,11 @@
       <svg class="size-4 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
       <span>${tr("Giao hàng tận nơi toàn quốc", "Nationwide express delivery", "全国快捷送达")}</span>
       <span class="mx-2 text-[#88b394]">·</span>
-      <span>${tr("Phí 30.000 ₫ · Miễn phí giao từ 300.000 ₫", "30,000 ₫ fee · Free on orders over 300,000 ₫", "基础运费 30,000 ₫ · 订单满 300,000 ₫ 享包邮")}</span>
+      <span>${(() => {
+        const sFee = money(Number((State.settings && State.settings.shipping_fee) ?? 30000));
+        const fMin = money(Number((State.settings && State.settings.free_shipping_min) ?? 300000));
+        return tr(`Phí ${sFee} · Miễn phí giao từ ${fMin}`, `${sFee} fee · Free on orders over ${fMin}`, `基础运费 ${sFee} · 订单满 ${fMin} 享包邮`, `배송비 ${sFee} · ${fMin} 이상 무료배송`, `配送料 ${sFee}・${fMin}以上で送料無料`);
+      })()}</span>
     </div>
   `;
     }
@@ -3349,9 +3353,17 @@
         prodPromise,
         settingsPromise,
         nbLoadOrders(),
-        nbLoadCoupons({ silent: true }),
+        NB_AUTH_USER ? nbLoadCoupons({ silent: true }) : Promise.resolve(),
         NB_AUTH_USER ? nbLoadPaymentInfo() : Promise.resolve()
       ]);
+      if (!NB_AUTH_USER) {
+        const loadGuestCoupons = () => { nbLoadCoupons({ silent: true }).catch(() => {}); };
+        if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
+          window.requestIdleCallback(loadGuestCoupons, { timeout: 1500 });
+        } else {
+          setTimeout(loadGuestCoupons, 1200);
+        }
+      }
     }
 
     let NB_LAST_UID = undefined;
@@ -3363,17 +3375,21 @@
 
     let _nbDocScrollable = 1;
     let _nbLeafEls = null;
+    let _nbMeasureRaf = 0;
+    let _nbBttShown = null;
     function nbMeasureScrollCache() {
-      if (typeof document === "undefined") return;
-      _nbDocScrollable = Math.max(1, (document.documentElement.scrollHeight || 0) - window.innerHeight);
-      _nbLeafEls = document.querySelectorAll(".nb-leaf-bg");
+      if (typeof document === "undefined" || _nbMeasureRaf) return;
+      _nbMeasureRaf = requestAnimationFrame(() => {
+        _nbMeasureRaf = 0;
+        _nbDocScrollable = Math.max(1, (document.documentElement.scrollHeight || 0) - window.innerHeight);
+        _nbLeafEls = document.querySelectorAll(".nb-leaf-bg");
+      });
     }
     if (typeof window !== "undefined") window.nbMeasureScrollCache = nbMeasureScrollCache;
 
     if (typeof window !== "undefined" && !window._nbScrollListener) {
       window._nbScrollListener = true;
       let _nbScrollTicking = false;
-      let _nbBttShown = null;
       const updateOnFrame = () => {
         _nbScrollTicking = false;
         const sy = window.scrollY || window.pageYOffset || 0;
@@ -5057,6 +5073,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     }
 
     async function applyCoupon() {
+      if (typeof nbSyncCheckoutDraftFromDom === "function") nbSyncCheckoutDraftFromDom();
       const code = (document.getElementById("cp_code").value || "").trim().toUpperCase();
       if (!code) { State.coupon = null; State.couponInfo = null; renderAll(); return; }
       const sub = getCartItems().filter(i => i.selected).reduce((s, i) => s + i.price_vnd * i.quantity, 0);
@@ -5690,6 +5707,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const base = style === "danger" ? "border-red-300 bg-red-50 text-red-700 hover:bg-red-100" : style === "solid" ? "border-[#234d38] bg-[#234d38] text-white hover:bg-[#173a29]" : "border-[#b9c9aa] bg-white text-[#234d38] hover:bg-[#edf2e7]";
       return `<button onclick="${onclick}" class="inline-flex min-h-[44px] items-center justify-center rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${base}">${label}</button>`;
     }
+    function nbOrderCancelReason(o) {
+      if (!o || o.status !== "cancelled") return "";
+      const meta = (State.orderMeta && State.orderMeta.orders && State.orderMeta.orders[String(o.id)]) || null;
+      if (meta && meta.cancel_reason) return meta.cancel_reason;
+      const ev = (o.events || []).find(x => x.action === "expire_unpaid");
+      return ev ? "quá hạn thanh toán" : "";
+    }
+
     function renderOrderCard(o, sellerView = false) {
       const commAmt = o.commission_bps_snapshot ? Math.round((o.total * o.commission_bps_snapshot) / 10000) : 0;
       const unpaid = o.payment === "unpaid";
@@ -5752,7 +5777,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       }).join("")
       const role = sellerView ? "seller" : "buyer";
       const orderAddr = nbOrderAddress(o);
-      const deadline = sellerView ? nbOrderDeadlineInfo(o) : null;
+      const deadline = (sellerView && typeof nbOrderDeadlineInfo === "function") ? nbOrderDeadlineInfo(o) : null;
       const cancelReason = nbOrderCancelReason(o);
 
       return `
@@ -7255,7 +7280,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           </summary>
           <div class="mt-4 pt-3 border-t border-[#f0f3e8] text-xs sm:text-sm text-[#526348] leading-relaxed space-y-2">
             <p>• <strong>${tr("Giao nhanh 2 giờ:", "2-Hour Express:", "同城2小时极速达：")}</strong> ${tr("Áp dụng trong nội thành cho các món nấu chín ăn ngay để giữ nguyên độ tươi nóng và dinh dưỡng.", "Available in urban districts for hot meals to preserve full freshness and nutrition.", "市内核心区域现做热食专享，保证最佳适口温感与营养。")}</p>
-            <p>• <strong>${tr("Phí giao hàng:", "Delivery Fee:", "配送费用：")}</strong> ${tr("Đồng giá 30.000 ₫; Miễn phí giao hàng cho tất cả đơn từ 300.000 ₫ toàn quốc.", "Flat 30,000 ₫; Free delivery on all orders from 300,000 ₫ nationwide.", "常规运费 30,000 ₫；全场订单满 300,000 ₫ 即享免费包邮。")}</p>
+            <p>• <strong>${tr("Phí giao hàng:", "Delivery Fee:", "配送费用：")}</strong> ${(() => {
+              const sFee = money(Number((State.settings && State.settings.shipping_fee) ?? 30000));
+              const fMin = money(Number((State.settings && State.settings.free_shipping_min) ?? 300000));
+              return tr(`Đồng giá ${sFee}; Miễn phí giao hàng cho tất cả đơn từ ${fMin} toàn quốc.`, `Flat ${sFee}; Free delivery on all orders from ${fMin} nationwide.`, `常规运费 ${sFee}；全场订单满 ${fMin} 即享免费包邮。`, `기본 배송비 ${sFee}; ${fMin} 이상 주문 시 무료 배송.`, `一律 ${sFee}・${fMin} 以上で全国送料無料。`);
+            })()}</p>
             <p>• <strong>${tr("Đóng gói sinh học:", "Eco Thermal Pack:", "环保保温包材：")}</strong> ${tr("Sử dụng hộp bã mía tự phân hủy và túi cách nhiệt giữ trọn hương vị món ăn.", "Eco-friendly sugarcane boxes and thermal bags.", "采用甘蔗渣生物环保餐盒与锁温包装，安全环保。")}</p>
           </div>
         </details>
@@ -7419,18 +7448,23 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       renderFloatingSupport();
     }
 
+    var _nbFloatSig = "";
     function renderFloatingSupport() {
       const box = document.getElementById("nbFloatingSupport");
       if (!box) return;
       const isOpen = !!State.supportOpen;
       const hasCompareBar = State.compare && State.compare.length > 0 && !["compare", "cart", "checkout"].includes(State.route);
+      const sig = `${isOpen}|${hasCompareBar}|${State.language || "vi"}`;
+      if (sig === _nbFloatSig && box.childElementCount > 0) return;
+      _nbFloatSig = sig;
       const popupBottom = hasCompareBar ? "bottom-[204px] sm:bottom-24" : "bottom-[140px] sm:bottom-24";
       const btnBottom = hasCompareBar ? "bottom-36 sm:bottom-6" : "bottom-20 sm:bottom-6";
       const bttBottom = hasCompareBar ? "bottom-52 sm:bottom-24" : "bottom-36 sm:bottom-24";
+      const showBttNow = (window.scrollY || window.pageYOffset || 0) > 450;
       box.innerHTML = `
         ${isOpen ? `<div onclick="toggleSupportMenu()" class="fixed inset-0 z-30 bg-black/15 backdrop-blur-[1px]"></div>` : ""}
         <!-- Nút cuộn lên đầu trang -->
-        <button id="nbBackToTop" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="nb-glass-card nb-specular-edge fixed right-4 ${bttBottom} z-30 inline-flex size-10 sm:size-11 items-center justify-center rounded-full border border-[#dce2d4] bg-white/90 text-[#234d38] shadow-md hover:bg-[#edf4e7] hover:scale-105 active:scale-95 transition-all duration-300 opacity-0 pointer-events-none translate-y-2 focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2" title="${tr("Cuộn lên đầu trang", "Back to top", "返回顶部", "맨 위로", "トップに戻る")}" aria-label="Back to top">
+        <button id="nbBackToTop" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="nb-glass-card nb-specular-edge fixed right-4 ${bttBottom} z-30 inline-flex size-10 sm:size-11 items-center justify-center rounded-full border border-[#dce2d4] bg-white/90 text-[#234d38] shadow-md hover:bg-[#edf4e7] hover:scale-105 active:scale-95 transition-all duration-300 ${showBttNow ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-2'} focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2" title="${tr("Cuộn lên đầu trang", "Back to top", "返回顶部", "맨 위로", "トップに戻る")}" aria-label="Back to top">
           <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 15-6-6-6 6"/></svg>
         </button>
         <!-- Menu popup -->
@@ -7468,12 +7502,12 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           ` : `
             ${nbSvg("chat", "size-6 text-white")}
             <span class="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#ea580c] opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#ea580c]"></span>
+              <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#ea580c] ring-2 ring-white"></span>
             </span>
           `}
         </button>
       `;
+      _nbBttShown = null;
     }
 
     function renderMobileBottomNav() {
@@ -7624,8 +7658,13 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     // ============================================================================
     // V2-E. CHÂN TRANG
     // ============================================================================
+    var _nbLastFooterSig = "";
     function nbRefreshFooter() {
       const l = State.language || "vi";
+      const s = State.settings || {};
+      const sig = `${l}|${s.store_phone || ""}|${s.store_email || ""}`;
+      if (sig === _nbLastFooterSig) return;
+      _nbLastFooterSig = sig;
       document.querySelectorAll("[data-vi]").forEach(el => {
         if (l === "ja") {
           el.textContent = el.getAttribute("data-ja") || el.getAttribute("data-en") || el.getAttribute("data-vi");

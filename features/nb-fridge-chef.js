@@ -584,7 +584,9 @@
       if (!p || !p.is_active) return false;
       if (Number(p.stock_quantity || 0) <= 0) return false;
       if (typeof window.nbExpiryInfo === "function" && window.nbExpiryInfo(p).status === "expired") return false;
-      if (typeof window.nbAllergens === "function" && userAllergens.length) {
+      if (typeof M2.productHasUserAllergen === "function") {
+        if (M2.productHasUserAllergen(p, userAllergens)) return false;
+      } else if (typeof window.nbAllergens === "function" && userAllergens.length) {
         try {
           const pAl = window.nbAllergens(p) || [];
           if (pAl.some(a => userAllergens.includes(a))) return false;
@@ -610,7 +612,9 @@
       .filter(p => {
         if (!p || !p.is_active || Number(p.stock_quantity || 0) <= 0) return false;
         if (typeof window.nbExpiryInfo === "function" && window.nbExpiryInfo(p).status === "expired") return false;
-        if (typeof window.nbAllergens === "function" && userAllergens.length) {
+        if (typeof M2.productHasUserAllergen === "function") {
+          if (M2.productHasUserAllergen(p, userAllergens)) return false;
+        } else if (typeof window.nbAllergens === "function" && userAllergens.length) {
           try { if ((window.nbAllergens(p) || []).some(a => userAllergens.includes(a))) return false; } catch (_) {}
         }
         return true;
@@ -683,7 +687,7 @@
                   title: langField(r.title) || String(r.title || "Eat Clean Meal"),
                   time_min: Number(r.cook_time_min ?? r.time_min) || 15,
                   difficulty: langField(r.difficulty) || t5("Dễ", "Easy", "简单", "쉬움", "簡単"),
-                  kcal: Number(r.kcal) || 400,
+                  kcal: Number(r.calories_kcal ?? r.kcal) || 400,
                   protein_g: Number(r.protein_g) || 25,
                   carbs_g: Number(r.carb_g ?? r.carbs_g) || 35,
                   fat_g: Number(r.fat_g) || 14,

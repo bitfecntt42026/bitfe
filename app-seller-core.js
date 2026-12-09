@@ -201,14 +201,6 @@
       return { overdue: false, hrs, mins };
     }
 
-    function nbOrderCancelReason(o) {
-      if (o.status !== "cancelled") return "";
-      const meta = (State.orderMeta.orders && State.orderMeta.orders[String(o.id)]) || null;
-      if (meta && meta.cancel_reason) return meta.cancel_reason;
-      const ev = (o.events || []).find(x => x.action === "expire_unpaid");
-      return ev ? "quá hạn thanh toán" : "";
-    }
-
     function togglePrintOrder(id) {
       State.printSelected[id] = !State.printSelected[id];
       renderAll();

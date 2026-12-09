@@ -31,8 +31,9 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209g">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209h">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="importmap">
     {
@@ -42,16 +43,16 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./3d-effects.css?v=20261209g">
-  <script defer src="./app-core.js?v=20261209g"></script>
-  <script defer src="./food-3d-viewer.js?v=20261209g"></script>
-  <script defer src="./3d-engine.js?v=20261209g"></script>
+  <link rel="stylesheet" href="./3d-effects.css?v=20261209h">
+  <script defer src="./app-core.js?v=20261209h"></script>
+  <script defer src="./food-3d-viewer.js?v=20261209h"></script>
+  <script defer src="./3d-engine.js?v=20261209h"></script>
   <!-- [M2 Features] Consolidated 5-bundle architecture -->
-  <link rel="stylesheet" href="./features/nb-features.css?v=20261209g">
-  <script defer src="./features/nb-core.js?v=20261209g"></script>
-  <script defer src="./features/nb-shop-ux.js?v=20261209g"></script>
-  <script defer src="./features/nb-nutrition-ai.js?v=20261209g"></script>
-  <script defer src="./features/nb-checkout-flow.js?v=20261209g"></script>
+  <link rel="stylesheet" href="./features/nb-features.css?v=20261209h">
+  <script defer src="./features/nb-core.js?v=20261209h"></script>
+  <script defer src="./features/nb-shop-ux.js?v=20261209h"></script>
+  <script defer src="./features/nb-nutrition-ai.js?v=20261209h"></script>
+  <script defer src="./features/nb-checkout-flow.js?v=20261209h"></script>
   <style>
     /* BẢNG 10 MÀU CHUẨN ĐỒNG NHẤT CỦA NOURISHBITFE */
     :root {
@@ -444,16 +445,16 @@
 
   <!-- HEADER -->
   <header
-    class="sticky top-0 z-30 w-full border-b border-[#234d38]/10 bg-[#fafaf5]/90 backdrop-blur-md shadow-xs transition-all duration-300">
+    class="sticky top-0 z-30 w-full border-b border-[#234d38]/10 bg-[#fafaf5]/90 backdrop-blur-md shadow-xs transition-colors transition-shadow duration-300">
     <!-- Họa tiết lá xanh nhạt tinh tế, không che chữ và không làm cắt dropdown tìm kiếm -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <svg class="pointer-events-none select-none absolute -left-5 -top-5 size-24 text-[#88b394] opacity-25 nb-leaf-float"
+      <svg class="pointer-events-none select-none absolute -left-5 -top-5 size-24 text-[#88b394] opacity-25"
         viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M20 100 C20 45, 65 15, 105 15 C105 55, 75 100, 20 100 Z" fill="#e8f5e9" />
         <path d="M20 100 L85 35" stroke="#88b394" stroke-width="2" stroke-linecap="round" />
         <path d="M45 75 C60 70, 75 60, 85 45" stroke="#88b394" stroke-width="1.5" stroke-linecap="round" />
       </svg>
-      <svg class="pointer-events-none select-none absolute -right-4 -bottom-5 size-24 text-[#88b394] opacity-20 nb-leaf-float" style="animation-delay: -2.5s"
+      <svg class="pointer-events-none select-none absolute -right-4 -bottom-5 size-24 text-[#88b394] opacity-20"
         viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M100 20 C100 75, 55 105, 15 105 C15 65, 45 20, 100 20 Z" fill="#e8f5e9" />
         <path d="M100 20 L35 85" stroke="#88b394" stroke-width="2" stroke-linecap="round" />

@@ -391,3 +391,35 @@
 - **Kiểm thử (`./build-css.sh`, `node --check`, `http://127.0.0.1:8123/`)**:
   - `./build-css.sh` (`104K`) & `node --check` 100% JS (`app-core.js`, `app-seller-core.js`, `3d-engine.js`, `food-3d-viewer.js`, `features/*.js`): `EXIT=0`.
   - Browser QA Desktop `1440×900` & Mobile `390×844` (trạng thái khách): `app-seller-core.js` = `0` request, `nb-seller-ops.js` = `0` request, 10/10 file local tải `?v=20261209g` HTTP `200`, Hero fallback + `#nbHeroFoodCanvas` (`nb-canvas-ready`), `+ Thêm` có `#globalFeedback` rỗng (`0 px`), `.backdrop-blur-xs` trên `#nbQuickBagDrawer` & `#nbCheatRescueModal`, 7 icon `#/policy` đúng `18×18`, Mobile `0px` tràn ngang (`375.2px`), **0 lỗi JS/WebGL Console**.
+
+
+---
+
+## Wave 3 — Critical Bug Fixes, Zero-Double-WebGL Boot & Deep GPU/Main-Thread Anti-Lag (2026-12-09)
+
+| Hạng mục / Chỉ số | Trước Wave 3 | Sau Wave 3 |
+| --- | --- | --- |
+| `#/orders` Buyer (`nbOrderCancelReason`) | `ReferenceError` khi là Buyer | Hoạt động an toàn (`nbOrderCancelReason` ở `app-core.js`, `nbOrderDeadlineInfo` bọc guard) |
+| Khởi tạo WebGL lúc boot | Dựng lại Hero/Combo khi `State.loading` đổi | Khởi tạo **1 lần duy nhất** (`onRouteRender` bỏ qua khi `State.loading === true`) |
+| Caustics Shader & Idle 3D | Full DPR mọi thiết bị; `tickQv` chạy rAF liên tục | Bỏ qua `< 768px` / `<= 4` core; `0.5` DPR; Hero/Combo idle `30 FPS`; Quick View **dừng hẳn rAF** sau `1.2s` idle |
+| GPU Layers (`<header>`, `.nb-tilt-card`, Support) | `preserve-3d` thường trực toàn lưới, `nb-leaf-float` trên `<header>`, `animate-ping` | `preserve-3d` chỉ bật khi `:hover` / `.nb-tilting`, bỏ `nb-leaf-float` & `animate-ping`, Google Fonts `preload` non-blocking |
+| Tìm kiếm rỗng / Ghi nháp giỏ / Back-to-Top | Focus rỗng rebuild lưới; ghi nháp 2 lần; `#nbBackToTop` ẩn sau `renderAll()` | Không rebuild khi `q === prevQ`; dedupe ghi nháp `< 80ms`; `#nbBackToTop` giữ nguyên trạng thái & cache `_nbFloatSig` / `_nbLastFooterSig` |
+
+- **Phần 1 — 8 lỗi chức năng & hồi quy đã sửa**:
+  1. `app-core.js` / `app-seller-core.js`: chuyển `nbOrderCancelReason(o)` về `app-core.js`, bọc guard `nbOrderDeadlineInfo(o)` khi `sellerView === true`.
+  2. `supabase/functions/nb-ai-nutrition/index.ts`: đính kèm `{ inlineData: { mimeType, data: imageBase64 } }` vào `mode === "chat"` khi có ảnh + ưu tiên fallback `gemini-3.5-flash-lite` đầu danh sách.
+  3. `features/nb-fridge-chef.js`: đọc `Number(r.calories_kcal ?? r.kcal) || 400`, ưu tiên `M2.productHasUserAllergen(p)` ở `matchShopProducts()` và `resolveMissingProducts()`.
+  4. `food-3d-viewer.js`: trong `applyRealFoodPhotoToMound()`, không `dispose()` `prevMap` nếu `prevMap.userData._shared === true`.
+  5. `app-core.js` / `features/nb-checkout-flow.js`: gọi `nbSyncCheckoutDraftFromDom()` trước `renderAll()` ở `applyCoupon()`, `wrappedSubmitCheckout()`, `nbM2AutoFixCartStock()`, `nbM2UncheckAllergens()`, `nbM2ApplyBestCoupon()`, `nbToggleAutoBestCoupon()`; gắn lại `.nb-m2-field-err` cho mọi trường lỗi.
+  6. `features/nb-shop-ux.js`: chèn `#nbUspQuickBar` ngay trước `<div id="nbPromoBannerBox"`, đổi container thành `relative z-10 mb-5` thẳng mép Hero/Promo.
+  7. `features/nb-shop-ux.js` / `features/nb-seller-ops.js`: chuẩn hóa 4 danh mục `meals`, `snacks`, `supplements`, `ingredients` ở `pickSmartPairings()` và `buildOpsInsightsStrip()`.
+  8. `app-core.js` / `features/nb-cheat-rescue.js`: cache `_nbFloatSig` & giữ trạng thái `#nbBackToTop`; đọc phí giao hàng/freeship động từ `State.settings`; ưu tiên `M2.productHasUserAllergen`, bỏ `"yến mạch"` khỏi `kwMap.gluten`, dùng `nbAddPlan()` cho `#nbCrAddBundleBtn`.
+- **Phần 2 — Anti-Lag GPU / Main-Thread & Cache-Busting (`?v=20261209h`)**:
+  9. `3d-engine.js` & `app-core.js`: chặn WebGL boot 2 lần, fallback `INITIAL_PRODUCTS[0]` cho Hero LCP khi `State.loading === true`.
+  10. `food-3d-viewer.js`: tối ưu `mountHeroCaustics`, `tick`/`tickCombo` (`33ms` idle), `tickQv` dừng rAF khi idle `> 1.2s` + `wakeLoop()`, cache 7 procedural textures (`turntableDial`, `avoFlesh`, `avoPit`, `appleSkin`, `citrusCut`, `herbTag`, `kraftSide`).
+  11. `index.html`, `3d-effects.css`, `app-core.js`: giảm GPU compositor layers & Google Fonts non-blocking.
+  12. `3d-engine.js`, `app-core.js`, `features/*`: tách Read/Write trong `initScrollReveal3D`, throttle `pointermove` 144Hz bằng rAF, bọc rAF cho `nbMeasureScrollCache()`, cache `_nbLastFooterSig`, hoãn `nbLoadCoupons` cho khách, lưu sẵn `nameWords`, bỏ rebuild khi focus `#headerSearch` rỗng, dedupe `writeCartDraft`.
+  13. Nâng đồng bộ `?v=20261209h` và chạy `./build-css.sh`.
+- **Kiểm thử (`./build-css.sh`, `node --check`, `http://127.0.0.1:8123/`)**:
+  - `./build-css.sh` (`104K`) & `node --check` 100% file JS (`app-core.js`, `app-seller-core.js`, `3d-engine.js`, `food-3d-viewer.js`, `features/*.js`): `EXIT=0`.
+  - Browser QA Desktop `1440×900` & Mobile `390×844` (trạng thái khách): 10/10 asset tải `?v=20261209h` HTTP `200`, `app-seller-core.js` & `nb-seller-ops.js` = `0` request, Hero 3D & Quick View 3D (Morning/Golden, Preset, Pause Auto-Spin) hiển thị sắc nét, `#nbUspQuickBar` thẳng mép `#nbPromoBannerBox`, focus `#headerSearch` rỗng không rebuild lưới, `#nbBackToTop` giữ hiển thị khi lọc sau cuộn > 500px, Đầu bếp AI + Cứu cánh bữa lỡ (`#nbCrAddBundleBtn` giữ `"✓ Đã thêm gói Giải Cứu!"`, `gluten` không loại nhầm Granola), 5 ngôn ngữ (`vi → en → zh → ko → ja → vi`), Eco Mode, Mobile `0px` tràn ngang (`375.2px`), **0 lỗi JS/WebGL Console**.

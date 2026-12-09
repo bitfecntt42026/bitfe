@@ -630,7 +630,7 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
 
 .nb-tilt-card {
   position: relative;
-  transform-style: preserve-3d;
+  transform-style: flat;
   --nb-rx: 0deg;
   --nb-ry: 0deg;
   --nb-tz: 0px;
@@ -676,7 +676,11 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
   transition-delay: 0ms !important;
 }
 
-/* When actively tilted by pointer, use dynamic opposing light shadow */
+/* When actively tilted by pointer, use preserve-3d & dynamic opposing light shadow */
+.nb-tilt-card:hover,
+.nb-tilt-card.nb-tilting {
+  transform-style: preserve-3d;
+}
 .nb-tilt-card.nb-tilting {
   will-change: transform;
   border-color: rgba(35, 77, 56, 0.42);

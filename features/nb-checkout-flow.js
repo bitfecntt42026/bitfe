@@ -39,22 +39,30 @@
     return [];
   }
 
+  let _lastDraftSig = "";
+  let _lastDraftAt = 0;
+
   // ---- 1. Smart Cart Draft Persistence & Cross-Tab Sync ---------------------
   function writeCartDraft(source) {
     if (!window.State) return;
     const items = getAllCartItems();
     const itemCount = items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
     const subtotal = items.filter(i => i.selected).reduce((s, i) => s + (Number(i.price_vnd) || 0) * (Number(i.quantity) || 0), 0);
-    const draft = {
+    const payload = {
       cart: Object.assign({}, State.cart || {}),
       cartSelection: Object.assign({}, State.cartSelection || {}),
       cartNotes: Object.assign({}, State.cartNotes || {}),
       paymentMethod: State.paymentMethod || "cod",
       deliverySlot: State.deliverySlot || "lunch",
       itemCount,
-      subtotal,
-      updatedAt: Date.now()
+      subtotal
     };
+    const sig = JSON.stringify(payload);
+    const now = Date.now();
+    if (sig === _lastDraftSig && (now - _lastDraftAt) < 80) return;
+    _lastDraftSig = sig;
+    _lastDraftAt = now;
+    const draft = Object.assign(payload, { updatedAt: now });
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     } catch (_) {}
@@ -168,6 +176,7 @@
             "success"
           );
         }
+        if (typeof window.nbSyncCheckoutDraftFromDom === "function") window.nbSyncCheckoutDraftFromDom();
         if (typeof window.renderAll === "function") window.renderAll();
       }
     }
@@ -229,6 +238,7 @@
         "success"
       );
     }
+    if (typeof window.nbSyncCheckoutDraftFromDom === "function") window.nbSyncCheckoutDraftFromDom();
     if (typeof window.renderAll === "function") window.renderAll();
   };
 
@@ -303,6 +313,7 @@
         "success"
       );
     }
+    if (typeof window.nbSyncCheckoutDraftFromDom === "function") window.nbSyncCheckoutDraftFromDom();
     if (typeof window.renderAll === "function") window.renderAll();
   };
 
@@ -372,6 +383,7 @@
         "success"
       );
     }
+    if (typeof window.nbSyncCheckoutDraftFromDom === "function") window.nbSyncCheckoutDraftFromDom();
     if (typeof window.renderAll === "function") window.renderAll();
   };
 
@@ -855,7 +867,12 @@
           if (typeof window.showNotice === "function") {
             window.showNotice(check.errors[0].message, check.errors[0].message, true);
           }
+          if (typeof window.nbSyncCheckoutDraftFromDom === "function") window.nbSyncCheckoutDraftFromDom();
           if (typeof window.renderAll === "function") window.renderAll();
+          check.errors.forEach(errItem => {
+            const fEl = document.getElementById(errItem.field);
+            if (fEl) fEl.classList.add("nb-m2-field-err");
+          });
           const firstField = document.getElementById(check.errors[0].field);
           if (firstField && firstField.focus) firstField.focus();
           return;
@@ -881,6 +898,7 @@
               true
             );
           }
+          if (typeof window.nbSyncCheckoutDraftFromDom === "function") window.nbSyncCheckoutDraftFromDom();
           if (typeof window.renderAll === "function") window.renderAll();
           return;
         }
@@ -1880,7 +1898,10 @@
 
   window.nbToggleAutoBestCoupon = function (checked) {
     try { localStorage.setItem(AUTO_COUPON_KEY, checked ? "1" : "0"); } catch (_) {}
-    if (checked && typeof window.renderAll === "function") window.renderAll();
+    if (checked) {
+      if (typeof window.nbSyncCheckoutDraftFromDom === "function") window.nbSyncCheckoutDraftFromDom();
+      if (typeof window.renderAll === "function") window.renderAll();
+    }
   };
 
   window.nbApplyBestCouponNow = function (code) {

@@ -64,7 +64,7 @@
     if (!tokens.length) return 1;
 
     const titleNorm = idx.nameNorm || "";
-    const titleWords = titleNorm ? titleNorm.split(" ") : [];
+    const titleWords = idx.nameWords || (titleNorm ? titleNorm.split(" ") : []);
     const fullNorm = idx.fullNorm || "";
     const words = idx.words || [];
 
@@ -471,6 +471,7 @@
     if (typeof window.handleHeaderSearch === "function" && !window.handleHeaderSearch.__m2Patched) {
       const wrappedHeaderSearch = function (val) {
         initStateDefaults();
+        const prevQ = (State.search || "").trim();
         State.search = val || "";
         const dd = document.getElementById("nbSearchDropdown");
         const q = (val || "").trim();
@@ -571,6 +572,7 @@
           }
         }
 
+        if (q === prevQ) return;
         if (window.__nbSearchGridTimer) clearTimeout(window.__nbSearchGridTimer);
         window.__nbSearchGridTimer = setTimeout(() => {
           M2.emit3DEvent("nb:search:updated", { query: q, count: window.getFilteredProducts ? window.getFilteredProducts().length : 0 });
@@ -1898,12 +1900,12 @@
       return true;
     });
 
-    // Prefer complementary category (e.g., meal + drink/snack, drink + meal/snack)
+    // Prefer complementary category across actual catalog (meals, snacks, supplements, ingredients)
     const prefCats = p.category === "meals"
-      ? ["drinks", "snacks", "groceries"]
-      : p.category === "drinks"
-        ? ["meals", "snacks", "groceries"]
-        : ["drinks", "meals", "snacks"];
+      ? ["snacks", "supplements", "ingredients"]
+      : p.category === "snacks"
+        ? ["meals", "supplements", "ingredients"]
+        : ["meals", "snacks", "supplements"];
 
     const picked = [];
     for (const cat of prefCats) {
@@ -2537,14 +2539,12 @@
       const prevShop = window.renderShop;
       const wrappedShop = function () {
         let html = prevShop.apply(this, arguments) || "";
-        // Compact 2-button USP quick-access pill bar right below #nbHero3d (zero extra monkey-patch)
+        // Compact 2-button USP quick-access pill bar right before #nbPromoBannerBox (aligned cleanly inside #catalog)
         if (html.indexOf("nbUspQuickBar") === -1 && typeof window.nbBuildUspQuickBarHtml === "function") {
-          const heroPos = html.indexOf('id="nbHero3d"');
-          if (heroPos !== -1) {
-            const heroEnd = html.indexOf("</section>", heroPos);
-            if (heroEnd !== -1) {
-              html = html.slice(0, heroEnd + 10) + "\n" + window.nbBuildUspQuickBarHtml() + html.slice(heroEnd + 10);
-            }
+          const promoAnchor = '<div id="nbPromoBannerBox"';
+          const promoPos = html.indexOf(promoAnchor);
+          if (promoPos !== -1) {
+            html = html.slice(0, promoPos) + window.nbBuildUspQuickBarHtml() + "\n" + html.slice(promoPos);
           }
         }
         const dock = typeof window.nbBuildPersonalizationDockHtml === "function"
@@ -2714,7 +2714,7 @@
     const M2 = window.NBM2;
     const t5 = M2 ? M2.tr5 : (vi, en) => en || vi;
     return `
-      <div id="nbUspQuickBar" class="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-16 mt-3 mb-1">
+      <div id="nbUspQuickBar" class="relative z-10 mb-5">
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#d6e2cf] bg-white/95 px-3.5 py-2 shadow-2xs">
           <span class="text-[11px] font-bold uppercase tracking-wider text-[#526348]">
             ✨ ${t5("Trợ lý Ăn Lành 1 chạm:", "1-Tap Clean-Eating Tools:", "一键轻食助手:", "원터치 클린식단 도구:", "ワンタップ栄養ツール:")}
@@ -2741,7 +2741,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261209g";
+      s.src = "./features/nb-fridge-chef.js?v=20261209h";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2781,7 +2781,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261209g";
+      s.src = "./features/nb-cheat-rescue.js?v=20261209h";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

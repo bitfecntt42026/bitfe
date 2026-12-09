@@ -224,6 +224,9 @@
 
   function productHasUserAllergen(p, userAllergens) {
     if (!userAllergens || !userAllergens.length) return false;
+    if (typeof M2.productHasUserAllergen === "function") {
+      return M2.productHasUserAllergen(p, userAllergens);
+    }
     let pAllergens = [];
     if (typeof window.nbAllergens === "function") {
       try {
@@ -244,7 +247,7 @@
       shellfish: ["tôm", "tom ", "shrimp", "prawn", "cua", "crab", "shellfish", "hải sản"],
       nuts: ["hạnh nhân", "almond", "óc chó", "walnut", "đậu phộng", "peanut", "hạt điều", "cashew"],
       dairy: ["sữa chua", "yogurt", "phô mai", "cheese", "milk", "dairy", "whey"],
-      gluten: ["yến mạch", "bánh mì", "bread", "pasta", "mì ", "gluten", "wheat"],
+      gluten: ["bánh mì", "bread", "pasta", "mì ", "gluten", "wheat"],
       soy: ["đậu nành", "đậu hũ", "tofu", "edamame", "soy"],
       egg: ["trứng", "egg"]
     };
@@ -662,20 +665,18 @@
       });
     });
 
-    // Bind Add Rescue Bundle to Cart (exact signature: nbAddToCartWithFeedback(btn, Number(p.id), imgUrl))
+    // Bind Add Rescue Bundle to Cart (single batch add via nbAddPlan or fallback addToCart)
     const addBtn = document.getElementById("nbCrAddBundleBtn");
     if (addBtn) {
       addBtn.addEventListener("click", () => {
         const items = pickRescueProducts();
         if (!items.length) return;
-        items.forEach((p) => {
-          const imgUrl = imgOf(p, "card");
-          if (typeof window.nbAddToCartWithFeedback === "function") {
-            window.nbAddToCartWithFeedback(addBtn, Number(p.id), imgUrl);
-          } else if (typeof window.addToCart === "function") {
-            window.addToCart(Number(p.id), 1);
-          }
-        });
+        const ids = items.map((p) => Number(p.id));
+        if (typeof window.nbAddPlan === "function") {
+          window.nbAddPlan(ids);
+        } else if (typeof window.addToCart === "function") {
+          ids.forEach((id) => window.addToCart(id, 1));
+        }
         addBtn.textContent = "✓ " + t5("Đã thêm gói Giải Cứu!", "Rescue Bundle Added!", "已加入购物车！", "장바구니에 담았습니다!", "カートに追加しました！");
         if (typeof window.showToast === "function") {
           window.showToast(

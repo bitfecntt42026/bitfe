@@ -217,78 +217,91 @@
       }
     };
 
+    let _pointerMoveRaf = 0;
+    let _pendingMoveEvent = null;
+    const processPointerMove = () => {
+      _pointerMoveRaf = 0;
+      const e = _pendingMoveEvent;
+      if (!e) return;
+      _pendingMoveEvent = null;
+      if (e.pointerType !== "mouse" || !isFinePointer() || prefersReducedMotion()) {
+        releaseHover();
+        return;
+      }
+      const target = e.target;
+      const card = target && target.closest ? target.closest("[data-nb-tilt]") : null;
+      if (_currentHoveredCard && _currentHoveredCard !== card) {
+        releaseCard(_currentHoveredCard);
+        _currentHoveredCard = null;
+        _cachedCardRect = null;
+      }
+      if (card) {
+        if (!_cachedCardRect || _currentHoveredCard !== card) {
+          _currentHoveredCard = card;
+          _cachedCardRect = card.getBoundingClientRect();
+        }
+        const rect = _cachedCardRect;
+        if (rect && rect.width && rect.height) {
+          const maxDeg = Number(card.getAttribute("data-nb-tilt-max")) || 8.5;
+          const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+          const nx = (px - 0.5) * 2;
+          const ny = (py - 0.5) * 2;
+
+          const st = ensureCardState(card);
+          st.active = true;
+          st.tRx = -ny * maxDeg;
+          st.tRy = nx * maxDeg;
+          st.tTz = -5;
+          st.tScale = 1.015;
+          st.tGx = px * 100;
+          st.tGy = py * 100;
+          st.tGo = 0.85;
+          st.tShX = -nx * 14;
+          st.tShY = -ny * 10 + 18;
+
+          card.classList.add("nb-tilting");
+          startTiltLoop();
+        }
+      }
+
+      const btn = target && target.closest ? target.closest("[data-nb-magnetic]") : null;
+      if (_activeMagBtn && _activeMagBtn !== btn) {
+        releaseMag(_activeMagBtn);
+        _activeMagBtn = null;
+        _cachedMagRect = null;
+      }
+      if (btn && !btn.disabled) {
+        if (!_cachedMagRect || _activeMagBtn !== btn) {
+          _activeMagBtn = btn;
+          _cachedMagRect = btn.getBoundingClientRect();
+        }
+        const r = _cachedMagRect;
+        if (r && r.width && r.height) {
+          const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+          const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+          let mst = _magStates.get(btn);
+          if (!mst) {
+            mst = { x: 0, y: 0, tx: 0, ty: 0, gx: 50, gy: 50, o: 0, to: 0, active: false };
+            _magStates.set(btn, mst);
+          }
+          mst.active = true;
+          mst.tx = (px - 0.5) * 9;
+          mst.ty = (py - 0.5) * 6;
+          mst.gx = px * 100;
+          mst.gy = py * 100;
+          mst.to = 1;
+          if (!_magRafId) _magRafId = requestAnimationFrame(stepMagLoop);
+        }
+      }
+    };
+
     document.addEventListener(
       "pointermove",
       (e) => {
-        if (e.pointerType !== "mouse" || !isFinePointer() || prefersReducedMotion()) {
-          releaseHover();
-          return;
-        }
-        const target = e.target;
-        const card = target && target.closest ? target.closest("[data-nb-tilt]") : null;
-        if (_currentHoveredCard && _currentHoveredCard !== card) {
-          releaseCard(_currentHoveredCard);
-          _currentHoveredCard = null;
-          _cachedCardRect = null;
-        }
-        if (card) {
-          if (!_cachedCardRect || _currentHoveredCard !== card) {
-            _currentHoveredCard = card;
-            _cachedCardRect = card.getBoundingClientRect();
-          }
-          const rect = _cachedCardRect;
-          if (rect && rect.width && rect.height) {
-            const maxDeg = Number(card.getAttribute("data-nb-tilt-max")) || 8.5;
-            const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-            const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-            const nx = (px - 0.5) * 2;
-            const ny = (py - 0.5) * 2;
-
-            const st = ensureCardState(card);
-            st.active = true;
-            st.tRx = -ny * maxDeg;
-            st.tRy = nx * maxDeg;
-            st.tTz = -5;
-            st.tScale = 1.015;
-            st.tGx = px * 100;
-            st.tGy = py * 100;
-            st.tGo = 0.85;
-            st.tShX = -nx * 14;
-            st.tShY = -ny * 10 + 18;
-
-            card.classList.add("nb-tilting");
-            startTiltLoop();
-          }
-        }
-
-        const btn = target && target.closest ? target.closest("[data-nb-magnetic]") : null;
-        if (_activeMagBtn && _activeMagBtn !== btn) {
-          releaseMag(_activeMagBtn);
-          _activeMagBtn = null;
-          _cachedMagRect = null;
-        }
-        if (btn && !btn.disabled) {
-          if (!_cachedMagRect || _activeMagBtn !== btn) {
-            _activeMagBtn = btn;
-            _cachedMagRect = btn.getBoundingClientRect();
-          }
-          const r = _cachedMagRect;
-          if (r && r.width && r.height) {
-            const px = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-            const py = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-            let mst = _magStates.get(btn);
-            if (!mst) {
-              mst = { x: 0, y: 0, tx: 0, ty: 0, gx: 50, gy: 50, o: 0, to: 0, active: false };
-              _magStates.set(btn, mst);
-            }
-            mst.active = true;
-            mst.tx = (px - 0.5) * 9;
-            mst.ty = (py - 0.5) * 6;
-            mst.gx = px * 100;
-            mst.gy = py * 100;
-            mst.to = 1;
-            if (!_magRafId) _magRafId = requestAnimationFrame(stepMagLoop);
-          }
+        _pendingMoveEvent = e;
+        if (!_pointerMoveRaf) {
+          _pointerMoveRaf = requestAnimationFrame(processPointerMove);
         }
       },
       { passive: true }
@@ -779,17 +792,20 @@
       { threshold: 0.06, rootMargin: "0px 0px -24px 0px" }
     );
 
+    const thresholdY = window.innerHeight * 0.98;
+    const aboveFold = [];
+    const belowFold = [];
     items.forEach((el) => {
-      const r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight * 0.98) {
-        el.classList.add("nb-revealed");
-        setTimeout(() => {
-          if (el.isConnected) el.classList.add("nb-reveal-settled");
-        }, 720);
-      } else {
-        _revealObserver.observe(el);
-      }
+      if (el.getBoundingClientRect().top < thresholdY) aboveFold.push(el);
+      else belowFold.push(el);
     });
+    aboveFold.forEach((el) => {
+      el.classList.add("nb-revealed");
+      setTimeout(() => {
+        if (el.isConnected) el.classList.add("nb-reveal-settled");
+      }, 720);
+    });
+    belowFold.forEach((el) => _revealObserver.observe(el));
   }
 
   let _heroScrollBound = false;
@@ -1050,7 +1066,8 @@
       _activeMagBtn = null;
     }
 
-    const hasHero = route === "shop" && !!document.getElementById("nbHero3d");
+    const isBootLoading = !!(window.State && window.State.loading);
+    const hasHero = !isBootLoading && route === "shop" && !!document.getElementById("nbHero3d");
     const hasHeroFoodStage = hasHero && !!document.getElementById("nbHeroFoodStage");
 
     if (hasHeroFoodStage && window.NBFood3D && typeof window.NBFood3D.mountHeroShowcase === "function") {

@@ -368,71 +368,75 @@
 
     // Optional Apple-grade etched studio 360° calibration turntable disc (Quick View / Detail 360°)
     if (opts.turntable) {
-      const dialCanvas = document.createElement("canvas");
-      dialCanvas.width = 512;
-      dialCanvas.height = 512;
-      const dCtx = dialCanvas.getContext("2d");
-      const cx = 256, cy = 256;
+      let dialTex = _sharedTexCache.turntableDial;
+      if (!dialTex) {
+        const dialCanvas = document.createElement("canvas");
+        dialCanvas.width = 512;
+        dialCanvas.height = 512;
+        const dCtx = dialCanvas.getContext("2d");
+        const cx = 256, cy = 256;
 
-      // Soft radial frosted ceramic surface sheen
-      const bg = dCtx.createRadialGradient(cx, cy, 24, cx, cy, 246);
-      bg.addColorStop(0, "rgba(255, 255, 255, 0.38)");
-      bg.addColorStop(0.74, "rgba(244, 249, 242, 0.22)");
-      bg.addColorStop(0.95, "rgba(35, 77, 56, 0.09)");
-      bg.addColorStop(1, "rgba(35, 77, 56, 0)");
-      dCtx.fillStyle = bg;
-      dCtx.beginPath();
-      dCtx.arc(cx, cy, 248, 0, Math.PI * 2);
-      dCtx.fill();
-
-      // Concentric studio hairline rings
-      dCtx.strokeStyle = "rgba(35, 77, 56, 0.22)";
-      dCtx.lineWidth = 2.5;
-      dCtx.beginPath();
-      dCtx.arc(cx, cy, 236, 0, Math.PI * 2);
-      dCtx.stroke();
-
-      dCtx.strokeStyle = "rgba(35, 77, 56, 0.1)";
-      dCtx.lineWidth = 1.5;
-      dCtx.beginPath();
-      dCtx.arc(cx, cy, 212, 0, Math.PI * 2);
-      dCtx.stroke();
-
-      // 72 precision compass degree ticks (major ticks every 30°)
-      for (let i = 0; i < 72; i++) {
-        const ang = (i / 72) * Math.PI * 2;
-        const isMajor = i % 6 === 0;
-        const rIn = isMajor ? 216 : 225;
-        const rOut = 235;
-        dCtx.strokeStyle = isMajor ? "rgba(35, 77, 56, 0.36)" : "rgba(35, 77, 56, 0.14)";
-        dCtx.lineWidth = isMajor ? 2.4 : 1.2;
+        // Soft radial frosted ceramic surface sheen
+        const bg = dCtx.createRadialGradient(cx, cy, 24, cx, cy, 246);
+        bg.addColorStop(0, "rgba(255, 255, 255, 0.38)");
+        bg.addColorStop(0.74, "rgba(244, 249, 242, 0.22)");
+        bg.addColorStop(0.95, "rgba(35, 77, 56, 0.09)");
+        bg.addColorStop(1, "rgba(35, 77, 56, 0)");
+        dCtx.fillStyle = bg;
         dCtx.beginPath();
-        dCtx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
-        dCtx.lineTo(cx + Math.cos(ang) * rOut, cy + Math.sin(ang) * rOut);
+        dCtx.arc(cx, cy, 248, 0, Math.PI * 2);
+        dCtx.fill();
+
+        // Concentric studio hairline rings
+        dCtx.strokeStyle = "rgba(35, 77, 56, 0.22)";
+        dCtx.lineWidth = 2.5;
+        dCtx.beginPath();
+        dCtx.arc(cx, cy, 236, 0, Math.PI * 2);
         dCtx.stroke();
+
+        dCtx.strokeStyle = "rgba(35, 77, 56, 0.1)";
+        dCtx.lineWidth = 1.5;
+        dCtx.beginPath();
+        dCtx.arc(cx, cy, 212, 0, Math.PI * 2);
+        dCtx.stroke();
+
+        // 72 precision compass degree ticks (major ticks every 30°)
+        for (let i = 0; i < 72; i++) {
+          const ang = (i / 72) * Math.PI * 2;
+          const isMajor = i % 6 === 0;
+          const rIn = isMajor ? 216 : 225;
+          const rOut = 235;
+          dCtx.strokeStyle = isMajor ? "rgba(35, 77, 56, 0.36)" : "rgba(35, 77, 56, 0.14)";
+          dCtx.lineWidth = isMajor ? 2.4 : 1.2;
+          dCtx.beginPath();
+          dCtx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+          dCtx.lineTo(cx + Math.cos(ang) * rOut, cy + Math.sin(ang) * rOut);
+          dCtx.stroke();
+        }
+
+        // Precision Leica/Hasselblad-style cardinal degree numerals (0° / 90° / 180° / 270°)
+        dCtx.fillStyle = "rgba(23, 55, 39, 0.44)";
+        dCtx.font = "800 14px Inter, sans-serif";
+        dCtx.textAlign = "center";
+        dCtx.textBaseline = "middle";
+        [
+          [Math.PI / 2, "0°"],
+          [0, "90°"],
+          [-Math.PI / 2, "180°"],
+          [Math.PI, "270°"]
+        ].forEach(([ang, lbl]) => {
+          dCtx.save();
+          dCtx.translate(cx + Math.cos(ang) * 198, cy + Math.sin(ang) * 198);
+          dCtx.rotate(ang - Math.PI / 2);
+          dCtx.fillText(lbl, 0, 0);
+          dCtx.restore();
+        });
+
+        dialTex = markSharedTex(new THREE.CanvasTexture(dialCanvas));
+        dialTex.colorSpace = THREE.SRGBColorSpace;
+        dialTex.anisotropy = 4;
+        _sharedTexCache.turntableDial = dialTex;
       }
-
-      // Precision Leica/Hasselblad-style cardinal degree numerals (0° / 90° / 180° / 270°)
-      dCtx.fillStyle = "rgba(23, 55, 39, 0.44)";
-      dCtx.font = "800 14px Inter, sans-serif";
-      dCtx.textAlign = "center";
-      dCtx.textBaseline = "middle";
-      [
-        [Math.PI / 2, "0°"],
-        [0, "90°"],
-        [-Math.PI / 2, "180°"],
-        [Math.PI, "270°"]
-      ].forEach(([ang, lbl]) => {
-        dCtx.save();
-        dCtx.translate(cx + Math.cos(ang) * 198, cy + Math.sin(ang) * 198);
-        dCtx.rotate(ang - Math.PI / 2);
-        dCtx.fillText(lbl, 0, 0);
-        dCtx.restore();
-      });
-
-      const dialTex = new THREE.CanvasTexture(dialCanvas);
-      dialTex.colorSpace = THREE.SRGBColorSpace;
-      dialTex.anisotropy = 4;
 
       turntableMat = new THREE.MeshBasicMaterial({
         map: dialTex,
@@ -693,6 +697,9 @@
 
   function mountHeroCaustics(THREE) {
     if (nbIsEcoMode()) return false;
+    if (typeof window !== "undefined" && (window.innerWidth < 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4))) {
+      return false;
+    }
     const heroEl = document.getElementById("nbHero3d");
     const canvas = document.getElementById("nbHeroCanvas");
     if (!heroEl || !canvas || !hasWebGL()) {
@@ -736,8 +743,8 @@
         antialias: false,
         powerPreference: "low-power"
       });
-      // Soft ambient shader needs max 1.25x DPR — silky 60fps with tiny GPU cost
-      renderer.setPixelRatio(nbCapPixelRatio());
+      // Soft ambient shader at 0.5x DPR — silky background caustics with ~6x lower pixel fill cost
+      renderer.setPixelRatio(0.5);
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x000000, 0);
       session.renderer = renderer;
@@ -2605,30 +2612,34 @@
       fUv.needsUpdate = true;
     }
 
-    const fc = document.createElement("canvas");
-    fc.width = 256;
-    fc.height = 256;
-    const fctx = fc.getContext("2d");
-    const fg = fctx.createRadialGradient(128, 162, 24, 128, 148, 126);
-    fg.addColorStop(0, "#fbf8be");
-    fg.addColorStop(0.38, "#e3ef88");
-    fg.addColorStop(0.72, "#7ab049");
-    fg.addColorStop(0.9, "#35662d");
-    fg.addColorStop(1, "#1e3a20");
-    fctx.fillStyle = fg;
-    fctx.fillRect(0, 0, 256, 256);
-    // Delicate creamy radial butter-flesh fibers
-    fctx.strokeStyle = "rgba(255, 255, 232, 0.18)";
-    fctx.lineWidth = 1.6;
-    for (let a = 0; a < 24; a++) {
-      const ang = (a / 24) * Math.PI * 2;
-      fctx.beginPath();
-      fctx.moveTo(128 + Math.cos(ang) * 32, 152 + Math.sin(ang) * 32);
-      fctx.lineTo(128 + Math.cos(ang) * 108, 152 + Math.sin(ang) * 108);
-      fctx.stroke();
+    let fleshTex = _sharedTexCache.avoFlesh;
+    if (!fleshTex) {
+      const fc = document.createElement("canvas");
+      fc.width = 256;
+      fc.height = 256;
+      const fctx = fc.getContext("2d");
+      const fg = fctx.createRadialGradient(128, 162, 24, 128, 148, 126);
+      fg.addColorStop(0, "#fbf8be");
+      fg.addColorStop(0.38, "#e3ef88");
+      fg.addColorStop(0.72, "#7ab049");
+      fg.addColorStop(0.9, "#35662d");
+      fg.addColorStop(1, "#1e3a20");
+      fctx.fillStyle = fg;
+      fctx.fillRect(0, 0, 256, 256);
+      // Delicate creamy radial butter-flesh fibers
+      fctx.strokeStyle = "rgba(255, 255, 232, 0.18)";
+      fctx.lineWidth = 1.6;
+      for (let a = 0; a < 24; a++) {
+        const ang = (a / 24) * Math.PI * 2;
+        fctx.beginPath();
+        fctx.moveTo(128 + Math.cos(ang) * 32, 152 + Math.sin(ang) * 32);
+        fctx.lineTo(128 + Math.cos(ang) * 108, 152 + Math.sin(ang) * 108);
+        fctx.stroke();
+      }
+      fleshTex = markSharedTex(new THREE.CanvasTexture(fc));
+      fleshTex.colorSpace = THREE.SRGBColorSpace;
+      _sharedTexCache.avoFlesh = fleshTex;
     }
-    const fleshTex = new THREE.CanvasTexture(fc);
-    fleshTex.colorSpace = THREE.SRGBColorSpace;
 
     group.add(
       new THREE.Mesh(
@@ -2651,27 +2662,31 @@
     group.add(pitRim);
 
     // Procedural papery-nutty Hass pit texture (delicate vertical veins + warm mahogany sheen)
-    const pitCanvas = document.createElement("canvas");
-    pitCanvas.width = 128;
-    pitCanvas.height = 128;
-    const pctx = pitCanvas.getContext("2d");
-    const pgrad = pctx.createLinearGradient(0, 0, 0, 128);
-    pgrad.addColorStop(0, "#7c4526");
-    pgrad.addColorStop(0.5, "#5c2e16");
-    pgrad.addColorStop(1, "#3f1e0d");
-    pctx.fillStyle = pgrad;
-    pctx.fillRect(0, 0, 128, 128);
-    pctx.strokeStyle = "rgba(180, 128, 86, 0.24)";
-    pctx.lineWidth = 1.2;
-    for (let v = 0; v < 18; v++) {
-      const vx = (v / 18) * 128;
-      pctx.beginPath();
-      pctx.moveTo(vx, 0);
-      pctx.bezierCurveTo(vx + 5, 42, vx - 4, 84, vx + 2, 128);
-      pctx.stroke();
+    let pitTex = _sharedTexCache.avoPit;
+    if (!pitTex) {
+      const pitCanvas = document.createElement("canvas");
+      pitCanvas.width = 128;
+      pitCanvas.height = 128;
+      const pctx = pitCanvas.getContext("2d");
+      const pgrad = pctx.createLinearGradient(0, 0, 0, 128);
+      pgrad.addColorStop(0, "#7c4526");
+      pgrad.addColorStop(0.5, "#5c2e16");
+      pgrad.addColorStop(1, "#3f1e0d");
+      pctx.fillStyle = pgrad;
+      pctx.fillRect(0, 0, 128, 128);
+      pctx.strokeStyle = "rgba(180, 128, 86, 0.24)";
+      pctx.lineWidth = 1.2;
+      for (let v = 0; v < 18; v++) {
+        const vx = (v / 18) * 128;
+        pctx.beginPath();
+        pctx.moveTo(vx, 0);
+        pctx.bezierCurveTo(vx + 5, 42, vx - 4, 84, vx + 2, 128);
+        pctx.stroke();
+      }
+      pitTex = markSharedTex(new THREE.CanvasTexture(pitCanvas));
+      pitTex.colorSpace = THREE.SRGBColorSpace;
+      _sharedTexCache.avoPit = pitTex;
     }
-    const pitTex = new THREE.CanvasTexture(pitCanvas);
-    pitTex.colorSpace = THREE.SRGBColorSpace;
 
     const pitGeom = new THREE.SphereGeometry(0.26, 30, 24);
     pitGeom.scale(0.95, 1.12, 0.85);
@@ -2740,35 +2755,39 @@
     if (subtype === "apple") {
       const pbr = createPBRSurfaceMaps(THREE, "pebble", 3);
       // Procedural Organic Honeycrisp Apple skin CanvasTexture (crimson-gold blush, vertical striations & golden lenticels)
-      const ac = document.createElement("canvas");
-      ac.width = 256;
-      ac.height = 256;
-      const actx = ac.getContext("2d");
-      const ag = actx.createLinearGradient(0, 0, 0, 256);
-      ag.addColorStop(0, "#7f1d1d");
-      ag.addColorStop(0.24, "#dc2626");
-      ag.addColorStop(0.58, "#e14c2a");
-      ag.addColorStop(0.84, "#eab308");
-      ag.addColorStop(1, "#a3a832");
-      actx.fillStyle = ag;
-      actx.fillRect(0, 0, 256, 256);
-      // Fine organic vertical blush stripes
-      for (let s = 0; s < 38; s++) {
-        const sx = (s / 38) * 256;
-        actx.fillStyle = s % 2 === 0 ? "rgba(153, 27, 27, 0.22)" : "rgba(254, 240, 138, 0.16)";
-        actx.fillRect(sx, 0, 3 + (s % 4), 256);
+      let appleTex = _sharedTexCache.appleSkin;
+      if (!appleTex) {
+        const ac = document.createElement("canvas");
+        ac.width = 256;
+        ac.height = 256;
+        const actx = ac.getContext("2d");
+        const ag = actx.createLinearGradient(0, 0, 0, 256);
+        ag.addColorStop(0, "#7f1d1d");
+        ag.addColorStop(0.24, "#dc2626");
+        ag.addColorStop(0.58, "#e14c2a");
+        ag.addColorStop(0.84, "#eab308");
+        ag.addColorStop(1, "#a3a832");
+        actx.fillStyle = ag;
+        actx.fillRect(0, 0, 256, 256);
+        // Fine organic vertical blush stripes
+        for (let s = 0; s < 38; s++) {
+          const sx = (s / 38) * 256;
+          actx.fillStyle = s % 2 === 0 ? "rgba(153, 27, 27, 0.22)" : "rgba(254, 240, 138, 0.16)";
+          actx.fillRect(sx, 0, 3 + (s % 4), 256);
+        }
+        // Natural pale-golden lenticel skin freckles
+        actx.fillStyle = "rgba(254, 249, 195, 0.48)";
+        for (let d = 0; d < 140; d++) {
+          const dx = ((d * 73) % 250) + 3;
+          const dy = ((d * 47) % 210) + 22;
+          actx.beginPath();
+          actx.arc(dx, dy, 0.9 + (d % 3) * 0.45, 0, Math.PI * 2);
+          actx.fill();
+        }
+        appleTex = markSharedTex(new THREE.CanvasTexture(ac));
+        appleTex.colorSpace = THREE.SRGBColorSpace;
+        _sharedTexCache.appleSkin = appleTex;
       }
-      // Natural pale-golden lenticel skin freckles
-      actx.fillStyle = "rgba(254, 249, 195, 0.48)";
-      for (let d = 0; d < 140; d++) {
-        const dx = ((d * 73) % 250) + 3;
-        const dy = ((d * 47) % 210) + 22;
-        actx.beginPath();
-        actx.arc(dx, dy, 0.9 + (d % 3) * 0.45, 0, Math.PI * 2);
-        actx.fill();
-      }
-      const appleTex = new THREE.CanvasTexture(ac);
-      appleTex.colorSpace = THREE.SRGBColorSpace;
 
       const pts = [];
       for (let i = 0; i <= 24; i++) {
@@ -2846,40 +2865,44 @@
       halfGrp.add(half);
 
       // Juicy 10-segment citrus cross-section CanvasTexture flush on the cut plane
-      const cc = document.createElement("canvas");
-      cc.width = 256;
-      cc.height = 256;
-      const cctx = cc.getContext("2d");
-      const cx = 128, cy = 128;
-      cctx.fillStyle = "#fef3c7";
-      cctx.beginPath();
-      cctx.arc(cx, cy, 126, 0, Math.PI * 2);
-      cctx.fill();
-      cctx.strokeStyle = "#ea580c";
-      cctx.lineWidth = 10;
-      cctx.beginPath();
-      cctx.arc(cx, cy, 121, 0, Math.PI * 2);
-      cctx.stroke();
-      for (let s = 0; s < 10; s++) {
-        const a0 = (s / 10) * Math.PI * 2 + 0.06;
-        const a1 = ((s + 1) / 10) * Math.PI * 2 - 0.06;
-        const sg = cctx.createRadialGradient(cx, cy, 12, cx, cy, 108);
-        sg.addColorStop(0, "#fde047");
-        sg.addColorStop(0.55, "#fb923c");
-        sg.addColorStop(1, "#ea580c");
-        cctx.fillStyle = sg;
+      let cutTex = _sharedTexCache.citrusCut;
+      if (!cutTex) {
+        const cc = document.createElement("canvas");
+        cc.width = 256;
+        cc.height = 256;
+        const cctx = cc.getContext("2d");
+        const cx = 128, cy = 128;
+        cctx.fillStyle = "#fef3c7";
         cctx.beginPath();
-        cctx.moveTo(cx + Math.cos((a0 + a1) * 0.5) * 14, cy + Math.sin((a0 + a1) * 0.5) * 14);
-        cctx.arc(cx, cy, 106, a0, a1);
-        cctx.closePath();
+        cctx.arc(cx, cy, 126, 0, Math.PI * 2);
         cctx.fill();
+        cctx.strokeStyle = "#ea580c";
+        cctx.lineWidth = 10;
+        cctx.beginPath();
+        cctx.arc(cx, cy, 121, 0, Math.PI * 2);
+        cctx.stroke();
+        for (let s = 0; s < 10; s++) {
+          const a0 = (s / 10) * Math.PI * 2 + 0.06;
+          const a1 = ((s + 1) / 10) * Math.PI * 2 - 0.06;
+          const sg = cctx.createRadialGradient(cx, cy, 12, cx, cy, 108);
+          sg.addColorStop(0, "#fde047");
+          sg.addColorStop(0.55, "#fb923c");
+          sg.addColorStop(1, "#ea580c");
+          cctx.fillStyle = sg;
+          cctx.beginPath();
+          cctx.moveTo(cx + Math.cos((a0 + a1) * 0.5) * 14, cy + Math.sin((a0 + a1) * 0.5) * 14);
+          cctx.arc(cx, cy, 106, a0, a1);
+          cctx.closePath();
+          cctx.fill();
+        }
+        cctx.fillStyle = "#fffbeb";
+        cctx.beginPath();
+        cctx.arc(cx, cy, 13, 0, Math.PI * 2);
+        cctx.fill();
+        cutTex = markSharedTex(new THREE.CanvasTexture(cc));
+        cutTex.colorSpace = THREE.SRGBColorSpace;
+        _sharedTexCache.citrusCut = cutTex;
       }
-      cctx.fillStyle = "#fffbeb";
-      cctx.beginPath();
-      cctx.arc(cx, cy, 13, 0, Math.PI * 2);
-      cctx.fill();
-      const cutTex = new THREE.CanvasTexture(cc);
-      cutTex.colorSpace = THREE.SRGBColorSpace;
       const cutFace = new THREE.Mesh(
         new THREE.CircleGeometry(0.554, 28),
         new THREE.MeshPhysicalMaterial({ map: cutTex, roughness: 0.16, clearcoat: 0.88, clearcoatRoughness: 0.1 })
@@ -3210,7 +3233,7 @@
         mat.map = tex;
         mat.color.setHex(0xffffff);
         mat.needsUpdate = true;
-        if (prevMap && prevMap !== tex && typeof prevMap.dispose === "function") {
+        if (prevMap && prevMap !== tex && !(prevMap.userData && prevMap.userData._shared) && typeof prevMap.dispose === "function") {
           try { prevMap.dispose(); } catch (_) {}
         }
       } catch (_) {
@@ -3449,28 +3472,32 @@
       }
 
       // Rustic Kraft Organic Farm Hang-Tag tied cleanly to bouquet hemp twine
-      const tc = document.createElement("canvas");
-      tc.width = 256;
-      tc.height = 144;
-      const tctx = tc.getContext("2d");
-      tctx.fillStyle = "#e6cfa8";
-      tctx.fillRect(0, 0, 256, 144);
-      tctx.strokeStyle = "#234d38";
-      tctx.lineWidth = 6;
-      tctx.strokeRect(10, 10, 236, 124);
-      tctx.fillStyle = "#234d38";
-      tctx.beginPath();
-      tctx.arc(34, 72, 10, 0, Math.PI * 2);
-      tctx.fill();
-      tctx.fillStyle = "#173727";
-      tctx.font = "800 24px Inter, sans-serif";
-      tctx.textAlign = "left";
-      tctx.fillText("FRESH FARM", 58, 64);
-      tctx.fillStyle = "#2f7d4f";
-      tctx.font = "700 18px Inter, sans-serif";
-      tctx.fillText("100% ORGANIC", 58, 96);
-      const tagTex = new THREE.CanvasTexture(tc);
-      tagTex.colorSpace = THREE.SRGBColorSpace;
+      let tagTex = _sharedTexCache.herbTag;
+      if (!tagTex) {
+        const tc = document.createElement("canvas");
+        tc.width = 256;
+        tc.height = 144;
+        const tctx = tc.getContext("2d");
+        tctx.fillStyle = "#e6cfa8";
+        tctx.fillRect(0, 0, 256, 144);
+        tctx.strokeStyle = "#234d38";
+        tctx.lineWidth = 6;
+        tctx.strokeRect(10, 10, 236, 124);
+        tctx.fillStyle = "#234d38";
+        tctx.beginPath();
+        tctx.arc(34, 72, 10, 0, Math.PI * 2);
+        tctx.fill();
+        tctx.fillStyle = "#173727";
+        tctx.font = "800 24px Inter, sans-serif";
+        tctx.textAlign = "left";
+        tctx.fillText("FRESH FARM", 58, 64);
+        tctx.fillStyle = "#2f7d4f";
+        tctx.font = "700 18px Inter, sans-serif";
+        tctx.fillText("100% ORGANIC", 58, 96);
+        tagTex = markSharedTex(new THREE.CanvasTexture(tc));
+        tagTex.colorSpace = THREE.SRGBColorSpace;
+        _sharedTexCache.herbTag = tagTex;
+      }
       const farmTag = new THREE.Mesh(
         new THREE.BoxGeometry(0.32, 0.012, 0.18),
         new THREE.MeshPhysicalMaterial({ map: tagTex, roughness: 0.78 })
@@ -5248,37 +5275,41 @@
     });
 
     // Bespoke 256x1024 Kraft Side-Gusset Organic Brand Print (visible at 90° & 270° orbit)
-    const sc = document.createElement("canvas");
-    sc.width = 256;
-    sc.height = 1024;
-    const sctx = sc.getContext("2d");
-    const sg = sctx.createLinearGradient(0, 0, 256, 1024);
-    sg.addColorStop(0, "#cfa977");
-    sg.addColorStop(0.5, "#bd9460");
-    sg.addColorStop(1, "#aa804d");
-    sctx.fillStyle = sg;
-    sctx.fillRect(0, 0, 256, 1024);
-    // Subtle center gusset crease shadow
-    const crease = sctx.createLinearGradient(96, 0, 160, 0);
-    crease.addColorStop(0, "rgba(72, 48, 22, 0)");
-    crease.addColorStop(0.5, "rgba(72, 48, 22, 0.22)");
-    crease.addColorStop(1, "rgba(72, 48, 22, 0)");
-    sctx.fillStyle = crease;
-    sctx.fillRect(96, 0, 64, 1024);
-    // Vertical botanical stripe & brand stamp
-    sctx.fillStyle = "rgba(35, 77, 56, 0.86)";
-    sctx.fillRect(114, 170, 28, 684);
-    sctx.save();
-    sctx.translate(128, 512);
-    sctx.rotate(-Math.PI / 2);
-    sctx.fillStyle = "#f0fdf4";
-    sctx.font = "800 18px Inter, sans-serif";
-    sctx.textAlign = "center";
-    sctx.textBaseline = "middle";
-    sctx.fillText("NOURISHBITFE ORGANICS  ·  100% CLEAN  ·  ECO POUCH", 0, 0);
-    sctx.restore();
-    const sideTex = new THREE.CanvasTexture(sc);
-    sideTex.colorSpace = THREE.SRGBColorSpace;
+    let sideTex = _sharedTexCache.kraftSide;
+    if (!sideTex) {
+      const sc = document.createElement("canvas");
+      sc.width = 256;
+      sc.height = 1024;
+      const sctx = sc.getContext("2d");
+      const sg = sctx.createLinearGradient(0, 0, 256, 1024);
+      sg.addColorStop(0, "#cfa977");
+      sg.addColorStop(0.5, "#bd9460");
+      sg.addColorStop(1, "#aa804d");
+      sctx.fillStyle = sg;
+      sctx.fillRect(0, 0, 256, 1024);
+      // Subtle center gusset crease shadow
+      const crease = sctx.createLinearGradient(96, 0, 160, 0);
+      crease.addColorStop(0, "rgba(72, 48, 22, 0)");
+      crease.addColorStop(0.5, "rgba(72, 48, 22, 0.22)");
+      crease.addColorStop(1, "rgba(72, 48, 22, 0)");
+      sctx.fillStyle = crease;
+      sctx.fillRect(96, 0, 64, 1024);
+      // Vertical botanical stripe & brand stamp
+      sctx.fillStyle = "rgba(35, 77, 56, 0.86)";
+      sctx.fillRect(114, 170, 28, 684);
+      sctx.save();
+      sctx.translate(128, 512);
+      sctx.rotate(-Math.PI / 2);
+      sctx.fillStyle = "#f0fdf4";
+      sctx.font = "800 18px Inter, sans-serif";
+      sctx.textAlign = "center";
+      sctx.textBaseline = "middle";
+      sctx.fillText("NOURISHBITFE ORGANICS  ·  100% CLEAN  ·  ECO POUCH", 0, 0);
+      sctx.restore();
+      sideTex = markSharedTex(new THREE.CanvasTexture(sc));
+      sideTex.colorSpace = THREE.SRGBColorSpace;
+      _sharedTexCache.kraftSide = sideTex;
+    }
     const sideMat = new THREE.MeshPhysicalMaterial({
       map: sideTex,
       roughness: 0.82,
@@ -6087,8 +6118,9 @@
           session.rafId = 0;
           if (session.destroyed || !session.inView || !session.tabVisible || isAnyOverlayModalOpen()) return;
 
-          const isInteracting = session.isDragging || Math.abs(session.dragVel || 0) > 0.05 || Math.abs(session.bounceVel || 0) > 0.05;
-          const minFrameMs = isInteracting ? 0 : 22; // ~45 FPS idle, 60 FPS interactive
+          const introT = Math.min(1, (now - introStart) / introDur);
+          const isInteracting = session.isDragging || Math.abs(session.dragVel || 0) > 0.05 || Math.abs(session.bounceVel || 0) > 0.05 || introT < 1;
+          const minFrameMs = isInteracting ? 0 : 33; // ~30 FPS idle, 60 FPS interactive/intro
           if (minFrameMs > 0 && session.lastRenderAt && (now - session.lastRenderAt) < minFrameMs) {
             session.rafId = requestAnimationFrame(tick);
             return;
@@ -6103,7 +6135,6 @@
           session.curScrollP += (session.targetScrollP - session.curScrollP) * 0.085;
           const sp = session.curScrollP;
 
-          const introT = Math.min(1, (now - introStart) / introDur);
           const easeOut = 1 - Math.pow(1 - introT, 3);
           dynCamPos.lerpVectors(camStart, camEnd, easeOut);
           // Camera subtly arcs upward & sideways as user scrolls down
@@ -6593,7 +6624,7 @@
           if (session.destroyed || !session.inView || !session.tabVisible || isAnyOverlayModalOpen()) return;
 
           const isInteracting = session.isDragging || Math.abs(session.dragSpinVel || 0) > 0.05 || Math.abs(session.trayPulseVel || 0) > 0.05;
-          const minFrameMs = isInteracting ? 0 : 22; // ~45 FPS idle, 60 FPS interactive
+          const minFrameMs = isInteracting ? 0 : 33; // ~30 FPS idle, 60 FPS interactive
           if (minFrameMs > 0 && session.lastRenderAt && (now - session.lastRenderAt) < minFrameMs) {
             session.rafId = requestAnimationFrame(tickCombo);
             return;
@@ -6768,6 +6799,7 @@
     };
     _qvActive.controls.autoRotate = false;
     syncAutoSpinButtons(false);
+    if (typeof _qvActive.wakeLoop === "function") _qvActive.wakeLoop();
     // Sync active preset button state in DOM (scoped to current panel if provided)
     const scopeEl = _qvActive.panelEl || document;
     scopeEl.querySelectorAll("[data-nb-qv-preset]").forEach((btn) => {
@@ -6805,6 +6837,7 @@
     const next = !_qvActive.controls.autoRotate;
     _qvActive.controls.autoRotate = next;
     syncAutoSpinButtons(next);
+    if (typeof _qvActive.wakeLoop === "function") _qvActive.wakeLoop();
     return next;
   }
 
@@ -7321,7 +7354,15 @@
 
       let qvLastRenderMs = 0;
       let qvInteractingUntil = 0;
-      controls.addEventListener("start", () => { qvInteractingUntil = performance.now() + 900; });
+      session.wakeLoop = () => {
+        qvInteractingUntil = performance.now() + 900;
+        if (!session.rafId && !session.destroyed && session.tabVisible && containerEl.isConnected) {
+          lastTime = performance.now();
+          session.rafId = requestAnimationFrame(tickQv);
+        }
+      };
+      controls.addEventListener("start", session.wakeLoop);
+      controls.addEventListener("change", session.wakeLoop);
 
       function tickQv(now) {
         session.rafId = 0;
@@ -7335,6 +7376,9 @@
           !warmSteam &&
           !hasActiveSlosh &&
           now > qvInteractingUntil;
+        if (isIdleQv && qvInteractingUntil > 0 && now > (qvInteractingUntil + 1200)) {
+          return;
+        }
         if (isIdleQv && qvLastRenderMs && (now - qvLastRenderMs) < 33) {
           session.rafId = requestAnimationFrame(tickQv);
           return;
@@ -7447,6 +7491,8 @@
       if (_heroSession && _heroSession.renderOnce) _heroSession.renderOnce();
       if (_comboSession && _comboSession.renderOnce) _comboSession.renderOnce();
       if (_qvActive && _qvActive.renderOnce) _qvActive.renderOnce();
+    } else {
+      if (_qvActive && typeof _qvActive.wakeLoop === "function") _qvActive.wakeLoop();
     }
     try {
       window.dispatchEvent(new CustomEvent("nb:mood-changed", { detail: { mood: next } }));

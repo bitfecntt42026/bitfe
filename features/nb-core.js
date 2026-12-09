@@ -98,6 +98,7 @@
       const rawLower = (nameRaw + " " + extraRaw).toLowerCase();
       return {
         nameNorm,
+        nameWords: nameNorm ? nameNorm.split(" ") : [],
         fullNorm,
         rawLower,
         words: fullNorm ? fullNorm.split(" ") : []
@@ -105,7 +106,7 @@
     }
 
     function getProductSearchIndex(p) {
-      if (!p) return { nameNorm: "", fullNorm: "", rawLower: "", words: [] };
+      if (!p) return { nameNorm: "", nameWords: [], fullNorm: "", rawLower: "", words: [] };
       const st = window.State;
       const prods = st && Array.isArray(st.products) ? st.products : null;
       if (prods && (_searchCacheRef !== prods || _searchCacheLen !== prods.length)) {

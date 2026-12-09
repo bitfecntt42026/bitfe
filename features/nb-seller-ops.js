@@ -210,8 +210,8 @@
     const catLabel = c => ({
       meals: M2.tr5("Món chín", "Meals", "熟食", "식사", "主食"),
       snacks: M2.tr5("Ăn vặt", "Snacks", "轻食零食", "간식", "スナック"),
-      drinks: M2.tr5("Đồ uống", "Drinks", "饮品", "음료", "ドリンク"),
-      groceries: M2.tr5("Nguyên liệu", "Groceries", "食材", "식재료", "食材")
+      supplements: M2.tr5("Bổ sung", "Supplements", "营养补剂", "보충제", "サプリ"),
+      ingredients: M2.tr5("Nguyên liệu", "Ingredients", "有机食材", "식재료", "食材")
     }[c] || c);
     const topCats = Object.keys(catCounts).map(c => ({
       cat: c, label: catLabel(c), qty: catCounts[c], pct: totalUnits ? Math.round((catCounts[c] / totalUnits) * 100) : 0

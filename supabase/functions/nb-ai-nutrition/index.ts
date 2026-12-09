@@ -76,6 +76,7 @@ async function callGeminiWithFallback(
   const candidates = Array.from(
     new Set([
       ...(envModel ? [envModel] : []),
+      "gemini-3.5-flash-lite",
       "gemini-2.5-flash",
       "gemini-2.5-flash-lite",
       "gemini-2.0-flash",
@@ -210,21 +211,24 @@ Deno.serve(async (req: Request) => {
     const sys = [
       "You are the NourishBitfe Organics AI Nutrition Assistant.",
       "Always respect health goals, TDEE, and strictly avoid recommending any catalog item matching health.allergens.",
+      "If a meal photo is attached, analyze the visible dish and portions to estimate realistic calories and macros in estimated_meal.",
       `Reply in ${targetLang}.`,
       "Return strict JSON matching schema:",
       '{"reply":string,"recommended_ids":[number],"estimated_meal":{"name":string,"kcal":number,"protein_g":number,"carb_g":number,"fat_g":number}|null}',
     ].join(" ");
 
-    const parts: Array<Record<string, unknown>> = [
-      {
-        text: [
-          `User health & allergens: ${healthJson}`,
-          `Recent conversation: ${JSON.stringify(history)}`,
-          `Store catalog: ${catalogJson}`,
-          `User message: ${message}`,
-        ].join("\n"),
-      },
-    ];
+    const parts: Array<Record<string, unknown>> = [];
+    if (imageBase64) {
+      parts.push({ inlineData: { mimeType, data: imageBase64 } });
+    }
+    parts.push({
+      text: [
+        `User health & allergens: ${healthJson}`,
+        `Recent conversation: ${JSON.stringify(history)}`,
+        `Store catalog: ${catalogJson}`,
+        `User message: ${message || (imageBase64 ? "Analyze this meal photo and estimate kcal/macros." : "")}`,
+      ].join("\n"),
+    });
 
     const { text } = await callGeminiWithFallback(apiKey, parts, sys);
     const parsed = safeParseJson<{
