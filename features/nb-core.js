@@ -596,6 +596,20 @@
       saveQuickHealth,
       isEcoMode,
       setEcoMode,
+      syncBodyScrollLock: function () {
+        if (typeof document === "undefined") return;
+        const ids = ["nbFridgeChefModal", "nbCheatRescueModal", "nbQuickTdeeModal", "nbAllergenGuardModal", "nbShortcutsModal", "nbKdsModal"];
+        const hasDynamic = ids.some((id) => {
+          const el = document.getElementById(id);
+          return !!(el && !el.classList.contains("hidden"));
+        });
+        const qv = document.getElementById("nbQuickViewModal");
+        const bag = document.getElementById("nbQuickBagDrawer");
+        const hasOpen = hasDynamic ||
+          !!(qv && !qv.classList.contains("hidden")) ||
+          !!(bag && !bag.classList.contains("hidden"));
+        document.body.style.overflow = hasOpen ? "hidden" : "";
+      },
       toggleEcoMode,
       onAfterRender,
       onLanguageChange,
@@ -750,7 +764,10 @@
         {
           title: M2.tr5("Trình xem thực phẩm 3D Studio (Quick View 360°)", "3D Food Studio Viewer (Quick View 360°)", "3D 餐品全景预览", "3D 푸드 스튜디오 뷰어", "3Dフードビューア"),
           items: [
-            { keys: ["1", "2", "3"], sep: "/", desc: M2.tr5("Đổi góc máy Studio (Chính diện / Góc trên / Cận cảnh)", "Switch studio camera angle", "切换摄影机视角", "스튜디오 카메라 각도 전환", "カメラアングル切替") },
+            { keys: ["1", "2", "3", "4"], sep: "/", desc: M2.tr5("Đổi góc máy Studio (Chính diện / Góc trên / Cận cảnh / Thành phần)", "Switch studio camera angle (Front / Top / Close-up / Ingredients)", "切换摄影机视角（正面 / 俯视 / 特写 / 成分）", "스튜디오 카메라 각도 전환 (정면 / 상단 / 클로즈업 / 성분)", "カメラアングル切替（正面 / 上面 / クローズアップ / 成分）") },
+            { keys: ["←", "→"], sep: "/", desc: M2.tr5("Chuyển nhanh sang món trước / món sau trong Quick View", "Previous / next product inside Quick View", "在 3D 预览中切换上一件 / 下一件商品", "Quick View 내 이전 / 다음 상품으로 이동", "クイックビューで前後の商品へ切替") },
+            { keys: ["L"], desc: M2.tr5("Chuyển ánh sáng Nắng sớm ↔ Nắng chiều vàng", "Toggle Morning ↔ Golden Hour studio lighting", "切换清晨柔光 ↔ 金色夕阳灯光", "아침 햇살 ↔ 골든아워 조명 전환", "朝の光 ↔ ゴールデンアワー照明切替") },
+            { keys: ["S"], desc: M2.tr5("Chụp ảnh Studio 3D 1080×1080 PNG", "Capture 1080×1080 Studio 3D PNG snapshot", "拍摄 1080×1080 3D 棚拍 PNG", "1080×1080 스튜디오 3D PNG 스냅샷 저장", "1080×1080 3DスタジオPNGを撮影") },
             { keys: ["Space"], desc: M2.tr5("Tạm dừng / tiếp tục xoay đĩa 360°", "Pause / resume 360° turntable", "暂停 / 继续 360° 旋转", "360° 자동 회전 일시정지 / 재생", "360°回転の一時停止 / 再開") },
             { keys: ["R"], desc: M2.tr5("Đặt lại góc nhìn chuẩn ban đầu", "Reset default studio view", "重置默认视角", "기본 시점으로 재설정", "標準視点にリセット") }
           ]
@@ -805,11 +822,13 @@
         document.body.appendChild(modal);
       }
       modal.innerHTML = buildShortcutsModalHtml();
+      if (typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
     };
 
     window.nbCloseShortcutsModal = function () {
       const modal = document.getElementById("nbShortcutsModal");
       if (modal) modal.remove();
+      if (typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
     };
 
     window.nbToggleShortcutsModal = function () {

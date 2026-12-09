@@ -60,9 +60,9 @@
 
 /* Sticky Glass Header Dynamic Scroll Depth */
 header.nb-header-scrolled {
-  background-color: rgba(250, 250, 245, 0.84) !important;
-  backdrop-filter: blur(18px) saturate(1.25) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(1.25) !important;
+  background-color: rgba(250, 250, 245, 0.88) !important;
+  backdrop-filter: blur(10px) saturate(1.18) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.18) !important;
   border-bottom-color: rgba(35, 77, 56, 0.16) !important;
   box-shadow:
     inset 0 -1px 0 rgba(255, 255, 255, 0.65),
@@ -128,6 +128,11 @@ article.nb-glass-card,
 }
 
 /* Eco Mode: disable background 3D canvases, mesh & tilt transforms */
+html.nb-eco-mode header.nb-header-scrolled {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgba(250, 250, 245, 0.96) !important;
+}
 html.nb-eco-mode .nb-organic-mesh-bg,
 html.nb-eco-mode .nb-hero-canvas,
 html.nb-eco-mode #nbHeroFoodCanvas,
@@ -674,6 +679,9 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
 
 .nb-reveal-3d.nb-reveal-settled {
   transition-delay: 0ms !important;
+}
+.nb-tilt-card.nb-reveal-settled:not(:hover):not(.nb-tilting) {
+  transform: none;
 }
 
 /* When actively tilted by pointer, use preserve-3d & dynamic opposing light shadow */

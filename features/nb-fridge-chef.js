@@ -653,7 +653,10 @@
       name: M2.prodName(p),
       kcal: Number(p.calories_kcal) || 0,
       protein_g: Number(p.protein_g) || 0,
-      price_vnd: M2.effectivePrice(p)
+      price_vnd: M2.effectivePrice(p),
+      allergens: typeof window.nbAllergens === "function"
+        ? window.nbAllergens(p)
+        : (Array.isArray(p.allergens_declared) ? p.allergens_declared : [])
     }));
 
     let aiResult = null;
@@ -1151,7 +1154,7 @@
 
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="nbFcCustomInput" type="text" value="${M2.escHtml(fcState.customText)}" placeholder="${t5("Gõ thêm nguyên liệu (vd: bông cải xanh, nấm đùi gà...)", "Add extra ingredients (e.g., broccoli, mushrooms...)", "补充其他食材（如：西兰花、杏鲍菇...）", "추가 재료 입력 (예: 브로콜리, 버섯...)", "追加食材を入力（例：ブロッコリー、しめじ）")}" class="min-h-[42px] flex-1 rounded-xl border border-[#dce2d4] bg-white px-3.5 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-            <button id="nbFcAnalyzeBtn" type="button" data-fc-action="analyze" class="min-h-[42px] rounded-xl bg-[#234d38] px-5 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer shrink-0">
+            <button id="nbFcAnalyzeBtn" type="button" data-fc-action="analyze" ${fcState.loading ? 'disabled aria-busy="true"' : ''} class="min-h-[42px] rounded-xl bg-[#234d38] px-5 py-2 text-xs font-bold text-white hover:bg-[#173727] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0">
               ✨ ${t5("Phân tích & Gợi ý món nấu", "Analyze & Suggest Recipes", "AI 分析并推荐菜谱", "분석 및 레시피 추천", "解析してレシピ提案")}
             </button>
           </div>
@@ -1188,9 +1191,14 @@
     root.querySelectorAll("[data-fc-chip]").forEach(btn => {
       btn.onclick = () => {
         const id = btn.getAttribute("data-fc-chip");
-        if (fcState.selectedChips.has(id)) fcState.selectedChips.delete(id);
-        else fcState.selectedChips.add(id);
-        renderModal();
+        const active = !fcState.selectedChips.has(id);
+        if (active) fcState.selectedChips.add(id);
+        else fcState.selectedChips.delete(id);
+        btn.setAttribute("data-active", String(active));
+        const chip = CHIPS.find(c => c.id === id);
+        if (chip) {
+          btn.textContent = `${active ? "✓ " : ""}${t5(chip.vi, chip.en, chip.zh, chip.ko, chip.ja)}`;
+        }
       };
     });
 
@@ -1245,6 +1253,7 @@
     fcState.open = true;
     document.addEventListener("keydown", onKeyDown);
     renderModal();
+    if (typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
   }
 
   function closeFridgeChef() {
@@ -1253,6 +1262,7 @@
     stopVoice();
     document.removeEventListener("keydown", onKeyDown);
     renderModal();
+    if (typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
   }
 
   M2.openFridgeChef = openFridgeChef;

@@ -1367,7 +1367,10 @@
         stock_quantity: Number(p.stock_quantity) || 0,
         is_bestseller: !!(p.is_bestseller || p.bestseller || p.featured),
         sales_count: Number(p.sales_count || p.sold_count || 0),
-        is_sample: typeof window.isSample === "function" ? !!window.isSample(p) : false
+        is_sample: typeof window.isSample === "function" ? !!window.isSample(p) : false,
+        allergens: typeof window.nbAllergens === "function"
+          ? window.nbAllergens(p)
+          : (Array.isArray(p.allergens_declared) ? p.allergens_declared : [])
       }));
   }
 
@@ -2189,13 +2192,22 @@
 
         try {
           const activeCatalog = buildActiveCatalog();
+          const hm = M2 && typeof M2.getHealthMetrics === "function" ? M2.getHealthMetrics() : {};
+          const mergedAllergens = M2 && typeof M2.getMergedAllergens === "function"
+            ? M2.getMergedAllergens()
+            : (Array.isArray(st.health?.allergens) ? st.health.allergens : []);
+          const healthPayload = {
+            ...(st.health || {}),
+            ...hm,
+            allergens: mergedAllergens
+          };
           const { data, error } = await invokeEdgeWithTimeout({
             mode: "chat",
             message,
             imageBase64: attached ? attached.imageBase64 : undefined,
             mimeType: attached ? attached.mimeType : undefined,
             language: curLang(),
-            health: st.health || null,
+            health: healthPayload,
             catalog: activeCatalog,
             history
           });
@@ -2567,7 +2579,8 @@
       </div>`;
   }
 
-  function renderPlannerWidgetHtml() {
+  function renderPlannerWidgetHtml(forceOpen) {
+    const isOpen = forceOpen ? true : _prefs.open;
     const plan = computeMealPlan(_prefs.budget, _prefs.kcalTarget, _prefs.goal, _prefs.variant);
     const goalLabels = {
       lose: tr5("Giảm cân", "Fat Loss", "减脂", "체중 감량", "減量"),
@@ -2602,14 +2615,15 @@
               </p>
             </div>
           </div>
+          ${forceOpen ? "" : `
           <button id="nbBudgetPlannerToggle" type="button" onclick="nbToggleMealPlanner()" class="nb-tactile-btn-light inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-[#234d38]/20 bg-white px-4 py-1.5 text-xs font-bold text-[#234d38] hover:bg-[#234d38] hover:text-white transition-colors cursor-pointer">
-            <span>${_prefs.open
+            <span>${isOpen
               ? tr5("Thu gọn ▲", "Collapse ▲", "收起 ▲", "접기 ▲", "閉じる ▲")
               : tr5("Mở công cụ ghép bữa ▼", "Open Meal Planner ▼", "展开配餐器 ▼", "식단 플래너 열기 ▼", "プランナーを開く ▼")}</span>
-          </button>
+          </button>`}
         </div>
 
-        ${_prefs.open ? `
+        ${isOpen ? `
           <div id="nbBudgetPlannerBody" class="mt-4 space-y-3.5 border-t border-dashed border-[#dce2d4] pt-4">
             <!-- Controls row -->
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -2764,8 +2778,12 @@
 
   window.nbAddPlannedComboToCart = function () {
     const plan = computeMealPlan(_prefs.budget, _prefs.kcalTarget, _prefs.goal, _prefs.variant);
-    if (!plan.items.length || typeof window.addToCart !== "function") return;
-    plan.items.forEach((p) => window.addToCart(p.id, 1));
+    if (!plan.items.length) return;
+    if (typeof window.nbAddPlan === "function") {
+      window.nbAddPlan(plan.items.map((p) => Number(p.id)));
+    } else if (typeof window.addToCart === "function") {
+      plan.items.forEach((p) => window.addToCart(p.id, 1));
+    }
     try {
       window.dispatchEvent(new CustomEvent("nb:cart:smart-reorder", {
         detail: { productIds: plan.items.map((p) => p.id), count: plan.items.length }
@@ -2786,24 +2804,31 @@
   };
 
   window.nbAddSharedPlanToCart = function () {
-    if (!_sharedPlan || !_sharedPlan.items.length || typeof window.addToCart !== "function") return;
-    let added = 0;
+    if (!_sharedPlan || !_sharedPlan.items.length) return;
     const st = getState();
     const products = (st && Array.isArray(st.products)) ? st.products : [];
+    const counts = {};
+    let added = 0;
     _sharedPlan.items.forEach(({ id, qty }) => {
       const p = products.find((x) => Number(x.id) === id && x.is_active !== false && Number(x.stock_quantity) > 0);
       if (p) {
-        window.addToCart(p.id, qty);
+        counts[p.id] = (counts[p.id] || 0) + (Number(qty) || 1);
         added++;
       }
     });
+    if (added && typeof window.nbAddCounts === "function") {
+      window.nbAddCounts(counts);
+    } else if (added && typeof window.addToCart === "function") {
+      Object.entries(counts).forEach(([pid, q]) => window.addToCart(Number(pid), q));
+    }
     _sharedPlan.dismissed = true;
     try {
       window.dispatchEvent(new CustomEvent("nb:cart:smart-reorder", {
         detail: { productIds: _sharedPlan.items.map((x) => x.id), count: added }
       }));
     } catch (_) {}
-    if (typeof window.renderAll === "function") window.renderAll();
+    const banner = document.getElementById("nbSharedPlanBanner");
+    if (banner) banner.remove();
     if (typeof window.showNotice === "function" && added) {
       window.showNotice(
         `Đã thêm ${added} món từ thực đơn nhóm vào giỏ hàng!`,
@@ -3195,11 +3220,15 @@
   ];
 
   function buildPolicyFaqHtml() {
-    const q = faqQuery.trim().toLowerCase();
+    const stripFn = window.NBM2 && typeof window.NBM2.stripVN === "function" ? window.NBM2.stripVN : null;
+    const qRaw = faqQuery.trim().toLowerCase();
+    const qNorm = stripFn ? stripFn(qRaw) : qRaw;
     const list = FAQ_ITEMS.filter(it => {
-      if (!q) return true;
-      const hay = `${it.qVi} ${it.qEn} ${it.aVi} ${it.aEn}`.toLowerCase();
-      return hay.includes(q);
+      if (!qRaw) return true;
+      const rawHay = `${it.qVi} ${it.qEn} ${it.qZh || ""} ${it.qKo || ""} ${it.qJa || ""} ${it.aVi} ${it.aEn} ${it.aZh || ""} ${it.aKo || ""} ${it.aJa || ""}`.toLowerCase();
+      if (rawHay.includes(qRaw)) return true;
+      const normHay = stripFn ? stripFn(rawHay) : rawHay;
+      return qNorm ? normHay.includes(qNorm) : false;
     });
 
     return `
@@ -3216,7 +3245,7 @@
 
         <div id="nbPolicyFaqList" class="divide-y divide-[#ebf0e4] rounded-2xl border border-[#e3eadc] bg-[#fafaf5]/70">
           ${list.length ? list.map((it, idx) => `
-            <details class="group p-4" ${idx === 0 && !q ? "open" : ""}>
+            <details class="group p-4" ${idx === 0 && !qRaw ? "open" : ""}>
               <summary class="flex min-h-[32px] cursor-pointer list-none items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#173727]">
                 <span>${escHtml(t5(it.qVi, it.qEn, it.qZh, it.qKo, it.qJa))}</span>
                 <span class="shrink-0 text-[#234d38] transition-transform group-open:rotate-180">▾</span>

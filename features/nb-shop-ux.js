@@ -209,41 +209,6 @@
     if (typeof window.handleHeaderSearch === "function") window.handleHeaderSearch(term);
   };
 
-  window.nbM2ToggleBmiDrawer = function () {
-    initStateDefaults();
-    State.m2BmiDrawerOpen = !State.m2BmiDrawerOpen;
-    if (typeof window.renderAll === "function") window.renderAll();
-  };
-
-  window.nbM2SubmitQuickBmi = function (e) {
-    if (e && e.preventDefault) e.preventDefault();
-    const h = document.getElementById("nbM2QuickHeight")?.value;
-    const w = document.getElementById("nbM2QuickWeight")?.value;
-    const g = document.getElementById("nbM2QuickGoal")?.value || "keep";
-    const act = document.getElementById("nbM2QuickAct")?.value || "1.375";
-    const metrics = M2.computeQuickBmiTdee(h, w, g, act);
-    M2.saveQuickHealth(metrics);
-    State.m2BmiDrawerOpen = false;
-    State.activeComboId = "combo_bmi_personal";
-    if (typeof window.showToast === "function") {
-      window.showToast(
-        M2.tr5(
-          `Đã cập nhật BMI ${metrics.bmi} · Mục tiêu ${metrics.target} kcal/ngày!`,
-          `Updated BMI ${metrics.bmi} · Target ${metrics.target} kcal/day!`,
-          `已更新 BMI ${metrics.bmi} · 每日目标 ${metrics.target} 千卡！`,
-          `BMI ${metrics.bmi} · 일일 목표 ${metrics.target} kcal 업데이트 완료!`,
-          `BMI ${metrics.bmi}・目標 ${metrics.target} kcal/日を更新しました！`
-        ),
-        "success"
-      );
-    }
-    if (typeof window.renderAll === "function") window.renderAll();
-    // Trigger 3D Combo Tray update after re-render
-    setTimeout(() => {
-      if (typeof window.nbSelectCombo3d === "function") window.nbSelectCombo3d("combo_bmi_personal");
-    }, 60);
-  };
-
   // Build BMI/TDEE-matched personalized combo from live catalog
   function buildPersonalizedCombo(avail, health) {
     const mealTarget = Math.round((health.target || 1800) / 2.6);
@@ -687,6 +652,11 @@
         State.m2DietGoal = "all";
         State.m2MinProtein = 0;
         State.m2QuickSort = "default";
+        if (window.NBValueSorter && typeof window.NBValueSorter.setMode === "function") {
+          window.NBValueSorter.setMode("default");
+        } else if (typeof window.nbInvalidateFilterCache === "function") {
+          window.nbInvalidateFilterCache();
+        }
         return origReset.apply(this, arguments);
       };
       wrappedReset.__m2Patched = true;
@@ -1966,7 +1936,9 @@
   }
 
   window.nbAddPairToCart = function (pidA, pidB) {
-    if (typeof window.addToCart === "function") {
+    if (typeof window.nbAddPlan === "function") {
+      window.nbAddPlan([Number(pidA), Number(pidB)]);
+    } else if (typeof window.addToCart === "function") {
       window.addToCart(Number(pidA), 1);
       window.addToCart(Number(pidB), 1);
     }
@@ -2125,7 +2097,7 @@
     if (/hạnh nhân|almond|đậu phộng|peanut|hạt điều|cashew|óc chó|walnut/.test(text)) found.push("nuts");
     if (/sữa|dairy|phô mai|cheese|feta|whey|bơ sữa/.test(text)) found.push("dairy");
     if (/trứng|\begg\b/.test(text)) found.push("egg");
-    if (/lúa mì|gluten|yến mạch|bread|bánh mì/.test(text)) found.push("gluten");
+    if (/lúa mì|gluten|bread|bánh mì/.test(text)) found.push("gluten");
     if (/đậu nành|edamame|\bsoy\b|tofu|đậu phụ/.test(text)) found.push("soy");
     return found;
   }
@@ -2142,8 +2114,9 @@
   /* ==========================================================================
    * 1. PROACTIVE ALLERGEN SHIELD BAR & PRODUCT CARD WARNINGS + MODAL GUARD
    * ========================================================================== */
-  function renderAllergenShieldBarHtml() {
+  function renderAllergenShieldBarHtml(forceOpen) {
     const active = getMergedAllergens();
+    const isOpen = forceOpen ? true : _shieldOpen;
     return `
       <section id="nbAllergenShieldBar" class="nb-m2-panel mb-4 px-3.5 py-2.5 sm:px-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2155,13 +2128,14 @@
               ? `<span class="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">${tr5(`Đang tránh ${active.length} chất:`, `Avoiding ${active.length}:`, `已避开 ${active.length} 项:`, `${active.length}개 제외 중:`, `${active.length}件除外中:`)} ${escHtml(allergenLabels(active))}</span>`
               : `<span class="text-[11px] text-[#526348]">${tr5("Chọn chất bạn dị ứng để tự cảnh báo trực tiếp trên nút Thêm vào giỏ", "Select allergens to get live warnings right on Add-to-Bag", "勾选过敏原，加购时将自动预警", "알레르기 성분을 선택하면 장바구니 담기 시 자동 경고합니다", "アレルゲンを選ぶとカート追加時に自動で警告します")}</span>`}
           </div>
-          <button id="nbAllergenShieldToggle" type="button" onclick="nbToggleAllergenShield()" class="nb-m2-chip !py-1 !px-2.5 !text-[11px]" data-active="${_shieldOpen}">
-            ${_shieldOpen
+          ${forceOpen ? "" : `
+          <button id="nbAllergenShieldToggle" type="button" onclick="nbToggleAllergenShield()" class="nb-m2-chip !py-1 !px-2.5 !text-[11px]" data-active="${isOpen}">
+            ${isOpen
               ? tr5("Thu gọn ▲", "Hide ▲", "收起 ▲", "접기 ▲", "閉じる ▲")
               : tr5("Chọn chất dị ứng ▼", "Pick allergens ▼", "选择过敏原 ▼", "알레르기 선택 ▼", "アレルゲン選択 ▼")}
-          </button>
+          </button>`}
         </div>
-        ${_shieldOpen ? `
+        ${isOpen ? `
           <div id="nbAllergenShieldChips" class="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-dashed border-[#dce2d4] pt-2.5">
             ${ALLERGEN_OPTIONS.map((opt) => {
               const on = active.includes(opt.key);
@@ -2240,12 +2214,24 @@
     modal.addEventListener("click", (ev) => {
       if (ev.target === modal) window.nbCloseAllergenGuard(false);
     });
+    const onEsc = (ev) => {
+      if (ev.key === "Escape" && document.getElementById("nbAllergenGuardModal")) {
+        window.nbCloseAllergenGuard(false);
+      }
+    };
+    modal._nbEsc = onEsc;
+    document.addEventListener("keydown", onEsc);
     document.body.appendChild(modal);
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
   }
 
   window.nbCloseAllergenGuard = function (proceed) {
     const modal = document.getElementById("nbAllergenGuardModal");
-    if (modal) modal.remove();
+    if (modal) {
+      if (modal._nbEsc) document.removeEventListener("keydown", modal._nbEsc);
+      modal.remove();
+    }
+    if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
     const pending = _pendingOverride;
     _pendingOverride = null;
     if (proceed && pending) {
@@ -2269,9 +2255,9 @@
       dock.outerHTML = window.nbBuildPersonalizationDockHtml();
       return;
     }
-    const card = document.getElementById("nbAllergenShieldCard");
+    const card = document.getElementById("nbAllergenShieldBar");
     if (card) {
-      card.outerHTML = renderAllergenShieldHtml();
+      card.outerHTML = renderAllergenShieldBarHtml();
       return;
     }
     if (typeof window.renderAll === "function") window.renderAll();
@@ -2661,14 +2647,14 @@
     const hm = M2 && typeof M2.getHealthMetrics === "function" ? M2.getHealthMetrics() : { hasProfile: false };
     const allergens = M2 && typeof M2.getMergedAllergens === "function" ? M2.getMergedAllergens() : [];
 
-    const tdeeBody = M2 && typeof M2._renderQuickTdeeTab === "function" ? M2._renderQuickTdeeTab() : "";
-    const allergenBody = M2 && typeof M2._renderAllergenTab === "function" ? M2._renderAllergenTab() : "";
-    const plannerBody = M2 && typeof M2._renderMealPlannerTab === "function" ? M2._renderMealPlannerTab() : "";
+    const hasTdee = !!(M2 && typeof M2._renderQuickTdeeTab === "function");
+    const hasAllergen = !!(M2 && typeof M2._renderAllergenTab === "function");
+    const hasPlanner = !!(M2 && typeof M2._renderMealPlannerTab === "function");
 
     let activeBody = "";
-    if (_activeTab === "tdee") activeBody = tdeeBody;
-    else if (_activeTab === "allergen") activeBody = allergenBody;
-    else if (_activeTab === "planner") activeBody = plannerBody;
+    if (_activeTab === "tdee" && hasTdee) activeBody = M2._renderQuickTdeeTab();
+    else if (_activeTab === "allergen" && hasAllergen) activeBody = M2._renderAllergenTab(true);
+    else if (_activeTab === "planner" && hasPlanner) activeBody = M2._renderMealPlannerTab(true);
 
     return `
       <section id="nbPersonalizationDock" class="relative z-10 mb-4 rounded-2xl border border-[#d6e2cf] bg-white/90 px-3.5 py-2.5 shadow-2xs">
@@ -2677,29 +2663,21 @@
             <span class="text-[11px] font-bold uppercase tracking-wider text-[#526348] mr-1">
               ${t5("Cá nhân hóa:", "Personalize:", "个性化:", "맞춤 설정:", "パーソナライズ:")}
             </span>
-            ${tdeeBody ? `
+            ${hasTdee ? `
               <button type="button" onclick="nbTogglePersonalizationTab('tdee')" data-active="${_activeTab === 'tdee'}"
                 class="nb-m2-chip !py-1 !px-2.5 !text-[11px] ${_activeTab === 'tdee' ? 'nb-m2-chip-accent' : ''}">
                 ⚡ ${hm.hasProfile ? `${hm.target} kcal` : t5("Tính nhanh TDEE", "Quick TDEE", "快速TDEE", "빠른 TDEE", "TDEE計算")}
               </button>` : ""}
-            ${allergenBody ? `
+            ${hasAllergen ? `
               <button type="button" onclick="nbTogglePersonalizationTab('allergen')" data-active="${_activeTab === 'allergen'}"
                 class="nb-m2-chip !py-1 !px-2.5 !text-[11px] ${_activeTab === 'allergen' ? 'nb-m2-chip-accent' : ''}">
                 🛡️ ${t5("Dị ứng", "Allergens", "过敏原", "알레르기", "アレルゲン")}${allergens.length ? ` (${allergens.length})` : ""}
               </button>` : ""}
-            ${plannerBody ? `
+            ${hasPlanner ? `
               <button type="button" onclick="nbTogglePersonalizationTab('planner')" data-active="${_activeTab === 'planner'}"
                 class="nb-m2-chip !py-1 !px-2.5 !text-[11px] ${_activeTab === 'planner' ? 'nb-m2-chip-accent' : ''}">
                 🍱 ${t5("Thực đơn Ngân sách", "Budget Planner", "预算配餐", "예산 식단", "予算プランナー")}
               </button>` : ""}
-            <button id="nbOpenFridgeChefBtn" type="button" onclick="nbOpenFridgeChef()"
-              class="nb-m2-chip !py-1 !px-2.5 !text-[11px] !border-emerald-600/40 !bg-emerald-50 !text-[#173727] hover:!bg-emerald-100">
-              🍳 ${t5("Đầu bếp AI (Chụp nguyên liệu)", "AI Fridge Chef", "AI冰箱大厨", "AI 냉장고 셰프", "AI冷蔵庫シェフ")}
-            </button>
-            <button id="nbOpenCheatRescueBtn" type="button" onclick="nbOpenCheatRescue()"
-              class="nb-m2-chip !py-1 !px-2.5 !text-[11px] !border-orange-500/40 !bg-orange-50 !text-[#9a3412] hover:!bg-orange-100">
-              🚑 ${t5("Cứu cánh bữa lỡ", "Cheat-Meal Rescue", "大餐急救平衡", "치팅데이 구조", "チート食リカバリー")}
-            </button>
           </div>
           ${_activeTab ? `
             <button type="button" onclick="nbTogglePersonalizationTab('${_activeTab}')" class="text-[11px] font-semibold text-[#526348] hover:text-[#234d38] cursor-pointer">
@@ -2720,11 +2698,11 @@
             ✨ ${t5("Trợ lý Ăn Lành 1 chạm:", "1-Tap Clean-Eating Tools:", "一键轻食助手:", "원터치 클린식단 도구:", "ワンタップ栄養ツール:")}
           </span>
           <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <button type="button" onclick="nbOpenFridgeChef()"
+            <button id="nbOpenFridgeChefBtn" type="button" onclick="nbOpenFridgeChef()"
               class="nb-m2-chip !py-1 !px-3 !text-xs !border-emerald-600/40 !bg-emerald-50 !text-[#173727] hover:!bg-emerald-100">
-              🍳 ${t5("Đầu bếp AI", "AI Fridge Chef", "AI冰箱大厨", "AI 냉장고 셰프", "AI冷蔵庫シェフ")}
+              🍳 ${t5("Đầu bếp AI (Chụp nguyên liệu)", "AI Fridge Chef", "AI冰箱大厨", "AI 냉장고 셰프", "AI冷蔵庫シェフ")}
             </button>
-            <button type="button" onclick="nbOpenCheatRescue()"
+            <button id="nbOpenCheatRescueBtn" type="button" onclick="nbOpenCheatRescue()"
               class="nb-m2-chip !py-1 !px-3 !text-xs !border-orange-500/40 !bg-orange-50 !text-[#9a3412] hover:!bg-orange-100">
               🚑 ${t5("Cứu cánh bữa lỡ", "Cheat-Meal Rescue", "大餐急救平衡", "치팅데이 구조", "チート食リカバリー")}
             </button>
@@ -2741,7 +2719,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261209h";
+      s.src = "./features/nb-fridge-chef.js?v=20261209i";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2781,7 +2759,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261209h";
+      s.src = "./features/nb-cheat-rescue.js?v=20261209i";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

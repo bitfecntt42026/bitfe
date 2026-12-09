@@ -973,7 +973,7 @@
         let lastPending = State.orders.filter(o => o.status === "pending").length;
         let lastMaxId = Math.max(0, ...State.orders.map(o => Number(o.id) || 0));
         window._nbLiveOrderTimer = setInterval(async () => {
-          if (State.route !== "seller_orders" || !State.liveOrderWatch) return;
+          if (document.hidden || State.route !== "seller_orders" || !State.liveOrderWatch) return;
           try {
             await nbLoadOrders();
             const newPending = State.orders.filter(o => o.status === "pending").length;
@@ -1003,12 +1003,13 @@
     }
 
         async function quickRestockProduct(productId, addQty = 10) {
+      const qty = Math.max(1, Number(addQty) || 10);
       try {
         await nbRpc("nb2_adjust_stock", {
           p_product_id: productId,
           p_kind: "import",
-          p_qty: addQty,
-          p_reason: "Nhập bổ sung nhanh (+10)"
+          p_qty: qty,
+          p_reason: `Nhập bổ sung nhanh (+${qty})`
         });
         await Promise.all([nbLoadProducts(), nbLoadStockLogs()]);
         State.lastUpdatedProductId = productId;
@@ -1019,7 +1020,13 @@
             renderAll();
           }
         }, 2000);
-        showToast(tr("Đã nhập bổ sung +10 sản phẩm vào kho!", "Restocked +10 items successfully!", "已快速补货 +10 件！", "재고 +10개 빠른 입고 완료!", "在庫を+10点クイック補充しました！"), "success");
+        showToast(tr(
+          `Đã nhập bổ sung +${qty} sản phẩm vào kho!`,
+          `Restocked +${qty} items successfully!`,
+          `已快速补货 +${qty} 件！`,
+          `재고 +${qty}개 빠른 입고 완료!`,
+          `在庫を+${qty}点クイック補充しました！`
+        ), "success");
       } catch (e) {
         showToast(tr("Lỗi khi nhập kho: ", "Restock error: ", "补货出错: ", "입고 오류: ", "入庫エラー: ") + (e.message || e), "error");
       }

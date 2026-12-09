@@ -112,9 +112,12 @@
     const shipFee = Number((State.settings && State.settings.shipping_fee) ?? 30000);
     const freeMin = Number((State.settings && State.settings.free_shipping_min) ?? 300000);
 
+    const hasNonCancelledOrder = ((window.State && Array.isArray(State.orders)) ? State.orders : []).some(o => o && o.status !== "cancelled");
+
     return active.map(c => {
       const minSub = Number(c.min_subtotal) || 0;
-      const eligible = subtotal >= minSub && subtotal > 0;
+      const blockedFirstOrder = !!(c.first_order_only && hasNonCancelledOrder);
+      const eligible = !blockedFirstOrder && subtotal >= minSub && subtotal > 0;
       let saving = 0;
       if (eligible) {
         if (c.kind === "freeship") {
@@ -528,13 +531,17 @@
   window.nbM2SmartReorderAll = function () {
     const favs = getFrequentReorderItems();
     if (!favs.length) return;
+    const counts = {};
     const ids = [];
     favs.forEach(({ product }) => {
-      if (typeof window.addToCart === "function") {
-        window.addToCart(product.id, 1);
-        ids.push(product.id);
-      }
+      counts[product.id] = (counts[product.id] || 0) + 1;
+      ids.push(product.id);
     });
+    if (typeof window.nbAddCounts === "function") {
+      window.nbAddCounts(counts);
+    } else if (typeof window.addToCart === "function") {
+      ids.forEach((pid) => window.addToCart(pid, 1));
+    }
     if (window.NB3D && typeof window.NB3D.pulseCartVisual === "function") {
       window.NB3D.pulseCartVisual();
     }
@@ -1775,11 +1782,13 @@
       document.body.appendChild(modal);
     }
     renderQuickTdeeModalContent();
+    if (M2 && typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
   };
 
   window.nbCloseQuickTdeeModal = function () {
     const modal = document.getElementById("nbQuickTdeeModal");
     if (modal) modal.remove();
+    if (M2 && typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
   };
 
   window.nbUpdateQuickTdeeField = function (field, val) {
@@ -1848,8 +1857,11 @@
     const shipFee = Number((st.settings && st.settings.shipping_fee) ?? 30000);
     const freeMin = Number((st.settings && st.settings.free_shipping_min) ?? 300000);
 
+    const hasNonCancelledOrder = (Array.isArray(st.orders) ? st.orders : []).some(o => o && o.status !== "cancelled");
+
     let best = null;
     active.forEach(c => {
+      if (c.first_order_only && hasNonCancelledOrder) return;
       const minSub = Number(c.min_subtotal) || 0;
       if (subtotal < minSub) return;
       let saving = 0;
@@ -1922,11 +1934,27 @@
     if (!isAutoCouponEnabled()) return;
     const st = getState();
     if (!st || (st.route !== "cart" && st.route !== "checkout")) return;
-    if (st.coupon && st.couponInfo && st.couponInfo.ok) return;
     const items = typeof window.getCartItems === "function" ? window.getCartItems().filter(i => i.selected) : [];
     const subtotal = items.reduce((s, i) => s + (Number(i.price_vnd) || 0) * (Number(i.quantity) || 0), 0);
+    const hasNonCancelledOrder = (Array.isArray(st.orders) ? st.orders : []).some(o => o && o.status !== "cancelled");
+    const shipFee = Number((st.settings && st.settings.shipping_fee) ?? 30000);
+    const freeMin = Number((st.settings && st.settings.free_shipping_min) ?? 300000);
+    let currentSaving = 0;
+    if (st.coupon && st.couponInfo && st.couponInfo.ok) {
+      const ci = st.couponInfo;
+      const minSub = Number(ci.min_subtotal) || 0;
+      const stillValid = subtotal > 0 && subtotal >= minSub && !(ci.first_order_only && hasNonCancelledOrder);
+      if (!stillValid) {
+        st.coupon = null;
+        st.couponInfo = null;
+      } else {
+        if (ci.kind === "freeship") currentSaving = subtotal >= freeMin ? 0 : shipFee;
+        else if (ci.kind === "percent") currentSaving = Math.min(subtotal, Math.round(subtotal * (Number(ci.value) || 0) / 100));
+        else if (ci.kind === "fixed") currentSaving = Math.min(subtotal, Number(ci.value) || 0);
+      }
+    }
     const best = findBestCouponForSubtotal(subtotal);
-    if (best && best.coupon) {
+    if (best && best.coupon && (!st.coupon || best.saving > currentSaving)) {
       st.coupon = best.code;
       st.couponInfo = Object.assign({ ok: true }, best.coupon);
     }

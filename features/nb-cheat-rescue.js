@@ -407,74 +407,14 @@
       </svg>`;
   }
 
-  function renderModalContent() {
-    const host = document.getElementById("nbCrBody");
-    if (!host) return;
-
+  function buildAnalysisSectionHtml() {
     const meal = getActiveMeal();
     const metrics = computeMetrics(meal);
     const rescueItems = pickRescueProducts();
-    const userAllergens = getUserAllergensSafe();
     const imgOf = typeof window.imgSrc === "function" ? window.imgSrc : (p) => (p && p.image_url) || "";
     const bundleTotal = rescueItems.reduce((s, p) => s + effPrice(p), 0);
 
-    host.innerHTML = `
-      <!-- 1. Preset 12 món + Tự nhập -->
-      <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs font-bold uppercase tracking-wider text-[#526348]">
-            1. ${t5("Chọn nhanh món bạn vừa lỡ ăn:", "Pick what you just ate:", "快速选择刚吃的放纵餐：", "방금 먹은 치팅 메뉴 선택:", "つい食べたメニューを選択:")}
-          </p>
-          <span class="inline-flex items-center gap-1 rounded-full bg-[#eef5ec] px-2.5 py-0.5 text-[11px] font-semibold text-[#173727]">
-            🎯 ${t5("Mục tiêu:", "Goal:", "目标:", "목표:", "目標:")} ${metrics.target} kcal · ${metrics.weight}kg
-            ${userAllergens.length ? ` · 🛡️ ${userAllergens.length}` : ""}
-          </span>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" role="group" aria-label="Cheat meal presets">
-          ${CHEAT_PRESETS.map((p) => {
-            const active = !state.usingCustom && state.selectedId === p.id;
-            return `
-              <button type="button" data-nb-cr-preset="${p.id}"
-                class="flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
-                  active
-                    ? "border-[#234d38] bg-[#234d38] text-white font-bold shadow-2xs"
-                    : "border-[#dce2d4] bg-white text-[#173727] hover:border-[#648358] hover:bg-[#f4f8f1]"
-                }">
-                <span class="shrink-0 text-sm">${p.icon}</span>
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate leading-tight">${esc(t5(p.vi, p.en, p.zh, p.ko, p.ja))}</span>
-                  <span class="block text-[10px] tabular-nums ${active ? "text-emerald-100" : "text-[#526348]"}">${p.kcal} kcal · ${p.sugar}g ${t5("đường", "sugar", "糖", "당", "糖")}</span>
-                </span>
-              </button>`;
-          }).join("")}
-        </div>
-
-        <!-- Custom Input Row -->
-        <div class="rounded-2xl border border-dashed border-[#c9d6be] bg-[#fafcf7] p-3">
-          <p class="text-[11px] font-bold text-[#526348] mb-2">
-            ✏️ ${t5("Hoặc nhập món bất kỳ:", "Or enter a custom meal:", "或手动输入任意餐食：", "또는 직접 입력:", "または自由入力:")}
-          </p>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            <input id="nbCrCustomName" type="text" value="${esc(state.customName)}"
-              placeholder="${esc(t5("VD: Bánh kem 1 lát", "e.g. 1 slice of cake", "例如：蛋糕1块", "예: 케이크 1조각", "例: ケーキ1切れ"))}"
-              class="sm:col-span-2 rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-            <input id="nbCrCustomKcal" type="number" min="50" max="4000" value="${esc(state.customKcal)}"
-              placeholder="${esc(t5("Kcal (VD: 450)", "Kcal (e.g. 450)", "热量 (如 450)", "Kcal (예: 450)", "Kcal (例: 450)"))}"
-              class="rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-            <div class="flex gap-1.5">
-              <input id="nbCrCustomSugar" type="number" min="0" max="300" value="${esc(state.customSugar)}"
-                placeholder="${esc(t5("Đường (g)", "Sugar (g)", "糖 (g)", "당 (g)", "糖 (g)"))}"
-                class="w-full min-w-0 rounded-xl border border-[#dce2d4] bg-white px-2.5 py-1.5 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-              <button id="nbCrApplyCustomBtn" type="button"
-                class="shrink-0 rounded-xl bg-[#234d38] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
-                ${t5("Tính", "Calc", "计算", "계산", "計算")}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
+    return `
       <!-- 2. Impact Analysis & Exercise Burn -->
       <div class="mt-4 rounded-2xl border border-[#e6dccb] bg-[#fffaf2] p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -632,40 +572,17 @@
         }
       </div>
     `;
+  }
 
-    // Bind preset chips
-    host.querySelectorAll("[data-nb-cr-preset]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.selectedId = btn.getAttribute("data-nb-cr-preset") || "bubble_tea";
-        state.usingCustom = false;
-        renderModalContent();
-      });
-    });
-
-    // Bind custom calculate button
-    const applyCustomBtn = document.getElementById("nbCrApplyCustomBtn");
-    if (applyCustomBtn) {
-      applyCustomBtn.addEventListener("click", () => {
-        const nameEl = document.getElementById("nbCrCustomName");
-        const kcalEl = document.getElementById("nbCrCustomKcal");
-        const sugarEl = document.getElementById("nbCrCustomSugar");
-        state.customName = nameEl ? nameEl.value : "";
-        state.customKcal = kcalEl ? kcalEl.value : "";
-        state.customSugar = sugarEl ? sugarEl.value : "";
-        state.usingCustom = true;
-        renderModalContent();
-      });
-    }
-
-    // Bind mode tabs
-    host.querySelectorAll("[data-nb-cr-mode]").forEach((btn) => {
+  function bindAnalysisEvents(sec) {
+    if (!sec) return;
+    sec.querySelectorAll("[data-nb-cr-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.mode = btn.getAttribute("data-nb-cr-mode") || "next_meal";
-        renderModalContent();
+        updateAnalysisOnly();
       });
     });
 
-    // Bind Add Rescue Bundle to Cart (single batch add via nbAddPlan or fallback addToCart)
     const addBtn = document.getElementById("nbCrAddBundleBtn");
     if (addBtn) {
       addBtn.addEventListener("click", () => {
@@ -696,7 +613,6 @@
       });
     }
 
-    // Bind Log Cheat Meal to Diary
     const logBtn = document.getElementById("nbCrLogDiaryBtn");
     if (logBtn) {
       logBtn.addEventListener("click", async () => {
@@ -756,6 +672,125 @@
     }
   }
 
+  function updateAnalysisOnly() {
+    const sec = document.getElementById("nbCrAnalysisSection");
+    if (!sec) { renderModalContent(); return; }
+    sec.innerHTML = buildAnalysisSectionHtml();
+    bindAnalysisEvents(sec);
+  }
+
+  function renderModalContent() {
+    const host = document.getElementById("nbCrBody");
+    if (!host) return;
+
+    const meal = getActiveMeal();
+    const metrics = computeMetrics(meal);
+    const userAllergens = getUserAllergensSafe();
+
+    host.innerHTML = `
+      <!-- 1. Preset 12 món + Tự nhập -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-[#526348]">
+            1. ${t5("Chọn nhanh món bạn vừa lỡ ăn:", "Pick what you just ate:", "快速选择刚吃的放纵餐：", "방금 먹은 치팅 메뉴 선택:", "つい食べたメニューを選択:")}
+          </p>
+          <span class="inline-flex items-center gap-1 rounded-full bg-[#eef5ec] px-2.5 py-0.5 text-[11px] font-semibold text-[#173727]">
+            🎯 ${t5("Mục tiêu:", "Goal:", "目标:", "목표:", "目標:")} ${metrics.target} kcal · ${metrics.weight}kg
+            ${userAllergens.length ? ` · 🛡️ ${userAllergens.length}` : ""}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5" role="group" aria-label="Cheat meal presets">
+          ${CHEAT_PRESETS.map((p) => {
+            const active = !state.usingCustom && state.selectedId === p.id;
+            return `
+              <button type="button" data-nb-cr-preset="${p.id}"
+                class="flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                  active
+                    ? "border-[#234d38] bg-[#234d38] text-white font-bold shadow-2xs"
+                    : "border-[#dce2d4] bg-white text-[#173727] hover:border-[#648358] hover:bg-[#f4f8f1]"
+                }">
+                <span class="shrink-0 text-sm">${p.icon}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate leading-tight">${esc(t5(p.vi, p.en, p.zh, p.ko, p.ja))}</span>
+                  <span class="block text-[10px] tabular-nums ${active ? "text-emerald-100" : "text-[#526348]"}">${p.kcal} kcal · ${p.sugar}g ${t5("đường", "sugar", "糖", "당", "糖")}</span>
+                </span>
+              </button>`;
+          }).join("")}
+        </div>
+
+        <!-- Custom Input Row -->
+        <div class="rounded-2xl border border-dashed border-[#c9d6be] bg-[#fafcf7] p-3">
+          <p class="text-[11px] font-bold text-[#526348] mb-2">
+            ✏️ ${t5("Hoặc nhập món bất kỳ:", "Or enter a custom meal:", "或手动输入任意餐食：", "또는 직접 입력:", "または自由入力:")}
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <input id="nbCrCustomName" type="text" value="${esc(state.customName)}"
+              placeholder="${esc(t5("VD: Bánh kem 1 lát", "e.g. 1 slice of cake", "例如：蛋糕1块", "예: 케이크 1조각", "例: ケーキ1切れ"))}"
+              class="sm:col-span-2 rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
+            <input id="nbCrCustomKcal" type="number" min="50" max="4000" value="${esc(state.customKcal)}"
+              placeholder="${esc(t5("Kcal (VD: 450)", "Kcal (e.g. 450)", "热量 (如 450)", "Kcal (예: 450)", "Kcal (例: 450)"))}"
+              class="rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
+            <div class="flex gap-1.5">
+              <input id="nbCrCustomSugar" type="number" min="0" max="300" value="${esc(state.customSugar)}"
+                placeholder="${esc(t5("Đường (g)", "Sugar (g)", "糖 (g)", "당 (g)", "糖 (g)"))}"
+                class="w-full min-w-0 rounded-xl border border-[#dce2d4] bg-white px-2.5 py-1.5 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
+              <button id="nbCrApplyCustomBtn" type="button"
+                class="shrink-0 rounded-xl bg-[#234d38] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
+                ${t5("Tính", "Calc", "计算", "계산", "計算")}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="nbCrAnalysisSection">${buildAnalysisSectionHtml()}</div>
+    `;
+
+    const syncPresetClasses = () => {
+      host.querySelectorAll("[data-nb-cr-preset]").forEach((btn) => {
+        const pid = btn.getAttribute("data-nb-cr-preset");
+        const active = !state.usingCustom && state.selectedId === pid;
+        btn.className = `flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+          active
+            ? "border-[#234d38] bg-[#234d38] text-white font-bold shadow-2xs"
+            : "border-[#dce2d4] bg-white text-[#173727] hover:border-[#648358] hover:bg-[#f4f8f1]"
+        }`;
+        const sub = btn.querySelector(".tabular-nums");
+        if (sub) {
+          sub.classList.toggle("text-emerald-100", active);
+          sub.classList.toggle("text-[#526348]", !active);
+        }
+      });
+    };
+
+    host.querySelectorAll("[data-nb-cr-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.selectedId = btn.getAttribute("data-nb-cr-preset") || "bubble_tea";
+        state.usingCustom = false;
+        syncPresetClasses();
+        updateAnalysisOnly();
+      });
+    });
+
+    const applyCustomBtn = document.getElementById("nbCrApplyCustomBtn");
+    if (applyCustomBtn) {
+      applyCustomBtn.addEventListener("click", () => {
+        const nameEl = document.getElementById("nbCrCustomName");
+        const kcalEl = document.getElementById("nbCrCustomKcal");
+        const sugarEl = document.getElementById("nbCrCustomSugar");
+        state.customName = nameEl ? nameEl.value : "";
+        state.customKcal = kcalEl ? kcalEl.value : "";
+        state.customSugar = sugarEl ? sugarEl.value : "";
+        state.usingCustom = true;
+        syncPresetClasses();
+        updateAnalysisOnly();
+      });
+    }
+
+    bindAnalysisEvents(document.getElementById("nbCrAnalysisSection"));
+  }
+
   function closeModal() {
     const modal = document.getElementById("nbCheatRescueModal");
     if (modal) modal.remove();
@@ -763,6 +798,7 @@
       document.removeEventListener("keydown", state.escHandler);
       state.escHandler = null;
     }
+    if (M2 && typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
   }
 
   function openModal() {
@@ -805,6 +841,7 @@
     document.addEventListener("keydown", state.escHandler);
 
     renderModalContent();
+    if (M2 && typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
     if (typeof M2.emit3DEvent === "function") {
       M2.emit3DEvent("nb:cheat-rescue:open", { preset: state.selectedId });
     }

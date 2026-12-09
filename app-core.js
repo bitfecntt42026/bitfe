@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261209h");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261209i");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209h");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209i");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -639,7 +639,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209h`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209i`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -960,6 +960,7 @@
       }
     }
 
+    var _nbHeaderNavSig = "";
     function renderHeader() {
       const langSel = document.getElementById("langSelector");
       if (langSel) langSel.value = State.language || "vi";
@@ -1026,7 +1027,9 @@
         ${navItem('account', "Tài khoản", "Account", "个人中心", "내 계정", "アカウント")}
       `;
 
-      if (nav) {
+      const navSig = `${State.route}|${isLoggedIn ? (NB_AUTH_ROLE || "buyer") : "guest"}|${curLang}`;
+      if (nav && (navSig !== _nbHeaderNavSig || !nav.childElementCount)) {
+        _nbHeaderNavSig = navSig;
         if (!isLoggedIn) nav.innerHTML = shopLink + buyerLinks;
         else if (isSeller) nav.innerHTML = shopLink + sellerLinks;
         else if (isStaff) nav.innerHTML = shopLink + staffLinks;
@@ -1075,20 +1078,39 @@
         </article>
       `).join("");
     }
+    var _nbTodayCache = { ts: 0, str: "", ms: 0 };
+    var _nbExpiryCache = typeof WeakMap === "function" ? new WeakMap() : null;
     function nbExpiryInfo(p) {
       if (!p || !p.expires_at) return { status: "none", daysLeft: null, effectivePrice: p ? p.price_vnd : 0, discountPct: 0 };
-      const todayMs = new Date(nbTodayVN() + "T00:00:00Z").getTime();
+      const now = Date.now();
+      if (!_nbTodayCache.str || (now - _nbTodayCache.ts) > 60000) {
+        _nbTodayCache.str = nbTodayVN();
+        _nbTodayCache.ms = new Date(_nbTodayCache.str + "T00:00:00Z").getTime();
+        _nbTodayCache.ts = now;
+      }
+      const todayMs = _nbTodayCache.ms;
+      const sig = `${todayMs}|${p.expires_at}|${p.price_vnd}|${p.near_expiry_days}|${p.near_expiry_discount_enabled}|${p.near_expiry_discount_pct}`;
+      if (_nbExpiryCache) {
+        const cached = _nbExpiryCache.get(p);
+        if (cached && cached.sig === sig) return cached.val;
+      }
       const expMs = new Date(String(p.expires_at).slice(0, 10) + "T00:00:00Z").getTime();
       const daysLeft = Math.round((expMs - todayMs) / 86400000);
-      if (daysLeft < 0) return { status: "expired", daysLeft, effectivePrice: p.price_vnd, discountPct: 0 };
-      const nearDays = Math.max(0, Number(p.near_expiry_days ?? 2));
-      if (daysLeft <= nearDays) {
-        const pct = (p.near_expiry_discount_enabled !== false && Number(p.near_expiry_discount_pct) > 0)
-          ? Math.min(90, Number(p.near_expiry_discount_pct)) : 0;
-        const effectivePrice = pct > 0 ? Math.round(p.price_vnd * (100 - pct) / 100) : p.price_vnd;
-        return { status: "near", daysLeft, effectivePrice, discountPct: pct };
+      let val;
+      if (daysLeft < 0) val = { status: "expired", daysLeft, effectivePrice: p.price_vnd, discountPct: 0 };
+      else {
+        const nearDays = Math.max(0, Number(p.near_expiry_days ?? 2));
+        if (daysLeft <= nearDays) {
+          const pct = (p.near_expiry_discount_enabled !== false && Number(p.near_expiry_discount_pct) > 0)
+            ? Math.min(90, Number(p.near_expiry_discount_pct)) : 0;
+          const effectivePrice = pct > 0 ? Math.round(p.price_vnd * (100 - pct) / 100) : p.price_vnd;
+          val = { status: "near", daysLeft, effectivePrice, discountPct: pct };
+        } else {
+          val = { status: "ok", daysLeft, effectivePrice: p.price_vnd, discountPct: 0 };
+        }
       }
-      return { status: "ok", daysLeft, effectivePrice: p.price_vnd, discountPct: 0 };
+      if (_nbExpiryCache) _nbExpiryCache.set(p, { sig, val });
+      return val;
     }
 
     function nbFormatDateDMY(iso) {
@@ -1570,6 +1592,7 @@
 
     function nbComputeShopFilterFlags() {
       const hasNutrientFilter = State.search !== "" || State.vitaminQuery !== "" || State.maxCalories !== "";
+      const hasProSort = !!(window.NBValueSorter && typeof window.NBValueSorter.getMode === "function" && window.NBValueSorter.getMode() !== "default");
       const hasExtraFilters =
         (State.diet && State.diet.length > 0) ||
         (State.avoid && State.avoid.length > 0) ||
@@ -1583,7 +1606,8 @@
         (State.m2DietGoal && State.m2DietGoal !== "all") ||
         (Number(State.m2MinProtein) > 0) ||
         (State.m2QuickSort && State.m2QuickSort !== "default") ||
-        !!(State.visualSearch && State.visualSearch.active);
+        !!State.visualSearch ||
+        hasProSort;
       const isDefaultView = State.category === "all" && !hasNutrientFilter && !hasExtraFilters;
       return { hasNutrientFilter, hasExtraFilters, isDefaultView };
     }
@@ -1734,6 +1758,12 @@
         btn.classList.toggle("nb-chip-active", !!curSearchLow && curSearchLow === q);
       });
 
+      const hfb = document.getElementById("nbHealthyFiltersBox");
+      if (hfb) hfb.innerHTML = renderHealthyFilters();
+      document.querySelectorAll("[data-nb-cat-clear]").forEach(el => {
+        el.classList.toggle("hidden", !(State.search !== "" || State.vitaminQuery !== "" || State.maxCalories !== "" || hasExtraFilters));
+      });
+
       document.querySelectorAll("img.nb-img-reveal").forEach(img => {
         if (img.complete) img.classList.add("nb-img-loaded");
       });
@@ -1833,10 +1863,10 @@
       <!-- Nền đồ họa mesh gradient hữu cơ động siêu nhẹ (Visual Craft) -->
       <div class="nb-organic-mesh-bg" aria-hidden="true"></div>
       <!-- Họa tiết lá xanh nhạt nền nhẹ nhàng, không che chữ -->
-      <svg class="nb-leaf-bg pointer-events-none select-none absolute -right-6 top-2 size-36 text-[#88b394] opacity-20 transition-transform duration-75 will-change-transform" viewBox="0 0 180 180" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <svg class="nb-leaf-bg pointer-events-none select-none absolute -right-6 top-2 size-36 text-[#88b394] opacity-20 transition-transform duration-75" viewBox="0 0 180 180" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M150 25 C85 25, 35 75, 35 145 C105 145, 150 95, 150 25 Z" fill="#e8f5e9"/>
       </svg>
-      <svg class="nb-leaf-bg pointer-events-none select-none absolute -left-6 top-32 size-32 text-[#88b394] opacity-20 transition-transform duration-75 will-change-transform" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <svg class="nb-leaf-bg pointer-events-none select-none absolute -left-6 top-32 size-32 text-[#88b394] opacity-20 transition-transform duration-75" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M20 140 C20 60, 80 20, 140 20 C140 80, 100 140, 20 140 Z" fill="#e8f5e9"/>
       </svg>
 
@@ -1979,15 +2009,13 @@
             </button>
           `;
         }).join("")}
-        ${(hasNutrientFilter || hasExtraFilters) ? `
-          <button type="button" onclick="resetAllShopFilters()" 
-                  class="flex flex-col items-center gap-2 focus:outline-none flex-shrink-0">
+          <button type="button" data-nb-cat-clear onclick="resetAllShopFilters()" 
+                  class="${(hasNutrientFilter || hasExtraFilters) ? '' : 'hidden '}flex flex-col items-center gap-2 focus:outline-none flex-shrink-0">
             <div class="size-16 sm:size-20 rounded-full flex items-center justify-center bg-[#fde8d8] border-2 border-[#f0925a] shadow-xs hover:scale-105 transition-all text-[#ea580c]">
               <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </div>
             <span class="text-xs font-semibold text-[#ea580c]">${tr("Xóa lọc", "Clear", "清除筛选")}</span>
           </button>
-        ` : ''}
       </div>
 
       <!-- Thanh chọn nhanh Mục tiêu ăn lành 1 chạm (Quick Diet Goal Pills) -->
@@ -2093,7 +2121,7 @@
               <input id="max-calories" type="number" min="0" value="${esc(State.maxCalories)}" oninput="const v=this.value;nbDebounceShopFilter(()=>{State.maxCalories=v;nbRefreshShopGrid();})" placeholder="${tr("Không giới hạn (VD: 260)", "No limit (e.g. 260)", "不限 (如: 260)")}" class="min-h-[42px] w-full rounded-xl border border-[#dce2d4] bg-white px-4 py-2 text-sm text-[#30382e]">
             </div>
           </div>
-          ${renderHealthyFilters()}
+          <div id="nbHealthyFiltersBox">${renderHealthyFilters()}</div>
         </div>
       </details>
 
@@ -2342,7 +2370,7 @@
             </div>
           </div>
 
-        <button data-nb-magnetic onclick="nbFlyToCart(this, '${imgSrc(p, 'card')}'); addToCart(${p.id}, State.detailQuantity)" ${(p.stock_quantity <= 0 || sample || isExpired) ? 'disabled' : ''} class="nb-tactile-btn nb-btn-shine mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-full bg-[#234d38] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#173a29] transition-colors disabled:opacity-40 cursor-pointer">
+        <button data-nb-magnetic onclick="nbAddToCartWithFly(this, ${p.id}, State.detailQuantity, '${imgSrc(p, 'card')}')" ${(p.stock_quantity <= 0 || sample || isExpired) ? 'disabled' : ''} class="nb-tactile-btn nb-btn-shine mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-full bg-[#234d38] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#173a29] transition-colors disabled:opacity-40 cursor-pointer">
             ${nbSvg('bag')} ${tr("Thêm vào giỏ hàng", "Add to bag")}
           </button>
 
@@ -2988,6 +3016,18 @@
       soy: { vi: "Đậu nành", en: "Soy", kw: ["đậu nành", "soy", "tofu", "đậu hũ", "đậu phụ", "miso", "tương", "大豆", "黄豆", "豆", "대두", "두부", "콩", "豆腐"] },
       gluten: { vi: "Gluten", en: "Gluten", kw: ["gluten", "lúa mì", "wheat", "bột mì", "lúa mạch", "barley", "麸质", "面筋", "小麦", "글루텐", "밀가루", "밀", "グルテン"] }
     };
+    const NB_ALLERGEN_PATTERNS = Object.fromEntries(
+      Object.entries(NB_ALLERGENS).map(([k, info]) => [
+        k,
+        info.kw.map(w => {
+          if (/[\u3040-\u30ff\u4e00-\u9fa5\uac00-\ud7af]/.test(w)) {
+            return { isCjk: true, needle: w.toLowerCase(), regex: null };
+          }
+          return { isCjk: false, needle: "", regex: new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])`, "u") };
+        })
+      ])
+    );
+    var _nbAllergensCache = typeof WeakMap === "function" ? new WeakMap() : null;
     const NB_DIETS = {
       protein: { vi: "Giàu đạm (≥20g)", en: "High protein (≥20g)", ok: p => Number(p.protein_g) >= 20 },
       lowcal: { vi: "Ít calo (≤350 kcal)", en: "Low calorie (≤350 kcal)", ok: p => Number(p.calories_kcal) > 0 && Number(p.calories_kcal) <= 350 },
@@ -3108,6 +3148,11 @@
           State.cartNotes = {};
           State.coupon = null;
           State.couponInfo = null;
+          if (window._nbLiveOrderTimer) {
+            clearInterval(window._nbLiveOrderTimer);
+            window._nbLiveOrderTimer = null;
+          }
+          State.liveOrderWatch = false;
           try {
             localStorage.removeItem("nb_cart_guest");
             localStorage.removeItem("nb_cart_sel_guest");
@@ -3348,15 +3393,25 @@
     async function nbReloadAll() {
       const prodPromise = nbLoadProducts();
       const settingsPromise = nbLoadSettings();
-      await nbLoadAuthState();
-      await Promise.all([
-        prodPromise,
-        settingsPromise,
-        nbLoadOrders(),
-        NB_AUTH_USER ? nbLoadCoupons({ silent: true }) : Promise.resolve(),
-        NB_AUTH_USER ? nbLoadPaymentInfo() : Promise.resolve()
-      ]);
-      if (!NB_AUTH_USER) {
+      await Promise.all([prodPromise, settingsPromise, nbLoadAuthState()]);
+      const bgTasks = [];
+      bgTasks.push(
+        nbLoadOrders().then(() => {
+          if (State.route === "orders" || State.route === "seller_orders") renderAll();
+          else {
+            renderHeader();
+            renderMobileBottomNav();
+          }
+        }).catch(() => {})
+      );
+      if (NB_AUTH_USER) {
+        bgTasks.push(nbLoadPaymentInfo().catch(() => {}));
+        bgTasks.push(
+          nbLoadCoupons({ silent: true }).then(() => {
+            if (State.route === "checkout" || State.route === "cart") renderAll();
+          }).catch(() => {})
+        );
+      } else {
         const loadGuestCoupons = () => { nbLoadCoupons({ silent: true }).catch(() => {}); };
         if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
           window.requestIdleCallback(loadGuestCoupons, { timeout: 1500 });
@@ -3364,6 +3419,7 @@
           setTimeout(loadGuestCoupons, 1200);
         }
       }
+      Promise.allSettled(bgTasks);
     }
 
     let NB_LAST_UID = undefined;
@@ -3413,7 +3469,7 @@
         }
 
         const reduced = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.classList.contains("nb-eco-mode");
-        if (!reduced && _nbLeafEls && _nbLeafEls.length) {
+        if (!reduced && sy < 600 && _nbLeafEls && _nbLeafEls.length) {
           const offset = sy * 0.04;
           for (let i = 0; i < _nbLeafEls.length; i++) {
             const dir = (i % 2 === 0 ? 1 : -0.7);
@@ -3460,16 +3516,6 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             State.supportOpen = false;
             renderFloatingSupport();
           }
-        } else if (e.key === "/") {
-          const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
-          if (tag !== "input" && tag !== "textarea" && tag !== "select" && !document.activeElement?.isContentEditable) {
-            const searchEl = document.getElementById("headerSearch");
-            if (searchEl) {
-              e.preventDefault();
-              searchEl.focus();
-              searchEl.select();
-            }
-          }
         }
       });
     }
@@ -3507,14 +3553,23 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     // Ưu tiên danh sách dị ứng do NGƯỜI BÁN xác nhận; nếu chưa có thì mới đoán từ thành phần.
     function nbAllergens(p) {
-      if (Array.isArray(p.allergens_declared)) return p.allergens_declared.filter(k => NB_ALLERGENS[k]);
-      const text = `${p.name_vi || ""} ${p.name_en || ""} ${p.name_zh || ""} ${p.name_ko || ""} ${p.name_ja || ""} ${p.ingredients_vi || ""} ${p.ingredients_en || ""} ${p.ingredients_zh || ""} ${p.ingredients_ko || ""} ${p.ingredients_ja || ""}`.toLowerCase();
-      return Object.keys(NB_ALLERGENS).filter(k => NB_ALLERGENS[k].kw.some(w => {
-        if (/[\u3040-\u30ff\u4e00-\u9fa5\uac00-\ud7af]/.test(w)) {
-          return text.includes(w.toLowerCase());
-        }
-        return new RegExp(`(?<![\\p{L}])${w}(?![\\p{L}])`, "u").test(text);
-      }));
+      if (!p) return [];
+      const sig = Array.isArray(p.allergens_declared) ? p.allergens_declared.join(",") : "_";
+      if (_nbAllergensCache) {
+        const cached = _nbAllergensCache.get(p);
+        if (cached && cached.sig === sig) return cached.val;
+      }
+      let val;
+      if (Array.isArray(p.allergens_declared)) {
+        val = p.allergens_declared.filter(k => NB_ALLERGENS[k]);
+      } else {
+        const text = `${p.name_vi || ""} ${p.name_en || ""} ${p.name_zh || ""} ${p.name_ko || ""} ${p.name_ja || ""} ${p.ingredients_vi || ""} ${p.ingredients_en || ""} ${p.ingredients_zh || ""} ${p.ingredients_ko || ""} ${p.ingredients_ja || ""}`.toLowerCase();
+        val = Object.keys(NB_ALLERGENS).filter(k => NB_ALLERGEN_PATTERNS[k].some(pat => (
+          pat.isCjk ? text.includes(pat.needle) : pat.regex.test(text)
+        )));
+      }
+      if (_nbAllergensCache) _nbAllergensCache.set(p, { sig, val });
+      return val;
     }
     const nbAllergenDeclared = p => Array.isArray(p.allergens_declared);
     const nbAllergenNames = list => esc(list.map(k => tr(NB_ALLERGENS[k].vi, NB_ALLERGENS[k].en)).join(", "));
@@ -3817,7 +3872,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                   </div>
 
                   <!-- Nút thêm vào giỏ -->
-                  <button data-nb-magnetic onclick="nbFlyToCart(this, '${imgSrc(p, 'card')}'); addToCart(${p.id}, State.quickViewQty || 1); closeQuickView();" ${unavailable ? 'disabled' : ''} 
+                  <button data-nb-magnetic onclick="nbAddToCartWithFly(this, ${p.id}, State.quickViewQty || 1, '${imgSrc(p, 'card')}', true)" ${unavailable ? 'disabled' : ''} 
                           class="nb-tactile-btn nb-btn-shine flex-1 min-w-[130px] inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#234d38] px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#193a2a] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
                     <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
                     <span>${tr("Thêm vào giỏ", "Add to Bag", "加入购物车", "장바구니 담기", "カートに追加")}</span>
@@ -4096,8 +4151,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
             <!-- Badges top-right (lớp nổi 3D cao hơn ảnh) -->
             <div class="nb-depth-3 absolute right-2.5 top-2.5 flex flex-col gap-1 items-end pointer-events-none">
-              ${isNearExpiry ? `<span class="nb-pill-3d rounded-lg bg-[#dc2626] px-2 py-0.5 text-xs font-bold text-white nb-badge-pulse">${tr("Sắp hết hạn", "Near Expiry", "临期特惠")}</span>` : ''}
-              ${hasOrig ? `<span class="nb-pill-3d rounded-lg bg-[#7c3aed] px-2 py-0.5 text-xs font-bold text-white nb-badge-pulse">-${Math.round((1 - sellPrice / crossedPrice) * 100)}%</span>` : ''}
+              ${isNearExpiry ? `<span class="nb-pill-3d rounded-lg bg-[#dc2626] px-2 py-0.5 text-xs font-bold text-white">${tr("Sắp hết hạn", "Near Expiry", "临期特惠")}</span>` : ''}
+              ${hasOrig ? `<span class="nb-pill-3d rounded-lg bg-[#7c3aed] px-2 py-0.5 text-xs font-bold text-white">-${Math.round((1 - sellPrice / crossedPrice) * 100)}%</span>` : ''}
             </div>
 
             <!-- 1-Tap Direct 3D 360° Discovery Pill (góc phải dưới ảnh sản phẩm) -->
@@ -4197,14 +4252,19 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       renderAll();
     }
 
+    var _nbCompareBarSig = "";
     function renderCompareBar() {
       const box = document.getElementById("compareBar");
       if (!box) return;
       // Nguyên tắc mỗi lúc chỉ một thanh đáy: ẩn thanh so sánh trên trang Giỏ hàng và Thanh toán
       if (!State.compare.length || State.route === "compare" || State.route === "cart" || State.route === "checkout") {
+        _nbCompareBarSig = "";
         box.innerHTML = "";
         return;
       }
+      const cSig = `${State.compare.join(",")}|${State.language || "vi"}|${State.products.length}`;
+      if (cSig === _nbCompareBarSig && box.childElementCount > 0) return;
+      _nbCompareBarSig = cSig;
       const items = State.compare.map(id => State.products.find(p => p.id === id)).filter(Boolean);
       box.innerHTML = `
         <div class="nb-compare-bar-3d fixed inset-x-0 bottom-[68px] sm:bottom-0 z-40 border-t border-[#234d38]/15 bg-[#fafaf5]/95 nb-specular-edge px-4 pt-3 pb-3 sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-10px_28px_rgba(23,55,39,0.14)] backdrop-blur-md" style="padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));">
@@ -4293,7 +4353,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                 ${extra("Điểm dinh dưỡng", "Nutrition grade", p => nbNutriBadge(p) || "—")}
                 ${extra("Đánh giá", "Rating", p => nbRatingHtml(p))}
                 ${extra("Dị ứng", "Allergens", p => nbAllergens(p).length ? (nbSvg("warn", "size-4 inline-block align-middle text-amber-600 mr-1") + " " + nbAllergenNames(nbAllergens(p))) : nbT("Không ghi nhận", "None listed"))}
-                ${extra("", "", p => `<button data-nb-magnetic onclick="nbFlyToCart(this, '${imgSrc(p, 'card')}'); addToCart(${p.id}, 1)" ${(p.stock_quantity <= 0 || isSample(p) || State.demo) ? "disabled" : ""} class="nb-tactile-btn inline-flex min-h-[42px] items-center justify-center rounded-full bg-[#234d38] px-4 py-2 text-xs font-semibold text-white disabled:opacity-40 cursor-pointer">+ ${nbT("Thêm vào giỏ", "Add to bag")}</button>`)}
+                ${extra("", "", p => `<button data-nb-magnetic onclick="nbAddToCartWithFly(this, ${p.id}, 1, '${imgSrc(p, 'card')}')" ${(p.stock_quantity <= 0 || isSample(p) || State.demo) ? "disabled" : ""} class="nb-tactile-btn inline-flex min-h-[42px] items-center justify-center rounded-full bg-[#234d38] px-4 py-2 text-xs font-semibold text-white disabled:opacity-40 cursor-pointer">+ ${nbT("Thêm vào giỏ", "Add to bag")}</button>`)}
               </tbody>
             </table>
           </div>
@@ -6676,16 +6736,23 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       }, 1000);
     }
 
+    function nbAddToCartWithFly(btn, id, qty, imgUrl, closeQv = false) {
+      if (!addToCart(id, qty)) return false;
+      if (imgUrl && typeof nbFlyToCart === "function") nbFlyToCart(btn, imgUrl);
+      if (closeQv && typeof closeQuickView === "function") closeQuickView();
+      return true;
+    }
+
     function addToCart(id, qty) {
       const p = State.products.find(x => x.id === id);
-      if (State.demo) { showNotice("Cửa hàng đang ở chế độ xem thử, chưa đặt mua được.", "The shop is in preview mode; ordering is not available yet.", true); return; }
-      if (NB_AUTH_ROLE === "seller" || NB_AUTH_ROLE === "staff") { showNotice("Tài khoản chủ cửa hàng không đặt mua được. Hãy dùng tài khoản khách để thử mua hàng.", "Seller accounts cannot place orders. Use a buyer account to test purchasing.", true); return; }
+      if (State.demo) { showNotice("Cửa hàng đang ở chế độ xem thử, chưa đặt mua được.", "The shop is in preview mode; ordering is not available yet.", true); return false; }
+      if (NB_AUTH_ROLE === "seller" || NB_AUTH_ROLE === "staff") { showNotice("Tài khoản chủ cửa hàng không đặt mua được. Hãy dùng tài khoản khách để thử mua hàng.", "Seller accounts cannot place orders. Use a buyer account to test purchasing.", true); return false; }
       if (!p || !p.is_active || isSample(p) || p.stock_quantity <= 0 || nbExpiryInfo(p).status === "expired") {
         showNotice("Sản phẩm này không thể đặt mua (mẫu, hết hạn hoặc hết hàng).", "This item cannot be purchased (sample, expired or out of stock).", true);
-        return;
+        return false;
       }
       const cur = State.cart[id] || 0;
-      if (cur >= p.stock_quantity) { showNotice("Bạn đã chọn hết số lượng còn trong kho.", "You already have all remaining stock in your bag.", true); return; }
+      if (cur >= p.stock_quantity) { showNotice("Bạn đã chọn hết số lượng còn trong kho.", "You already have all remaining stock in your bag.", true); return false; }
       const isNewInCart = !(id in State.cart) || !State.cart[id];
       State.cart[id] = Math.min(p.stock_quantity, cur + qty);
       if (isNewInCart || State.cartSelection[id] === undefined) State.cartSelection[id] = true;
@@ -6706,6 +6773,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       }
       showToast(tr(`Đã thêm "${pname(p)}" vào giỏ hàng`, `Added "${pname(p)}" to bag`, `已加入购物车："${pname(p)}"`), "success");
       nbTriggerCartBump();
+      return true;
     }
 
     function updateCartQty(id, delta) {
@@ -7510,12 +7578,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       _nbBttShown = null;
     }
 
+    var _nbMobileNavSig = "";
     function renderMobileBottomNav() {
       const box = document.getElementById("nbMobileBottomNav");
       if (!box) return;
       // Tự ẩn khi đang ở giỏ hàng hoặc thanh toán để không đụng thanh tổng tiền
       const hiddenRoutes = ["cart", "checkout"];
       if (hiddenRoutes.includes(State.route)) {
+        _nbMobileNavSig = "";
         box.innerHTML = "";
         box.classList.add("hidden");
         return;
@@ -7525,6 +7595,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const role = NB_AUTH_ROLE;
       const isSeller = !!NB_AUTH_USER && role === "seller";
       const isStaff = !!NB_AUTH_USER && role === "staff";
+      const badgeCount = (isSeller || isStaff) ? State.orders.filter(o => o.status === "pending" || o.status === "confirmed").length : State.orders.length;
+      const mSig = `${r}|${isSeller ? "seller" : isStaff ? "staff" : "buyer"}|${State.language || "vi"}|${badgeCount}`;
+      if (mSig === _nbMobileNavSig && box.childElementCount > 0) return;
+      _nbMobileNavSig = mSig;
 
       let navItems = [];
       if (isSeller) {

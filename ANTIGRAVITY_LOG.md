@@ -423,3 +423,20 @@
 - **Kiểm thử (`./build-css.sh`, `node --check`, `http://127.0.0.1:8123/`)**:
   - `./build-css.sh` (`104K`) & `node --check` 100% file JS (`app-core.js`, `app-seller-core.js`, `3d-engine.js`, `food-3d-viewer.js`, `features/*.js`): `EXIT=0`.
   - Browser QA Desktop `1440×900` & Mobile `390×844` (trạng thái khách): 10/10 asset tải `?v=20261209h` HTTP `200`, `app-seller-core.js` & `nb-seller-ops.js` = `0` request, Hero 3D & Quick View 3D (Morning/Golden, Preset, Pause Auto-Spin) hiển thị sắc nét, `#nbUspQuickBar` thẳng mép `#nbPromoBannerBox`, focus `#headerSearch` rỗng không rebuild lưới, `#nbBackToTop` giữ hiển thị khi lọc sau cuộn > 500px, Đầu bếp AI + Cứu cánh bữa lỡ (`#nbCrAddBundleBtn` giữ `"✓ Đã thêm gói Giải Cứu!"`, `gluten` không loại nhầm Granola), 5 ngôn ngữ (`vi → en → zh → ko → ja → vi`), Eco Mode, Mobile `0px` tràn ngang (`375.2px`), **0 lỗi JS/WebGL Console**.
+
+
+---
+
+## Wave 4 (2026-12-09 19:22 +07:00) — Deep Bug-Fix, GPU/CPU Anti-Lag & UX Polish (`?v=20261209i`)
+
+| Hạng mục | Trước (Wave 3) | Sau (Wave 4) |
+| --- | --- | --- |
+| 3D Glass & Caustics GPU (`food-3d-viewer.js`) | `ResizeObserver` ghi đè DPR caustics; `transmission` pass trên Hero/Combo/mobile; `tickQv` chạy 60 FPS khi autoRotate/steam; 4 label canvas vẽ lại mỗi lần mở | Giữ `0.5` DPR trong RO; `lightGlass` (`transmission: 0`) cho Hero/Combo/máy yếu + tắt AA máy yếu; `tickQv` cap 30 FPS idle / 20 FPS steam / dừng hẳn rAF khi idle; cache 4 label texture trong `_sharedTexCache` |
+| Main Thread & Boot (`app-core.js`) | `nbAllergens`/`nbExpiryInfo` tạo RegExp & `Date` lặp lại; `nbReloadAll()` đợi cả orders/payment/coupons mới vẽ trang; `renderHeader`/`renderMobileBottomNav`/`renderCompareBar` rebuild mỗi lần | Pre-compile `NB_ALLERGEN_PATTERNS` + `WeakMap` memoize (`nbAllergens`, `nbExpiryInfo`); `nbReloadAll()` chỉ đợi products/settings/auth; signature guards cho Header/MobileNav/CompareBar; non-blocking orders/coupons |
+| Personalization Dock & USP (`features/nb-shop-ux.js`, `nb-nutrition-ai.js`) | Dock gọi cả 3 hàm render tab ẩn + lặp nút `Đầu bếp AI` / `Cứu cánh bữa lỡ`; Allergen/Planner cần bấm 2 lần; dead `nbM2ToggleBmiDrawer` | Dock chỉ render đúng tab đang mở; mở 1 chạm cho `Allergen`/`Planner`; bỏ nút lặp trong Dock (giữ tại `#nbUspQuickBar`); xóa dead code BMI drawer |
+| CSS & Pointer Paint (`3d-effects.css`, `3d-engine.js`, `index.html`) | `blur(18px)` header, `nb-badge-pulse` trên thẻ, `a` transition, `will-change-transform` lá nền, `pointermove` tạo rAF trên mobile/Eco | `blur(10px)` header (`none` trong Eco), bỏ `nb-badge-pulse` & `will-change-transform` lá nền, parallax lá `sy < 600`, `pointermove` early-return trước rAF, `stepTiltLoop` bỏ qua `setProperty` khi delta nhỏ |
+| An toàn Dữ liệu, Coupon & Modals | `addToCart` luôn chạy `nbFlyToCart` kể cả khi bị chặn; `first_order_only` coupon chưa check `State.orders`; thiếu `syncBodyScrollLock`; batch cart gọi `addToCart` từng món | `addToCart` trả `boolean` + `nbAddToCartWithFly`; `first_order_only` check `State.orders`; `NBM2.syncBodyScrollLock()` trên mọi modal; batch qua `nbAddCounts`/`nbAddPlan`; Edge Function `9000ms` timeout + `lastWorkingModel` + `413` size guard |
+
+- **Kiểm thử cuối (`./build-css.sh`, `node --check`, `http://127.0.0.1:8123/`)**:
+  - `./build-css.sh` (`104K`), `node --check` 100% JS (`EXIT=0`), `MOJIBAKE_FILES=0`, `OVERFLOW_HIDDEN=0`, `WEBGL_RENDERERS=4`.
+  - Live Browser QA Desktop `1440×900` & Mobile `390×844`: 12/12 sản phẩm hiển thị ngay từ đầu, Dock 1 chạm, `#nbAllergenGuardModal` mở/đóng `Esc`, `#nbSmartPairCard` → `3D` không lỗi, `#nbOpenFridgeChefBtn` & `#nbOpenCheatRescueBtn` cập nhật cục bộ mượt, `#/policy` FAQ không dấu VN, phím `?` đủ phím 3D (`1/2/3/4`, `←/→`, `L`, `S`, `Space`, `R`), Mobile `0px` tràn ngang (`375.2px <= 390px`), chuyển ngôn ngữ `vi → en → vi`, **0 lỗi JS/ReferenceError**.

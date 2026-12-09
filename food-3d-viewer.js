@@ -886,7 +886,7 @@
           cachedHeroRect = r;
           const w = Math.max(260, Math.round(r.width));
           const h = Math.max(200, Math.round(r.height));
-          renderer.setPixelRatio(nbCapPixelRatio());
+          renderer.setPixelRatio(0.5);
           renderer.setSize(w, h, false);
           uniforms.uAspect.value = w / h;
           renderer.render(scene, camera);
@@ -1716,13 +1716,19 @@
 
   // High-Res 1024x512 Retina Bottle Label
   function createCurvedBottleLabelTexture(THREE, product, accentHex = "#234d38") {
+    const lang = (window.State && window.State.language) || "vi";
+    const imgUrl = product && product.image_url ? String(product.image_url) : "";
+    const cacheKey = `bottleFront|${product && product.id ? product.id : "0"}|${lang}|${accentHex}|${imgUrl}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
+
     const c = document.createElement("canvas");
     c.width = 1024;
     c.height = 512;
     const ctx = c.getContext("2d");
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
+    _sharedTexCache[cacheKey] = tex;
 
     const title = getProductDisplayName(product);
     const kcal = product && product.calories_kcal ? `${product.calories_kcal} kcal` : "100% Organic";
@@ -1835,7 +1841,6 @@
 
     renderLabel(null);
     // Avoid dark/mismatched stock rose photo on Stevia jar label so 3D packaging stays clean & organic
-    const imgUrl = product && product.image_url ? String(product.image_url) : "";
     const skipStock = /photo-1581441363689|photo-1517673132405/i.test(imgUrl);
     if (imgUrl && !skipStock) loadCorsSafeImage(imgUrl, renderLabel);
     return tex;
@@ -1843,13 +1848,19 @@
 
   // Retina 768x512 Curved Back-Side Nutrition Facts & EAN-13 Barcode Label (centered on 180 deg / -Z)
   function createCurvedBackLabelTexture(THREE, product, accentHex = "#234d38") {
+    const lang = (window.State && window.State.language) || "vi";
+    const imgUrl = product && product.image_url ? String(product.image_url) : "";
+    const cacheKey = `bottleBack|${product && product.id ? product.id : "0"}|${lang}|${accentHex}|${imgUrl}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
+
     const c = document.createElement("canvas");
     c.width = 768;
     c.height = 512;
     const ctx = c.getContext("2d");
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
+    _sharedTexCache[cacheKey] = tex;
 
     const title = getProductDisplayName(product);
     const kcal = product && product.calories_kcal != null ? `${Math.round(product.calories_kcal)} kcal` : "180 kcal";
@@ -2027,13 +2038,19 @@
 
   // High-Res 1024x1280 Kraft Zip Pouch Front
   function createKraftPouchFrontTexture(THREE, product) {
+    const lang = (window.State && window.State.language) || "vi";
+    const imgUrl = product && product.image_url ? String(product.image_url) : "";
+    const cacheKey = `pouchFront|${product && product.id ? product.id : "0"}|${lang}|${imgUrl}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
+
     const c = document.createElement("canvas");
     c.width = 1024;
     c.height = 1280;
     const ctx = c.getContext("2d");
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
+    _sharedTexCache[cacheKey] = tex;
 
     const title = getProductDisplayName(product);
     const kcal = product && product.calories_kcal ? `${product.calories_kcal} kcal` : "Organic";
@@ -2253,7 +2270,6 @@
 
     renderFace(null);
     // Avoid mismatched book stock image on Granola Kraft pouch — render bespoke culinary illustration instead
-    const imgUrl = product && product.image_url ? String(product.image_url) : "";
     const skipStock = /photo-1517673132405|photo-1581441363689/i.test(imgUrl);
     if (imgUrl && !skipStock) loadCorsSafeImage(imgUrl, renderFace);
     return tex;
@@ -2261,6 +2277,11 @@
 
   // High-Res 1024x1280 Kraft Zip Pouch BACK Label (Nutrition Facts + Farm Traceability + Barcode)
   function createKraftPouchBackTexture(THREE, product) {
+    const lang = (window.State && window.State.language) || "vi";
+    const imgUrl = product && product.image_url ? String(product.image_url) : "";
+    const cacheKey = `pouchBack|${product && product.id ? product.id : "0"}|${lang}|${imgUrl}`;
+    if (_sharedTexCache[cacheKey]) return _sharedTexCache[cacheKey];
+
     const c = document.createElement("canvas");
     c.width = 1024;
     c.height = 1280;
@@ -2392,9 +2413,10 @@
     ctx.textAlign = "center";
     ctx.fillText("8 936019 420" + String((product && product.id) || 4).padStart(3, "0"), bx + 148, by + 102);
 
-    const tex = new THREE.CanvasTexture(c);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
+    _sharedTexCache[cacheKey] = tex;
     return tex;
   }
 
@@ -4303,8 +4325,13 @@
   }
 
   // BUILDER C: Chilled Glass Bottle / Jar / Olive Oil Mist Spray with Sloshing Liquid Physics
+  function isWeakDevice() {
+    return typeof window !== "undefined" && (window.innerWidth < 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+  }
+
   function buildBottleModel(THREE, product, subtype = "green", opts = {}) {
     const group = new THREE.Group();
+    const useLightGlass = !!(opts.lightGlass || isWeakDevice());
     const isSpray = subtype === "oil_spray";
     const isOil = subtype === "oil" || isSpray;
     const isHoney = subtype === "honey";
@@ -4341,20 +4368,20 @@
       new THREE.LatheGeometry(glassPts, 44),
       new THREE.MeshPhysicalMaterial({
         color: isSpray ? 0xcce0a3 : (isOil ? 0xe5f0cb : 0xf4fff7),
-        roughness: glassCondensePbr ? 0.07 : 0.04,
+        roughness: useLightGlass ? 0.05 : (glassCondensePbr ? 0.07 : 0.04),
         metalness: 0.02,
-        transmission: isSpray ? 0.42 : 0.56,
+        transmission: useLightGlass ? 0 : (isSpray ? 0.42 : 0.56),
         transparent: true,
-        opacity: isSpray ? 0.32 : 0.36,
+        opacity: useLightGlass ? 0.34 : (isSpray ? 0.32 : 0.36),
         depthWrite: false,
         ior: 1.45,
-        thickness: 0.32,
+        thickness: useLightGlass ? 0 : 0.32,
         bumpMap: glassCondensePbr ? glassCondensePbr.bumpMap : null,
         bumpScale: glassCondensePbr ? 0.015 : 0,
         roughnessMap: glassCondensePbr ? glassCondensePbr.roughnessMap : null,
         clearcoat: 1.0,
         clearcoatRoughness: 0.04,
-        envMapIntensity: 1.25
+        envMapIntensity: useLightGlass ? 1.35 : 1.25
       })
     );
     glassMesh.renderOrder = 2;
@@ -4795,8 +4822,9 @@
   }
 
   // BUILDER D: Crystal Apothecary Jar (Instanced Roasted Almonds or Sparkling Stevia Crystals)
-  function buildSnackJarModel(THREE, product, subtype = "almonds") {
+  function buildSnackJarModel(THREE, product, subtype = "almonds", opts = {}) {
     const group = new THREE.Group();
+    const useLightGlass = !!(opts.lightGlass || isWeakDevice());
     const isStevia = subtype === "stevia";
 
     // Glass jar silhouette
@@ -4811,14 +4839,15 @@
         color: 0xf8fffb,
         roughness: 0.05,
         metalness: 0.02,
-        transmission: 0.48,
+        transmission: useLightGlass ? 0 : 0.48,
         transparent: true,
-        opacity: 0.32,
+        opacity: useLightGlass ? 0.34 : 0.32,
         depthWrite: false,
-        ior: 1.5,
-        thickness: 0.24,
+        ior: useLightGlass ? 1.45 : 1.5,
+        thickness: useLightGlass ? 0 : 0.24,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.04
+        clearcoatRoughness: 0.04,
+        envMapIntensity: useLightGlass ? 1.35 : 1.0
       })
     );
     jarGlassMesh.renderOrder = 2;
@@ -5423,7 +5452,7 @@
     if (cls.type === "fruit") return buildFruitModel(THREE, cls.subtype);
     if (cls.type === "bowl") return buildSaladBowlModel(THREE, cls.subtype, product);
     if (cls.type === "bottle") return buildBottleModel(THREE, product, cls.subtype, opts);
-    if (cls.type === "jar") return buildSnackJarModel(THREE, product, cls.subtype);
+    if (cls.type === "jar") return buildSnackJarModel(THREE, product, cls.subtype, opts);
     if (cls.type === "canister") return buildCanisterModel(THREE, product);
     return buildKraftPouchModel(THREE, product);
   }
@@ -5776,7 +5805,7 @@
         const renderer = new THREE.WebGLRenderer({
           canvas,
           alpha: true,
-          antialias: true,
+          antialias: !isWeakDevice(),
           powerPreference: "low-power"
         });
         renderer.setPixelRatio(nbCapPixelRatio());
@@ -5902,7 +5931,7 @@
             calories_kcal: 200,
             protein_g: 3.5
           };
-        const juiceBottle = buildBottleModel(THREE, smoothieProduct, "green");
+        const juiceBottle = buildBottleModel(THREE, smoothieProduct, "green", { lightGlass: true });
         juiceBottle.scale.setScalar(0.86);
         juiceBottle.position.set(0.96, 0.15, -0.32);
         juiceBottle.rotation.y = -0.36;
@@ -6061,7 +6090,7 @@
             cachedStageRect = r;
             const w = Math.max(220, Math.round(r.width));
             const h = Math.max(200, Math.round(r.height));
-            renderer.setPixelRatio(nbCapPixelRatio());
+            renderer.setPixelRatio(0.5);
             renderer.setSize(w, h, false);
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
@@ -6367,7 +6396,7 @@
 
     list.forEach((prod, idx) => {
       const slot = slots[idx] || slots[0];
-      const model = buildProceduralFood(THREE, prod);
+      const model = buildProceduralFood(THREE, prod, { lightGlass: true });
       const cls = classifyFood(prod);
       const scaleMul =
         cls.type === "bottle" || cls.type === "pouch" || cls.type === "canister"
@@ -6475,7 +6504,7 @@
         const renderer = new THREE.WebGLRenderer({
           canvas,
           alpha: true,
-          antialias: true,
+          antialias: !isWeakDevice(),
           powerPreference: "low-power"
         });
         renderer.setPixelRatio(nbCapPixelRatio());
@@ -6555,7 +6584,7 @@
             const r = stageEl.getBoundingClientRect();
             const w = Math.max(240, Math.round(r.width));
             const h = Math.max(180, Math.round(r.height));
-            renderer.setPixelRatio(nbCapPixelRatio());
+            renderer.setPixelRatio(0.5);
             renderer.setSize(w, h, false);
             const a = w / h;
             camera.aspect = a;
@@ -7369,17 +7398,18 @@
         if (session.destroyed || !session.tabVisible || !containerEl.isConnected) return;
 
         const hasActiveSlosh = sloshEnergy > 0.0008;
-        const isIdleQv = !controls.autoRotate &&
-          !(session.camLerp && session.camLerp.active) &&
-          Math.abs(session.bounceVel) < 0.01 &&
-          Math.abs(session.bounceOffset) < 0.005 &&
-          !warmSteam &&
-          !hasActiveSlosh &&
-          now > qvInteractingUntil;
-        if (isIdleQv && qvInteractingUntil > 0 && now > (qvInteractingUntil + 1200)) {
+        const isUserActive =
+          now <= qvInteractingUntil ||
+          !!(session.camLerp && session.camLerp.active) ||
+          Math.abs(session.bounceVel) >= 0.01 ||
+          Math.abs(session.bounceOffset) >= 0.005 ||
+          hasActiveSlosh;
+        const isLongIdle = !controls.autoRotate && !isUserActive && qvInteractingUntil > 0 && now > (qvInteractingUntil + 1200);
+        if (isLongIdle && !warmSteam) {
           return;
         }
-        if (isIdleQv && qvLastRenderMs && (now - qvLastRenderMs) < 33) {
+        const minQvMs = isLongIdle && warmSteam ? 50 : (!isUserActive ? 33 : 0);
+        if (minQvMs > 0 && qvLastRenderMs && (now - qvLastRenderMs) < minQvMs) {
           session.rafId = requestAnimationFrame(tickQv);
           return;
         }

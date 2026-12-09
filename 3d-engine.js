@@ -147,6 +147,9 @@
         _tiltStates.delete(el);
         return;
       }
+      const pRx = st.rx, pRy = st.ry, pTz = st.tz, pScale = st.scale;
+      const pGx = st.gx, pGy = st.gy, pGo = st.go, pShX = st.shX, pShY = st.shY;
+
       st.rx += (st.tRx - st.rx) * lerp;
       st.ry += (st.tRy - st.ry) * lerp;
       st.tz += (st.tTz - st.tz) * lerp;
@@ -157,15 +160,28 @@
       st.shX += (st.tShX - st.shX) * lerp;
       st.shY += (st.tShY - st.shY) * lerp;
 
-      el.style.setProperty("--nb-rx", st.rx.toFixed(2) + "deg");
-      el.style.setProperty("--nb-ry", st.ry.toFixed(2) + "deg");
-      el.style.setProperty("--nb-tz", st.tz.toFixed(2) + "px");
-      el.style.setProperty("--nb-scale", st.scale.toFixed(4));
-      el.style.setProperty("--nb-glare-x", st.gx.toFixed(1) + "%");
-      el.style.setProperty("--nb-glare-y", st.gy.toFixed(1) + "%");
-      el.style.setProperty("--nb-glare-o", st.go.toFixed(3));
-      el.style.setProperty("--nb-sh-x", st.shX.toFixed(1) + "px");
-      el.style.setProperty("--nb-sh-y", st.shY.toFixed(1) + "px");
+      const changed =
+        Math.abs(st.rx - pRx) > 0.005 ||
+        Math.abs(st.ry - pRy) > 0.005 ||
+        Math.abs(st.tz - pTz) > 0.005 ||
+        Math.abs(st.scale - pScale) > 0.0002 ||
+        Math.abs(st.gx - pGx) > 0.05 ||
+        Math.abs(st.gy - pGy) > 0.05 ||
+        Math.abs(st.go - pGo) > 0.001 ||
+        Math.abs(st.shX - pShX) > 0.05 ||
+        Math.abs(st.shY - pShY) > 0.05;
+
+      if (changed) {
+        el.style.setProperty("--nb-rx", st.rx.toFixed(2) + "deg");
+        el.style.setProperty("--nb-ry", st.ry.toFixed(2) + "deg");
+        el.style.setProperty("--nb-tz", st.tz.toFixed(2) + "px");
+        el.style.setProperty("--nb-scale", st.scale.toFixed(4));
+        el.style.setProperty("--nb-glare-x", st.gx.toFixed(1) + "%");
+        el.style.setProperty("--nb-glare-y", st.gy.toFixed(1) + "%");
+        el.style.setProperty("--nb-glare-o", st.go.toFixed(3));
+        el.style.setProperty("--nb-sh-x", st.shX.toFixed(1) + "px");
+        el.style.setProperty("--nb-sh-y", st.shY.toFixed(1) + "px");
+      }
 
       const settled =
         !st.active &&
@@ -299,6 +315,10 @@
     document.addEventListener(
       "pointermove",
       (e) => {
+        if (e.pointerType !== "mouse" || isEcoMode() || !isFinePointer() || prefersReducedMotion()) {
+          if (_currentHoveredCard || _activeMagBtn) releaseHover();
+          return;
+        }
         _pendingMoveEvent = e;
         if (!_pointerMoveRaf) {
           _pointerMoveRaf = requestAnimationFrame(processPointerMove);

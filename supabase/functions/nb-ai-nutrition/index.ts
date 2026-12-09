@@ -67,6 +67,8 @@ function summarizeCatalog(catalog: unknown): string {
   return JSON.stringify(compact);
 }
 
+let lastWorkingModel: string | null = null;
+
 async function callGeminiWithFallback(
   apiKey: string,
   parts: Array<Record<string, unknown>>,
@@ -75,6 +77,7 @@ async function callGeminiWithFallback(
   const envModel = Deno.env.get("GEMINI_MODEL")?.trim();
   const candidates = Array.from(
     new Set([
+      ...(lastWorkingModel ? [lastWorkingModel] : []),
       ...(envModel ? [envModel] : []),
       "gemini-3.5-flash-lite",
       "gemini-2.5-flash",
@@ -86,10 +89,13 @@ async function callGeminiWithFallback(
   let lastError = "No Gemini model succeeded.";
   for (const model of candidates) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 9000);
     try {
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: ac.signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents: [{ role: "user", parts }],
@@ -120,9 +126,12 @@ async function callGeminiWithFallback(
         lastError = `Model ${model} returned empty content.`;
         continue;
       }
+      lastWorkingModel = model;
       return { text, model };
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
+    } finally {
+      clearTimeout(timer);
     }
   }
   throw new Error(lastError);
@@ -149,6 +158,9 @@ Deno.serve(async (req: Request) => {
     const catalogJson = summarizeCatalog(body?.catalog);
     const healthJson = JSON.stringify(body?.health || {});
     const imageBase64 = typeof body?.imageBase64 === "string" ? body.imageBase64.replace(/^data:[^;]+;base64,/, "") : "";
+    if (imageBase64.length > 3_500_000) {
+      return jsonResponse({ error: "Image payload too large (max ~2.5MB)." }, 413);
+    }
     const mimeType = typeof body?.mimeType === "string" && body.mimeType ? body.mimeType : "image/jpeg";
 
     if (mode === "visual_search") {

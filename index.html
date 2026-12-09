@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209h">
+  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261209i">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="importmap">
     {
@@ -43,16 +43,16 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./3d-effects.css?v=20261209h">
-  <script defer src="./app-core.js?v=20261209h"></script>
-  <script defer src="./food-3d-viewer.js?v=20261209h"></script>
-  <script defer src="./3d-engine.js?v=20261209h"></script>
+  <link rel="stylesheet" href="./3d-effects.css?v=20261209i">
+  <script defer src="./app-core.js?v=20261209i"></script>
+  <script defer src="./food-3d-viewer.js?v=20261209i"></script>
+  <script defer src="./3d-engine.js?v=20261209i"></script>
   <!-- [M2 Features] Consolidated 5-bundle architecture -->
-  <link rel="stylesheet" href="./features/nb-features.css?v=20261209h">
-  <script defer src="./features/nb-core.js?v=20261209h"></script>
-  <script defer src="./features/nb-shop-ux.js?v=20261209h"></script>
-  <script defer src="./features/nb-nutrition-ai.js?v=20261209h"></script>
-  <script defer src="./features/nb-checkout-flow.js?v=20261209h"></script>
+  <link rel="stylesheet" href="./features/nb-features.css?v=20261209i">
+  <script defer src="./features/nb-core.js?v=20261209i"></script>
+  <script defer src="./features/nb-shop-ux.js?v=20261209i"></script>
+  <script defer src="./features/nb-nutrition-ai.js?v=20261209i"></script>
+  <script defer src="./features/nb-checkout-flow.js?v=20261209i"></script>
   <style>
     /* BẢNG 10 MÀU CHUẨN ĐỒNG NHẤT CỦA NOURISHBITFE */
     :root {
@@ -85,7 +85,7 @@
     }
 
     /* Micro-interactions: Nút bấm đàn hồi khi active */
-    .nb-btn-press, button:not(:disabled), a {
+    .nb-btn-press, button:not(:disabled) {
       transition: transform 0.12s var(--nb-ease);
     }
     button:not(:disabled):active {
@@ -161,13 +161,6 @@
     }
     .nb-badge-pop {
       animation: nbBadgePop 0.42s var(--nb-ease-spring) both;
-    }
-
-    @keyframes nbCartBump {
-      0% { transform: scale(1); }
-      35% { transform: scale(1.24); }
-      70% { transform: scale(0.94); }
-      100% { transform: scale(1); }
     }
 
     @keyframes nbPulseGlow {
