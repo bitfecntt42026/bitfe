@@ -1,3 +1,4 @@
+// === features/nb-smart-checkout.js ===
 /* ============================================================================
  * NourishBitfe Organics — Cycle 3: Smart Cart Sync, Freeship & Best-Coupon
  * Optimizer, Strict VietQR/COD Validator & Pre-Order Stock Guard
@@ -1052,5 +1053,833 @@
   } else {
     installCheckoutHooks();
     installPolicyHooks();
+  }
+})();
+
+
+// === features/nb-cart-macro-restock.js ===
+/* ============================================================================
+ * NourishBitfe Organics — Sprint 8: Live Shop Cart Nutrition & Freeship Bar
+ * + Guest Quick-Bag Drawer + Seller 1-Tap Smart Restock & Expiry Action Hub
+ * (nb-cart-macro-restock.js)
+ *
+ * Plug-and-play module — preserves Supabase nb2_* RPCs, 3D system, Auth gates,
+ * and 5 languages (vi, en, zh, ko, ja).
+ * ============================================================================ */
+(function () {
+  "use strict";
+
+  if (window.__nbCartRestockLoaded) return;
+  window.__nbCartRestockLoaded = true;
+
+  const getState = () => (window.NBM2 && window.NBM2.getState ? window.NBM2.getState() : window.State);
+
+  const escHtml = (v) => window.NBM2.escHtml(v);
+
+  const t5 = (vi, en, zh, ko, ja) => window.NBM2.tr5(vi, en, zh, ko, ja);
+
+  const fmtMoney = (v) => window.NBM2.fmtMoney(v);
+
+  const prodName = (p) => (window.NBM2 && window.NBM2.prodName ? window.NBM2.prodName(p) : (window.pname ? window.pname(p) : (p && (p.name_vi || p.name_en)) || ""));
+
+  function prodImg(p) {
+    if (typeof window.imgSrc === "function") return window.imgSrc(p, "thumb");
+    return (p && p.image_url) || "";
+  }
+
+  function toast(msg, type) {
+    if (typeof window.showToast === "function") window.showToast(msg, type || "info");
+  }
+
+  function getCartSummary() {
+    const items = typeof window.getCartItems === "function" ? window.getCartItems() : [];
+    const st = getState();
+    const freeMin = Number((st && st.settings && st.settings.free_shipping_min) ?? 300000);
+    let units = 0, subtotal = 0, kcal = 0, protein = 0, carbs = 0, fat = 0;
+
+    items.forEach(it => {
+      const q = Math.max(0, Number(it.quantity) || 0);
+      if (!q) return;
+      units += q;
+      subtotal += (Number(it.price_vnd) || 0) * q;
+      kcal += (Number(it.calories_kcal) || 0) * q;
+      protein += (Number(it.protein_g) || 0) * q;
+      carbs += (Number(it.carbohydrate_g ?? it.carbs_g) || 0) * q;
+      fat += (Number(it.fat_g) || 0) * q;
+    });
+
+    const gap = Math.max(0, freeMin - subtotal);
+    const pct = freeMin > 0 ? Math.min(100, Math.round((subtotal / freeMin) * 100)) : 100;
+    return {
+      items,
+      units,
+      subtotal: Math.round(subtotal),
+      kcal: Math.round(kcal),
+      protein: Math.round(protein * 10) / 10,
+      carbs: Math.round(carbs * 10) / 10,
+      fat: Math.round(fat * 10) / 10,
+      freeMin,
+      gap: Math.round(gap),
+      pct
+    };
+  }
+
+  // ---- 1. Live Shop Cart Nutrition & Freeship Progress Strip ----------------
+  function buildLiveCartMacroBarHtml() {
+    const s = getCartSummary();
+    if (!s.units) return "";
+
+    const shipText = s.gap > 0
+      ? t5(
+          `Thêm ${fmtMoney(s.gap)} để Miễn phí giao hàng`,
+          `Add ${fmtMoney(s.gap)} more for Free Delivery`,
+          `再买 ${fmtMoney(s.gap)} 即享免配送费`,
+          `${fmtMoney(s.gap)} 추가 시 무료배송`,
+          `あと${fmtMoney(s.gap)}で送料無料`
+        )
+      : t5(
+          "🎉 Đã đạt Miễn phí giao hàng!",
+          "🎉 Unlocked Free Delivery!",
+          "🎉 已享免配送费！",
+          "🎉 무료배송 달성!",
+          "🎉 送料無料を達成！"
+        );
+
+    return `
+      <section id="nbLiveCartMacroBar" class="mb-5 rounded-2xl border border-[#c6dcc8] bg-gradient-to-r from-[#eef7ef] via-[#fafaf5] to-[#fff6ec] p-3.5 sm:p-4 shadow-2xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1.5 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">
+              <span class="font-extrabold text-[#173727]">🛍️ ${t5("Giỏ dinh dưỡng của bạn", "Your Nutrition Bag", "您的营养购物袋", "내 영양 장바구니", "栄養バッグ")}:</span>
+              <span class="rounded-full bg-[#234d38] px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums">${s.units} ${t5("món", "items", "件", "개", "点")}</span>
+              <span class="font-bold text-[#ea580c] tabular-nums">🔥 ${s.kcal} kcal</span>
+              <span class="font-bold text-[#234d38] tabular-nums">💪 ${s.protein}g P</span>
+              <span class="font-extrabold text-[#173727] tabular-nums">· ${fmtMoney(s.subtotal)}</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <div class="h-2 flex-1 max-w-sm overflow-hidden rounded-full bg-[#dce6d8]">
+                <div class="h-full rounded-full transition-all duration-300 ${s.gap === 0 ? "bg-[#234d38]" : "bg-[#ea580c]"}" style="width:${s.pct}%"></div>
+              </div>
+              <span class="text-[11px] font-semibold ${s.gap === 0 ? "text-[#234d38]" : "text-[#9a3412]"}">${escHtml(shipText)}</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="nbOpenQuickBagBtn" type="button" onclick="nbOpenQuickBagDrawer()"
+              class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[#234d38]/30 bg-white px-4 py-2 text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">
+              👁️ ${t5("Xem nhanh giỏ", "Quick Bag", "快速查看", "빠른 장바구니", "クイック確認")}
+            </button>
+            <button type="button" onclick="navigate('cart')"
+              class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#234d38] px-4 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
+              ${t5("Thanh toán", "Checkout", "去结算", "결제하기", "レジへ")} →
+            </button>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  // ---- 2. Guest-Friendly Quick Bag Nutrition Drawer (`#nbQuickBagDrawer`) ---
+  function renderQuickBagDrawerContent() {
+    const drawer = document.getElementById("nbQuickBagDrawer");
+    if (!drawer) return;
+    const s = getCartSummary();
+
+    drawer.innerHTML = `
+      <div class="ml-auto flex h-full w-full max-w-md flex-col bg-[#fafaf5] shadow-2xl border-l border-[#dce2d4]">
+        <div class="flex items-center justify-between border-b border-[#e2eadc] bg-white px-5 py-4">
+          <div>
+            <h3 class="text-base font-extrabold text-[#173727]">🛍️ ${t5("Giỏ dinh dưỡng nhanh", "Quick Nutrition Bag", "快捷营养购物袋", "빠른 영양 장바구니", "クイック栄養バッグ")}</h3>
+            <p class="text-xs text-[#526348] tabular-nums">${s.units} ${t5("món", "items", "件", "개", "点")} · ${s.kcal} kcal · ${s.protein}g ${t5("Đạm", "Protein", "蛋白", "단백질", "P")}</p>
+          </div>
+          <button type="button" onclick="nbCloseQuickBagDrawer()" aria-label="Close"
+            class="inline-flex size-11 items-center justify-center rounded-full border border-[#dce2d4] bg-[#fafaf5] text-sm font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">✕</button>
+        </div>
+
+        <!-- Macro Summary Pills -->
+        <div class="grid grid-cols-3 gap-2 border-b border-[#e8eee2] bg-[#f4f8f1] px-5 py-3 text-center tabular-nums">
+          <div class="rounded-xl bg-white border border-[#dce2d4] py-2 px-1">
+            <p class="text-[10.5px] font-bold text-[#234d38]">${t5("Đạm", "Protein", "蛋白", "단백질", "P")}</p>
+            <p class="text-sm font-extrabold text-[#173727]">${s.protein}g</p>
+          </div>
+          <div class="rounded-xl bg-white border border-[#f5dec9] py-2 px-1">
+            <p class="text-[10.5px] font-bold text-[#c2410c]">${t5("Tinh bột", "Carbs", "碳水", "탄수화물", "C")}</p>
+            <p class="text-sm font-extrabold text-[#9a3412]">${s.carbs}g</p>
+          </div>
+          <div class="rounded-xl bg-white border border-[#f3e8b5] py-2 px-1">
+            <p class="text-[10.5px] font-bold text-[#a16207]">${t5("Chất béo", "Fat", "脂肪", "지방", "F")}</p>
+            <p class="text-sm font-extrabold text-[#854d0e]">${s.fat}g</p>
+          </div>
+        </div>
+
+        <!-- Item List -->
+        <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+          ${s.items.length ? s.items.map(it => `
+            <div class="flex items-center gap-3 rounded-2xl border border-[#dce2d4] bg-white p-3">
+              <img src="${escHtml(prodImg(it))}" alt="${escHtml(prodName(it))}" loading="lazy" decoding="async"
+                onclick="nbCloseQuickBagDrawer();navigate('detail', ${it.id})" class="size-14 shrink-0 rounded-xl object-cover cursor-pointer">
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-xs sm:text-sm font-bold text-[#173727]">${escHtml(prodName(it))}</p>
+                <p class="text-[11px] text-[#526348] tabular-nums">${Math.round((Number(it.calories_kcal) || 0) * it.quantity)} kcal · ${Math.round((Number(it.protein_g) || 0) * it.quantity * 10) / 10}g P</p>
+                <p class="text-xs font-extrabold text-[#ea580c] mt-0.5 tabular-nums">${fmtMoney(it.price_vnd * it.quantity)}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="nbQuickBagAdjust(${it.id}, -1)" aria-label="Decrease"
+                  class="inline-flex size-9 items-center justify-center rounded-full border border-[#dce2d4] bg-[#fafaf5] text-sm font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">−</button>
+                <span class="w-6 text-center text-xs font-extrabold text-[#173727] tabular-nums">${it.quantity}</span>
+                <button type="button" onclick="nbQuickBagAdjust(${it.id}, 1)" aria-label="Increase"
+                  class="inline-flex size-9 items-center justify-center rounded-full border border-[#dce2d4] bg-[#fafaf5] text-sm font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">+</button>
+              </div>
+            </div>`).join("") : `
+            <div class="rounded-2xl border border-dashed border-[#cfd9c7] bg-white p-8 text-center text-sm text-[#526348]">
+              ${t5("Giỏ hàng của bạn đang trống.", "Your bag is currently empty.", "您的购物袋为空。", "장바구니가 비어 있습니다.", "バッグは空です。")}
+            </div>`}
+        </div>
+
+        <!-- Footer Totals -->
+        <div class="border-t border-[#dce2d4] bg-white px-5 py-4 space-y-3">
+          <div class="flex items-center justify-between text-sm">
+            <span class="font-semibold text-[#526348]">${t5("Tạm tính", "Subtotal", "小计", "소계", "小計")}</span>
+            <span class="text-lg font-extrabold text-[#ea580c] tabular-nums">${fmtMoney(s.subtotal)}</span>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="nbCloseQuickBagDrawer()" class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full border border-[#d8dfcf] bg-[#fafaf5] px-4 text-xs font-bold text-[#234d38] cursor-pointer">
+              ${t5("Xem tiếp", "Keep browsing", "继续浏览", "계속 보기", "買い物を続ける")}
+            </button>
+            <button type="button" onclick="nbCloseQuickBagDrawer();navigate('cart')" class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-full bg-[#234d38] px-4 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
+              ${t5("Mở giỏ & Thanh toán", "Go to Cart", "前往结算", "장바구니 이동", "カートへ進む")} →
+            </button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  window.nbOpenQuickBagDrawer = function () {
+    let drawer = document.getElementById("nbQuickBagDrawer");
+    if (!drawer) {
+      drawer = document.createElement("div");
+      drawer.id = "nbQuickBagDrawer";
+      drawer.setAttribute("role", "dialog");
+      drawer.setAttribute("aria-modal", "true");
+      drawer.className = "fixed inset-0 z-[86] flex bg-black/45 backdrop-blur-xs";
+      drawer.addEventListener("click", (e) => { if (e.target === drawer) window.nbCloseQuickBagDrawer(); });
+      document.body.appendChild(drawer);
+    }
+    renderQuickBagDrawerContent();
+  };
+
+  window.nbCloseQuickBagDrawer = function () {
+    const drawer = document.getElementById("nbQuickBagDrawer");
+    if (drawer) drawer.remove();
+  };
+
+  window.nbQuickBagAdjust = function (pid, delta) {
+    if (typeof window.updateCartQty === "function") {
+      window.updateCartQty(Number(pid), Number(delta));
+    }
+    if (document.getElementById("nbQuickBagDrawer")) {
+      renderQuickBagDrawerContent();
+    }
+  };
+
+  // ---- 3. Seller 1-Tap Smart Restock & Expiry Action Hub --------------------
+  function collectRestockAlerts() {
+    const st = getState();
+    const prods = ((st && st.products) || []).filter(p =>
+      p && p.is_active && !(typeof window.isSample === "function" && window.isSample(p))
+    );
+    const outOfStock = [];
+    const lowStock = [];
+    const nearExpiry = [];
+    const expired = [];
+
+    prods.forEach(p => {
+      const qty = Math.max(0, Number(p.stock_quantity) || 0);
+      if (qty === 0) outOfStock.push(p);
+      else if (qty <= 5) lowStock.push(p);
+
+      if (typeof window.nbExpiryInfo === "function") {
+        const exp = window.nbExpiryInfo(p) || {};
+        if (exp.status === "expired") expired.push({ p, exp });
+        else if (exp.status === "near") nearExpiry.push({ p, exp });
+      }
+    });
+
+    return { outOfStock, lowStock, nearExpiry, expired };
+  }
+
+  function buildRestockOrderText() {
+    const a = collectRestockAlerts();
+    const needRestock = [...a.outOfStock, ...a.lowStock];
+    const today = new Date().toLocaleDateString("vi-VN");
+    const lines = [
+      `📦 PHIẾU ĐẶT NHẬP KHO — NOURISHBITFE ORGANICS (${today})`,
+      `────────────────────`,
+      ...(needRestock.length
+        ? needRestock.map((p, idx) => {
+            const cur = Math.max(0, Number(p.stock_quantity) || 0);
+            const suggest = cur === 0 ? 20 : 15;
+            return `${idx + 1}. ${prodName(p)} — Tồn: ${cur} → Đề xuất nhập: +${suggest}`;
+          })
+        : ["✅ Tất cả sản phẩm đang đủ tồn kho (>5 suất)."]),
+      ...(a.nearExpiry.length
+        ? ["────────────────────", "⏳ Món cận date cần đẩy bán ưu đãi:", ...a.nearExpiry.map(x => `• ${prodName(x.p)} (HSD: ${x.p.expires_at || "?"})`)]
+        : []),
+      ...(a.expired.length
+        ? ["────────────────────", "⛔ Món đã hết hạn cần ẩn khỏi kệ:", ...a.expired.map(x => `• ${prodName(x.p)} (HSD: ${x.p.expires_at || "?"})`)]
+        : [])
+    ];
+    return lines.join("\n");
+  }
+
+  window.nbCopyRestockOrderList = function () {
+    const txt = buildRestockOrderText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).catch(() => {});
+    }
+    toast(t5("Đã chép phiếu đặt nhập kho — sẵn sàng dán gửi Zalo NCC!", "Copied Restock Order List — ready to paste into Zalo!", "已复制补货清单，可直接发送给供应商！", "발주 목록 복사 완료!", "発注リストをコピーしました！"), "success");
+  };
+
+  function buildSmartRestockHubHtml() {
+    const a = collectRestockAlerts();
+    const totalIssues = a.outOfStock.length + a.lowStock.length + a.nearExpiry.length + a.expired.length;
+    if (!totalIssues) return "";
+
+    const restockItems = [...a.outOfStock, ...a.lowStock];
+
+    return `
+      <section id="nbSmartRestockHub" class="mt-4 mb-5 rounded-2xl border border-amber-300 bg-gradient-to-br from-[#fffbeb] via-white to-[#fef2f2] p-4 sm:p-5 space-y-3 shadow-2xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-[#173727]">🚨 ${t5("Trung tâm Xử lý Tồn kho thấp (≤5) & Cận Date", "Smart Low-Stock (≤5) & Expiry Action Hub", "低库存 (≤5) 与临期一键处理中心", "재고 부족(≤5) & 유통기한 임박 대응 센터", "低在庫(≤5)・賞味期限間近アクションハブ")}</h3>
+            <p class="text-xs text-[#526348] tabular-nums">
+              ${t5(`Hết hàng: ${a.outOfStock.length} · Sắp hết (≤5): ${a.lowStock.length} · Cận date: ${a.nearExpiry.length} · Hết hạn: ${a.expired.length}`, `Out: ${a.outOfStock.length} · Low (≤5): ${a.lowStock.length} · Near Expiry: ${a.nearExpiry.length} · Expired: ${a.expired.length}`, `售罄: ${a.outOfStock.length} · 低库存: ${a.lowStock.length} · 临期: ${a.nearExpiry.length} · 过期: ${a.expired.length}`, `품절: ${a.outOfStock.length} · 부족: ${a.lowStock.length} · 임박: ${a.nearExpiry.length} · 만료: ${a.expired.length}`, `欠品: ${a.outOfStock.length} · 僅少: ${a.lowStock.length} · 間近: ${a.nearExpiry.length} · 期限切れ: ${a.expired.length}`)}
+            </p>
+          </div>
+          <button type="button" onclick="nbCopyRestockOrderList()"
+            class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#234d38] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
+            📋 ${t5("Chép phiếu nhập hàng (Zalo)", "Copy Supplier Order (Zalo)", "复制补货单", "발주서 복사", "発注リストコピー")}
+          </button>
+        </div>
+
+        ${restockItems.length ? `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            ${restockItems.map(p => {
+              const qty = Math.max(0, Number(p.stock_quantity) || 0);
+              return `
+                <div class="flex items-center justify-between gap-2 rounded-xl border ${qty === 0 ? "border-red-200 bg-red-50/70" : "border-amber-200 bg-amber-50/60"} px-3 py-2">
+                  <div class="min-w-0">
+                    <p class="truncate text-xs font-bold text-[#173727]">${escHtml(prodName(p))}</p>
+                    <p class="text-[11px] font-semibold ${qty === 0 ? "text-red-700" : "text-amber-800"} tabular-nums">${qty === 0 ? t5("Đã hết hàng (0)", "Out of stock (0)", "已售罄 (0)", "품절 (0)", "在庫切れ (0)") : t5(`Còn ${qty} suất`, `${qty} left`, `仅剩 ${qty} 份`, `${qty}개 남음`, `残り${qty}点`)}</p>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="quickRestockProduct && quickRestockProduct(${p.id}, 10)" class="rounded-full bg-[#234d38] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#173727] cursor-pointer">+10</button>
+                    <button type="button" onclick="quickRestockProduct && quickRestockProduct(${p.id}, 20)" class="rounded-full border border-[#234d38] bg-white px-2.5 py-1 text-[11px] font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">+20</button>
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>` : ""}
+
+        ${a.expired.length ? `
+          <div class="space-y-1.5 pt-2 border-t border-red-200">
+            <p class="text-xs font-bold text-red-700">⛔ ${t5("Sản phẩm đã hết hạn — nên ẩn ngay khỏi kệ:", "Expired products — archive immediately:", "已过期商品 — 建议立即下架:", "유통기한 만료 — 즉시 숨김 권장:", "期限切れ商品 — 非公開推奨:")}</p>
+            <div class="flex flex-wrap gap-2">
+              ${a.expired.map(({ p }) => `
+                <button type="button" onclick="toggleArchiveProduct && toggleArchiveProduct(${p.id})"
+                  class="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-white px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50 cursor-pointer">
+                  🗑️ ${escHtml(prodName(p))} (${t5("Ẩn khỏi kệ", "Archive", "下架", "숨기기", "非公開")})
+                </button>`).join("")}
+            </div>
+          </div>` : ""}
+      </section>`;
+  }
+
+  // ---- 4. Plug-and-Play Hooks -----------------------------------------------
+  function installHooks() {
+    if (typeof window.renderShop === "function" && !window.renderShop.__nbCartBarPatched) {
+      const origShop = window.renderShop;
+      const wrappedShop = function () {
+        const html = origShop.apply(this, arguments) || "";
+        const bar = buildLiveCartMacroBarHtml();
+        if (!bar) return html;
+        const anchor = '<div id="nbMenuGridHeading"';
+        const idx = html.indexOf(anchor);
+        if (idx !== -1) {
+          return html.slice(0, idx) + bar + "\n" + html.slice(idx);
+        }
+        return bar + html;
+      };
+      wrappedShop.__nbCartBarPatched = true;
+      window.renderShop = wrappedShop;
+    }
+
+    if (typeof window.renderStockTab === "function" && !window.renderStockTab.__nbRestockHubPatched) {
+      const origStock = window.renderStockTab;
+      const wrappedStock = function () {
+        const html = origStock.apply(this, arguments) || "";
+        return buildSmartRestockHubHtml() + html;
+      };
+      wrappedStock.__nbRestockHubPatched = true;
+      window.renderStockTab = wrappedStock;
+    }
+
+    if (!window.__nbQuickBagEscBound) {
+      window.__nbQuickBagEscBound = true;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && document.getElementById("nbQuickBagDrawer")) {
+          window.nbCloseQuickBagDrawer();
+        }
+      });
+    }
+  }
+
+  window.NBCartMacroRestock = {
+    getCartSummary,
+    openQuickBag: () => window.nbOpenQuickBagDrawer(),
+    closeQuickBag: () => window.nbCloseQuickBagDrawer(),
+    collectRestockAlerts,
+    buildRestockOrderText
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", installHooks);
+  } else {
+    installHooks();
+  }
+})();
+
+
+// === features/nb-coupon-quick-tdee.js ===
+/* ============================================================================
+ * NourishBitfe Organics — Sprint 9: Guest Instant BMI/TDEE Quick Calculator
+ * (Asia-Pacific BMI + Mifflin-St Jeor -> 1-Tap Apply to Meal Planner)
+ * + Best-Coupon Auto-Apply Engine on Cart & Checkout
+ * (nb-coupon-quick-tdee.js)
+ *
+ * Plug-and-play module — preserves Supabase nb2_* RPCs, 3D system, Auth gates,
+ * and 5 languages (vi, en, zh, ko, ja).
+ * ============================================================================ */
+(function () {
+  "use strict";
+
+  if (window.__nbCouponTdeeLoaded) return;
+  window.__nbCouponTdeeLoaded = true;
+
+  const TDEE_KEY = "nb_guest_tdee_v1";
+  const AUTO_COUPON_KEY = "nb_auto_coupon_v1";
+
+  const getState = () => (window.NBM2 && window.NBM2.getState ? window.NBM2.getState() : window.State);
+
+  const escHtml = (v) => window.NBM2.escHtml(v);
+
+  const t5 = (vi, en, zh, ko, ja) => window.NBM2.tr5(vi, en, zh, ko, ja);
+
+  const fmtMoney = (v) => window.NBM2.fmtMoney(v);
+
+  function toast(msg, type) {
+    if (typeof window.showToast === "function") window.showToast(msg, type || "info");
+  }
+
+  // ---- 1. Guest Instant BMI / TDEE Calculator -------------------------------
+  function loadTdeeProfile() {
+    try {
+      const raw = localStorage.getItem(TDEE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && Number(p.height) > 0 && Number(p.weight) > 0) return p;
+      }
+    } catch (_) {}
+    return { gender: "female", age: 26, height: 162, weight: 56, activity: 1.375, goal: "lose" };
+  }
+
+  let tdeeForm = loadTdeeProfile();
+
+  function computeMetrics(cfg) {
+    const h = Math.min(230, Math.max(120, Number(cfg.height) || 165));
+    const w = Math.min(220, Math.max(30, Number(cfg.weight) || 60));
+    const age = Math.min(95, Math.max(14, Number(cfg.age) || 26));
+    const act = Number(cfg.activity) || 1.375;
+    const isMale = cfg.gender === "male";
+
+    const bmi = Math.round((w / Math.pow(h / 100, 2)) * 10) / 10;
+    const bmr = Math.round(10 * w + 6.25 * h - 5 * age + (isMale ? 5 : -161));
+    const tdee = Math.round(bmr * act);
+
+    let targetKcal = tdee;
+    let proteinFactor = 1.6;
+    if (cfg.goal === "lose") {
+      targetKcal = Math.max(1200, tdee - 350);
+      proteinFactor = 1.8;
+    } else if (cfg.goal === "gain") {
+      targetKcal = tdee + 300;
+      proteinFactor = 2.0;
+    }
+    const targetProtein = Math.round(w * proteinFactor);
+
+    // WHO Asia-Pacific BMI classification
+    let bmiCat;
+    if (bmi < 18.5) {
+      bmiCat = { color: "text-sky-700 bg-sky-50 border-sky-200", label: t5("Thiếu cân", "Underweight", "偏瘦", "저체중", "低体重") };
+    } else if (bmi < 23) {
+      bmiCat = { color: "text-[#234d38] bg-[#e8f5e9] border-[#b7d9bc]", label: t5("Cân đối lý tưởng", "Healthy (Ideal)", "标准健康", "정상 체중", "適正体重") };
+    } else if (bmi < 25) {
+      bmiCat = { color: "text-amber-800 bg-amber-50 border-amber-200", label: t5("Hơi thừa cân", "Slightly Overweight", "轻度超重", "과체중 주의", "やや過体重") };
+    } else {
+      bmiCat = { color: "text-red-700 bg-red-50 border-red-200", label: t5("Cần giảm mỡ", "Fat-Loss Focus", "建议减脂", "체지방 감량 권장", "減量推奨") };
+    }
+
+    return { h, w, age, bmi, bmr, tdee, targetKcal, targetProtein, bmiCat };
+  }
+
+  function saveTdeeProfile(cfg) {
+    const m = computeMetrics(cfg);
+    tdeeForm = Object.assign({}, cfg, { tdee_kcal: m.tdee, target_kcal: m.targetKcal, bmi: m.bmi });
+    try { localStorage.setItem(TDEE_KEY, JSON.stringify(tdeeForm)); } catch (_) {}
+    const st = getState();
+    if (st && st.profile) {
+      st.profile.tdee_kcal = m.tdee;
+      st.profile.target_kcal = m.targetKcal;
+    }
+    if (window.NBM2 && typeof window.NBM2.saveQuickHealth === "function") {
+      window.NBM2.saveQuickHealth({
+        height: m.h, weight: m.w, activity: Number(cfg.activity) || 1.375,
+        bmi: m.bmi, bmr: m.bmr, tdee: m.tdee, goal: cfg.goal || "keep", target: m.targetKcal
+      });
+    }
+    return m;
+  }
+
+  function buildQuickTdeeBannerHtml() {
+    const m = computeMetrics(tdeeForm);
+    const hasSaved = !!(tdeeForm && tdeeForm.tdee_kcal);
+    return `
+      <div id="nbQuickTdeeStrip" class="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[#d4e2cf] bg-gradient-to-r from-[#f4faf3] via-[#fafaf5] to-[#fff8ee] px-4 py-3 shadow-2xs">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#234d38] text-white text-sm">⚡</span>
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-extrabold text-[#173727]">
+              ${t5("Tính nhanh BMI & TDEE trong 5 giây (Không cần đăng nhập)", "5-Second BMI & TDEE Quick Calculator (No Sign-In Needed)", "5秒快速测算 BMI 与 TDEE（无需登录）", "5초 BMI & TDEE 빠른 계산기 (로그인 불필요)", "5秒BMI・TDEEクイック計算（ログイン不要）")}
+            </p>
+            <p class="text-[11px] text-[#526348] tabular-nums">
+              ${hasSaved
+                ? t5(`Hồ sơ nhanh của bạn: BMI ${m.bmi} (${m.bmiCat.label}) · Mục tiêu ${m.targetKcal} kcal/ngày · ${m.targetProtein}g Đạm`, `Your quick profile: BMI ${m.bmi} (${m.bmiCat.label}) · Target ${m.targetKcal} kcal/day · ${m.targetProtein}g Protein`, `您的速算档案：BMI ${m.bmi} · 目标 ${m.targetKcal} kcal/天 · ${m.targetProtein}g 蛋白`, `내 프로필: BMI ${m.bmi} · 목표 ${m.targetKcal} kcal/일 · 단백질 ${m.targetProtein}g`, `あなたの設定：BMI ${m.bmi}・目標 ${m.targetKcal} kcal/日・P ${m.targetProtein}g`)
+                : t5("Nhập chiều cao & cân nặng để biết ngay lượng Kcal/Đạm phù hợp và tự ghép bữa ăn sạch", "Enter height & weight to get your daily Kcal/Protein target and auto-plan meals", "输入身高体重即可获取每日热量与蛋白建议并一键配餐", "키와 몸무게를 입력해 일일 권장 칼로리와 맞춤 식단을 받아보세요", "身長・体重から1日の目標カロリーとおすすめ食事を提案")}
+            </p>
+          </div>
+        </div>
+        <button id="nbOpenQuickTdeeBtn" type="button" onclick="nbOpenQuickTdeeModal()"
+          class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#234d38] px-4 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
+          🧮 ${hasSaved ? t5("Xem / Chỉnh TDEE", "Edit BMI/TDEE", "查看/修改", "수정하기", "確認・編集") : t5("Tính BMI & TDEE ngay", "Calculate Now", "立即测算", "지금 계산하기", "今すぐ計算")}
+        </button>
+      </div>`;
+  }
+
+  function renderQuickTdeeModalContent() {
+    const modal = document.getElementById("nbQuickTdeeModal");
+    if (!modal) return;
+    const m = computeMetrics(tdeeForm);
+    const mealSlotKcal = Math.min(1200, Math.max(550, Math.round(m.targetKcal * 0.55)));
+
+    modal.innerHTML = `
+      <div class="w-full max-w-lg rounded-2xl border border-[#dce2d4] bg-[#fafaf5] p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 border-b border-[#e4eadc] pb-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#173727]">🧮 ${t5("Tính nhanh BMI & TDEE (Mifflin-St Jeor)", "Quick BMI & TDEE Calculator", "快速 BMI & TDEE 计算器", "빠른 BMI & TDEE 계산기", "クイック BMI・TDEE 計算")}</h3>
+            <p class="text-xs text-[#526348]">${t5("Chuẩn BMI Châu Á WHO · Tự đồng bộ vào Lập thực đơn", "WHO Asia-Pacific BMI · Syncs with Smart Meal Planner", "WHO 亚太 BMI 标准 · 一键同步至配餐", "WHO 아시아태평양 기준 · 식단 플래너 연동", "WHOアジア基準・ミールプランナー連携")}</p>
+          </div>
+          <button type="button" onclick="nbCloseQuickTdeeModal()" aria-label="Close"
+            class="inline-flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-sm font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">✕</button>
+        </div>
+
+        <!-- Form inputs -->
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="mb-1 block font-semibold text-[#526348]">${t5("Giới tính", "Gender", "性别", "성별", "性別")}</label>
+            <select id="nbQtGender" onchange="nbUpdateQuickTdeeField('gender', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm text-[#173727]">
+              <option value="female" ${tdeeForm.gender === "female" ? "selected" : ""}>${t5("Nữ", "Female", "女", "여성", "女性")}</option>
+              <option value="male" ${tdeeForm.gender === "male" ? "selected" : ""}>${t5("Nam", "Male", "男", "남성", "男性")}</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block font-semibold text-[#526348]">${t5("Tuổi", "Age", "年龄", "나이", "年齢")}</label>
+            <input id="nbQtAge" type="number" min="14" max="95" value="${escHtml(tdeeForm.age)}" oninput="nbUpdateQuickTdeeField('age', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm tabular-nums">
+          </div>
+          <div>
+            <label class="mb-1 block font-semibold text-[#526348]">${t5("Chiều cao (cm)", "Height (cm)", "身高 (cm)", "키 (cm)", "身長 (cm)")}</label>
+            <input id="nbQtHeight" type="number" min="120" max="230" value="${escHtml(tdeeForm.height)}" oninput="nbUpdateQuickTdeeField('height', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm tabular-nums">
+          </div>
+          <div>
+            <label class="mb-1 block font-semibold text-[#526348]">${t5("Cân nặng (kg)", "Weight (kg)", "体重 (kg)", "체중 (kg)", "体重 (kg)")}</label>
+            <input id="nbQtWeight" type="number" min="30" max="220" value="${escHtml(tdeeForm.weight)}" oninput="nbUpdateQuickTdeeField('weight', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm tabular-nums">
+          </div>
+          <div>
+            <label class="mb-1 block font-semibold text-[#526348]">${t5("Mức vận động", "Activity Level", "运动强度", "활동량", "活動レベル")}</label>
+            <select id="nbQtActivity" onchange="nbUpdateQuickTdeeField('activity', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-xs sm:text-sm text-[#173727]">
+              <option value="1.2" ${Number(tdeeForm.activity) === 1.2 ? "selected" : ""}>${t5("Ít vận động (Văn phòng)", "Sedentary (Office)", "久坐办公", "좌식 생활", "デスクワーク")}</option>
+              <option value="1.375" ${Number(tdeeForm.activity) === 1.375 ? "selected" : ""}>${t5("Nhẹ (1–3 buổi/tuần)", "Light (1–3 days/wk)", "轻度运动", "가벼운 운동", "軽い運動")}</option>
+              <option value="1.55" ${Number(tdeeForm.activity) === 1.55 ? "selected" : ""}>${t5("Vừa (3–5 buổi/tuần)", "Moderate (3–5 days/wk)", "中度运动", "보통 운동", "中程度の運動")}</option>
+              <option value="1.725" ${Number(tdeeForm.activity) === 1.725 ? "selected" : ""}>${t5("Năng động (6–7 buổi)", "Active (6–7 days/wk)", "高强度运动", "활동적", "活発")}</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block font-semibold text-[#526348]">${t5("Mục tiêu", "Goal", "目标", "목표", "目標")}</label>
+            <select id="nbQtGoal" onchange="nbUpdateQuickTdeeField('goal', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-xs sm:text-sm text-[#173727]">
+              <option value="lose" ${tdeeForm.goal === "lose" ? "selected" : ""}>${t5("Giảm cân nhẹ (−350 kcal)", "Fat Loss (−350 kcal)", "轻度减脂", "체중 감량", "ダイエット")}</option>
+              <option value="maintain" ${tdeeForm.goal === "maintain" ? "selected" : ""}>${t5("Giữ dáng cân bằng", "Maintain Weight", "保持体形", "체중 유지", "現状維持")}</option>
+              <option value="gain" ${tdeeForm.goal === "gain" ? "selected" : ""}>${t5("Tăng cơ (+300 kcal)", "Lean Muscle (+300 kcal)", "增肌塑形", "근육 증가", "筋力アップ")}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Result Card -->
+        <div id="nbQtResultBox" class="rounded-2xl border border-[#c6dcc8] bg-white p-4 space-y-3 tabular-nums">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs text-[#526348]">BMI:</span>
+              <span id="nbQtBmiVal" class="ml-1 text-xl font-black text-[#173727]">${m.bmi}</span>
+            </div>
+            <span id="nbQtBmiCat" class="rounded-full border px-3 py-1 text-xs font-bold ${m.bmiCat.color}">${escHtml(m.bmiCat.label)}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-xl bg-[#f4f8f1] p-2.5">
+              <p class="text-[10.5px] font-semibold text-[#526348]">TDEE</p>
+              <p id="nbQtTdeeVal" class="text-sm sm:text-base font-extrabold text-[#173727]">${m.tdee}</p>
+              <p class="text-[10px] text-[#6b7c63]">kcal/ngày</p>
+            </div>
+            <div class="rounded-xl bg-[#fff7ed] p-2.5 border border-[#fed7aa]">
+              <p class="text-[10.5px] font-semibold text-[#c2410c]">${t5("Mục tiêu", "Target", "目标", "목표", "目標")}</p>
+              <p id="nbQtTargetKcal" class="text-sm sm:text-base font-extrabold text-[#ea580c]">${m.targetKcal}</p>
+              <p class="text-[10px] text-[#9a3412]">kcal/ngày</p>
+            </div>
+            <div class="rounded-xl bg-[#e8f5e9] p-2.5 border border-[#c8e6c9]">
+              <p class="text-[10.5px] font-semibold text-[#234d38]">${t5("Đạm gợi ý", "Protein", "推荐蛋白", "권장 단백질", "推奨P")}</p>
+              <p id="nbQtProteinVal" class="text-sm sm:text-base font-extrabold text-[#173727]">${m.targetProtein}g</p>
+              <p class="text-[10px] text-[#43684f]">/ ngày</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2 pt-1">
+          <button type="button" onclick="nbCloseQuickTdeeModal()" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#d8dfcf] bg-white px-4 text-xs font-bold text-[#526348] cursor-pointer">
+            ${t5("Đóng", "Close", "关闭", "닫기", "閉じる")}
+          </button>
+          <button id="nbApplyTdeeToPlannerBtn" type="button" onclick="nbApplyQuickTdeeToPlanner(${mealSlotKcal})"
+            class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#ea580c] px-5 text-xs font-extrabold text-white hover:bg-[#c2410c] cursor-pointer">
+            ✨ ${t5(`Áp vào Lập thực đơn (~${mealSlotKcal} kcal)`, `Apply to Meal Planner (~${mealSlotKcal} kcal)`, `应用至智能配餐 (~${mealSlotKcal} kcal)`, `식단 플래너에 적용 (~${mealSlotKcal} kcal)`, `プランナーに適用 (~${mealSlotKcal} kcal)`)}
+          </button>
+        </div>
+      </div>`;
+  }
+
+  window.nbOpenQuickTdeeModal = function () {
+    let modal = document.getElementById("nbQuickTdeeModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "nbQuickTdeeModal";
+      modal.setAttribute("role", "dialog");
+      modal.setAttribute("aria-modal", "true");
+      modal.className = "fixed inset-0 z-[87] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs";
+      modal.addEventListener("click", (e) => { if (e.target === modal) window.nbCloseQuickTdeeModal(); });
+      document.body.appendChild(modal);
+    }
+    renderQuickTdeeModalContent();
+  };
+
+  window.nbCloseQuickTdeeModal = function () {
+    const modal = document.getElementById("nbQuickTdeeModal");
+    if (modal) modal.remove();
+  };
+
+  window.nbUpdateQuickTdeeField = function (field, val) {
+    if (field === "gender" || field === "goal") tdeeForm[field] = String(val);
+    else tdeeForm[field] = Number(val) || tdeeForm[field];
+    saveTdeeProfile(tdeeForm);
+    // Re-render only result box & apply button to keep input focus intact
+    const m = computeMetrics(tdeeForm);
+    const mealSlotKcal = Math.min(1200, Math.max(550, Math.round(m.targetKcal * 0.55)));
+    const bmiEl = document.getElementById("nbQtBmiVal");
+    const catEl = document.getElementById("nbQtBmiCat");
+    const tdeeEl = document.getElementById("nbQtTdeeVal");
+    const targetEl = document.getElementById("nbQtTargetKcal");
+    const protEl = document.getElementById("nbQtProteinVal");
+    const btnEl = document.getElementById("nbApplyTdeeToPlannerBtn");
+    if (bmiEl) bmiEl.textContent = String(m.bmi);
+    if (catEl) {
+      catEl.textContent = m.bmiCat.label;
+      catEl.className = `rounded-full border px-3 py-1 text-xs font-bold ${m.bmiCat.color}`;
+    }
+    if (tdeeEl) tdeeEl.textContent = String(m.tdee);
+    if (targetEl) targetEl.textContent = String(m.targetKcal);
+    if (protEl) protEl.textContent = `${m.targetProtein}g`;
+    if (btnEl) {
+      btnEl.setAttribute("onclick", `nbApplyQuickTdeeToPlanner(${mealSlotKcal})`);
+      btnEl.textContent = `✨ ${t5(`Áp vào Lập thực đơn (~${mealSlotKcal} kcal)`, `Apply to Meal Planner (~${mealSlotKcal} kcal)`, `应用至智能配餐 (~${mealSlotKcal} kcal)`, `식단 플래너에 적용 (~${mealSlotKcal} kcal)`, `プランナーに適用 (~${mealSlotKcal} kcal)`)}`;
+    }
+  };
+
+  window.nbApplyQuickTdeeToPlanner = function (kcalForPlanner) {
+    const m = saveTdeeProfile(tdeeForm);
+    window.nbCloseQuickTdeeModal();
+    const goalMap = { lose: "lose", maintain: "balanced", gain: "muscle" };
+    if (typeof window.nbUpdateMealPlanner === "function") {
+      window.nbUpdateMealPlanner("targetKcal", Number(kcalForPlanner) || 900);
+      window.nbUpdateMealPlanner("goal", goalMap[tdeeForm.goal] || "balanced");
+    }
+    if (typeof window.renderAll === "function") window.renderAll();
+    const plannerEl = document.getElementById("nbBudgetPlannerCard");
+    if (plannerEl && plannerEl.scrollIntoView) {
+      plannerEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    toast(t5(`Đã lưu BMI ${m.bmi} · Mục tiêu ${m.targetKcal} kcal/ngày vào Lập thực đơn!`, `Saved BMI ${m.bmi} · Target ${m.targetKcal} kcal/day to Meal Planner!`, `已保存 BMI ${m.bmi} · 目标 ${m.targetKcal} kcal/天！`, `BMI ${m.bmi} · 목표 ${m.targetKcal} kcal 저장 완료!`, `BMI ${m.bmi}・目標 ${m.targetKcal} kcal を保存しました！`), "success");
+  };
+
+  // ---- 2. Best-Coupon Auto-Apply Engine on Cart & Checkout ------------------
+  function isAutoCouponEnabled() {
+    try { return localStorage.getItem(AUTO_COUPON_KEY) !== "0"; } catch (_) { return true; }
+  }
+
+  function findBestCouponForSubtotal(subtotal) {
+    const st = getState();
+    if (!st || subtotal <= 0) return null;
+    const deleted = st.deletedCoupons || [];
+    const active = (st.coupons || []).filter(c => c && c.active && !deleted.includes(c.code));
+    const shipFee = Number((st.settings && st.settings.shipping_fee) ?? 30000);
+    const freeMin = Number((st.settings && st.settings.free_shipping_min) ?? 300000);
+
+    let best = null;
+    active.forEach(c => {
+      const minSub = Number(c.min_subtotal) || 0;
+      if (subtotal < minSub) return;
+      let saving = 0;
+      if (c.kind === "freeship") saving = subtotal >= freeMin ? 0 : shipFee;
+      else if (c.kind === "percent") saving = Math.min(subtotal, Math.round(subtotal * (Number(c.value) || 0) / 100));
+      else if (c.kind === "fixed") saving = Math.min(subtotal, Number(c.value) || 0);
+      if (saving > 0 && (!best || saving > best.saving)) {
+        best = { code: c.code, kind: c.kind, saving, coupon: c };
+      }
+    });
+    return best;
+  }
+
+  function buildBestCouponAutoBarHtml() {
+    const st = getState();
+    const items = typeof window.getCartItems === "function" ? window.getCartItems().filter(i => i.selected) : [];
+    const subtotal = items.reduce((s, i) => s + (Number(i.price_vnd) || 0) * (Number(i.quantity) || 0), 0);
+    const best = findBestCouponForSubtotal(subtotal);
+    if (!best) return "";
+    const alreadyBest = st && st.coupon === best.code && st.couponInfo && st.couponInfo.ok;
+    const autoOn = isAutoCouponEnabled();
+
+    return `
+      <div id="nbBestCouponAutoBar" class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#b7d9bc] bg-[#eef8ef] px-4 py-3 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base">🎟️</span>
+          <div>
+            <p class="font-extrabold text-[#173727]">
+              ${alreadyBest
+                ? t5(`Đang áp mã tốt nhất: ${best.code} (Tiết kiệm ${fmtMoney(best.saving)})`, `Best coupon active: ${best.code} (Save ${fmtMoney(best.saving)})`, `已应用最优券：${best.code}（省 ${fmtMoney(best.saving)}）`, `최적 쿠폰 적용 중: ${best.code} (${fmtMoney(best.saving)} 절약)`, `最適クーポン適用中：${best.code}（${fmtMoney(best.saving)}お得）`)
+                : t5(`Tìm thấy mã tốt nhất: ${best.code} — Tiết kiệm ${fmtMoney(best.saving)}`, `Best coupon found: ${best.code} — Save ${fmtMoney(best.saving)}`, `发现最优券：${best.code} — 省 ${fmtMoney(best.saving)}`, `최적 쿠폰 발견: ${best.code} — ${fmtMoney(best.saving)} 절약`, `最適クーポン：${best.code}（${fmtMoney(best.saving)}お得）`)}
+            </p>
+            <label class="mt-0.5 inline-flex items-center gap-1.5 text-[11px] text-[#526348] cursor-pointer">
+              <input type="checkbox" ${autoOn ? "checked" : ""} onchange="nbToggleAutoBestCoupon(this.checked)" class="size-3.5 accent-[#234d38]">
+              <span>${t5("Tự động chọn mã giảm cao nhất", "Auto-apply highest discount coupon", "自动应用最高立减优惠券", "최대 할인 쿠폰 자동 적용", "最大割引クーポンを自動適用")}</span>
+            </label>
+          </div>
+        </div>
+        ${!alreadyBest ? `
+          <button type="button" onclick="nbApplyBestCouponNow('${escHtml(best.code)}')"
+            class="inline-flex min-h-[40px] items-center rounded-full bg-[#234d38] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
+            ✨ ${t5(`Áp mã ${best.code}`, `Apply ${best.code}`, `使用 ${best.code}`, `${best.code} 적용`, `${best.code}を適用`)}
+          </button>` : `<span class="rounded-full bg-[#234d38] px-3 py-1 text-[11px] font-bold text-white">✓ ${t5("Tối ưu", "Optimal", "最优", "최적", "最適")}</span>`}
+      </div>`;
+  }
+
+  window.nbToggleAutoBestCoupon = function (checked) {
+    try { localStorage.setItem(AUTO_COUPON_KEY, checked ? "1" : "0"); } catch (_) {}
+    if (checked && typeof window.renderAll === "function") window.renderAll();
+  };
+
+  window.nbApplyBestCouponNow = function (code) {
+    if (typeof window.nbM2ApplyBestCoupon === "function") {
+      window.nbM2ApplyBestCoupon(code);
+      return;
+    }
+    const st = getState();
+    const c = ((st && st.coupons) || []).find(x => x && x.code === code);
+    if (c && st) {
+      st.coupon = c.code;
+      st.couponInfo = Object.assign({ ok: true }, c);
+      if (typeof window.renderAll === "function") window.renderAll();
+    }
+  };
+
+  function maybeAutoApplyBestCoupon() {
+    if (!isAutoCouponEnabled()) return;
+    const st = getState();
+    if (!st || (st.route !== "cart" && st.route !== "checkout")) return;
+    if (st.coupon && st.couponInfo && st.couponInfo.ok) return;
+    const items = typeof window.getCartItems === "function" ? window.getCartItems().filter(i => i.selected) : [];
+    const subtotal = items.reduce((s, i) => s + (Number(i.price_vnd) || 0) * (Number(i.quantity) || 0), 0);
+    const best = findBestCouponForSubtotal(subtotal);
+    if (best && best.coupon) {
+      st.coupon = best.code;
+      st.couponInfo = Object.assign({ ok: true }, best.coupon);
+    }
+  }
+
+  // ---- 3. Plug-and-Play Hooks -----------------------------------------------
+  function installHooks() {
+    // Hydrate saved guest TDEE into guest profile once if empty
+    if (tdeeForm && tdeeForm.tdee_kcal) {
+      const st = getState();
+      if (st && st.profile && !st.profile.tdee_kcal) {
+        st.profile.tdee_kcal = tdeeForm.tdee_kcal;
+        st.profile.target_kcal = tdeeForm.target_kcal;
+      }
+    }
+
+    if (window.NBM2) {
+      window.NBM2._renderQuickTdeeTab = buildQuickTdeeBannerHtml;
+    }
+
+    ["renderCart", "renderCheckout"].forEach(fnName => {
+      if (typeof window[fnName] === "function" && !window[fnName].__nbBestCouponPatched) {
+        const orig = window[fnName];
+        const wrapped = function () {
+          maybeAutoApplyBestCoupon();
+          const html = orig.apply(this, arguments) || "";
+          if (html.indexOf("nbM2CartOptimizer") !== -1 || html.indexOf("nbBestCouponAutoBar") !== -1) {
+            return html;
+          }
+          const bar = buildBestCouponAutoBarHtml();
+          if (!bar) return html;
+          const h1End = html.indexOf("</h1>");
+          if (h1End !== -1) return html.slice(0, h1End + 5) + "\n" + bar + html.slice(h1End + 5);
+          return bar + html;
+        };
+        wrapped.__nbBestCouponPatched = true;
+        window[fnName] = wrapped;
+      }
+    });
+
+    if (!window.__nbQuickTdeeEscBound) {
+      window.__nbQuickTdeeEscBound = true;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && document.getElementById("nbQuickTdeeModal")) {
+          window.nbCloseQuickTdeeModal();
+        }
+      });
+    }
+  }
+
+  window.NBCouponQuickTdee = {
+    computeMetrics,
+    openTdeeModal: () => window.nbOpenQuickTdeeModal(),
+    closeTdeeModal: () => window.nbCloseQuickTdeeModal(),
+    findBestCouponForSubtotal
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", installHooks);
+  } else {
+    installHooks();
   }
 })();

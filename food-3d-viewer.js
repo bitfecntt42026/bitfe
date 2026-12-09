@@ -12,10 +12,20 @@
 (function () {
   "use strict";
 
+  const nbIsEcoMode = () =>
+    (typeof document !== "undefined" && document.documentElement && document.documentElement.classList.contains("nb-eco-mode")) ||
+    (typeof localStorage !== "undefined" && localStorage.getItem("nb_eco_mode_v1") === "1");
+
+  const nbCapPixelRatio = () => {
+    const low = typeof window !== "undefined" && (window.innerWidth < 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+    return low ? 1 : Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 1.25);
+  };
+
   const prefersReducedMotion = () =>
-    typeof window !== "undefined" &&
+    nbIsEcoMode() ||
+    (typeof window !== "undefined" &&
     window.matchMedia &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   const isFinePointer = () =>
     typeof window !== "undefined" &&
@@ -597,6 +607,7 @@
   }
 
   function mountHeroCaustics(THREE) {
+    if (nbIsEcoMode()) return false;
     const heroEl = document.getElementById("nbHero3d");
     const canvas = document.getElementById("nbHeroCanvas");
     if (!heroEl || !canvas || !hasWebGL()) {
@@ -641,7 +652,7 @@
         powerPreference: "low-power"
       });
       // Soft ambient shader needs max 1.25x DPR — silky 60fps with tiny GPU cost
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+      renderer.setPixelRatio(nbCapPixelRatio());
       renderer.setSize(width, height, false);
       renderer.setClearColor(0x000000, 0);
       session.renderer = renderer;
@@ -777,7 +788,7 @@
           const r = heroEl.getBoundingClientRect();
           const w = Math.max(260, Math.round(r.width));
           const h = Math.max(200, Math.round(r.height));
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+          renderer.setPixelRatio(nbCapPixelRatio());
           renderer.setSize(w, h, false);
           uniforms.uAspect.value = w / h;
           renderer.render(scene, camera);
@@ -5529,6 +5540,7 @@
   }
 
   function mountHeroShowcase() {
+    if (nbIsEcoMode()) return false;
     const heroEl = document.getElementById("nbHero3d");
     const stageEl = document.getElementById("nbHeroFoodStage");
     const canvas = document.getElementById("nbHeroFoodCanvas");
@@ -5588,7 +5600,7 @@
           antialias: true,
           powerPreference: "low-power"
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(nbCapPixelRatio());
         renderer.setSize(width, height, false);
         renderer.setClearColor(0x000000, 0);
         renderer.shadowMap.enabled = true;
@@ -5859,7 +5871,7 @@
             const r = stageEl.getBoundingClientRect();
             const w = Math.max(220, Math.round(r.width));
             const h = Math.max(200, Math.round(r.height));
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setPixelRatio(nbCapPixelRatio());
             renderer.setSize(w, h, false);
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
@@ -6193,6 +6205,7 @@
   }
 
   function mountComboTray(initialComboId, initialItems) {
+    if (nbIsEcoMode()) return false;
     const stageEl = document.getElementById("nbCombo3dStage");
     const canvas = document.getElementById("nbCombo3dCanvas");
     if (!stageEl || !canvas) {
@@ -6252,7 +6265,7 @@
           antialias: true,
           powerPreference: "low-power"
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(nbCapPixelRatio());
         renderer.setSize(width, height, false);
         renderer.setClearColor(0x000000, 0);
         renderer.shadowMap.enabled = true;
@@ -6329,7 +6342,7 @@
             const r = stageEl.getBoundingClientRect();
             const w = Math.max(240, Math.round(r.width));
             const h = Math.max(180, Math.round(r.height));
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setPixelRatio(nbCapPixelRatio());
             renderer.setSize(w, h, false);
             const a = w / h;
             camera.aspect = a;
@@ -6804,7 +6817,7 @@
         }
       }
 
-      _qvRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      _qvRenderer.setPixelRatio(nbCapPixelRatio());
       _qvRenderer.setSize(width, height, false);
       containerEl.innerHTML = "";
       containerEl.appendChild(_qvRenderer.domElement);
@@ -6984,7 +6997,7 @@
           const r = containerEl.getBoundingClientRect();
           const w = Math.max(200, Math.round(r.width));
           const h = Math.max(200, Math.round(r.height));
-          _qvRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          _qvRenderer.setPixelRatio(nbCapPixelRatio());
           _qvRenderer.setSize(w, h, false);
           camera.aspect = w / h;
           camera.updateProjectionMatrix();
@@ -7239,6 +7252,13 @@
     captureQuickViewSnapshot,
     setLightingMood,
     getLightingMood,
+    setEcoMode: (on) => {
+      if (on) {
+        try { unmountHeroCaustics(); } catch (_) {}
+        try { unmountHeroShowcase(); } catch (_) {}
+        try { unmountComboTray(); } catch (_) {}
+      }
+    },
     getStats: () => ({
       qvRendererCreations: _qvRendererCreations,
       qvTotalMounts: _qvTotalMounts,

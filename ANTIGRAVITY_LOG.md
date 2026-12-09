@@ -162,3 +162,111 @@
   - `node --check`: `19/19` file JS đạt `0` lỗi cú pháp.
   - Unit check `buildSmartAiReply`: `"chào bạn"` trả lời chào hỏi ngắn gọn (`GREET_HAS_3D_BTN=false`), `"gợi ý món giảm cân"` trả về 3 món giảm cân đầy đủ (`LOSE_HAS_CARDS=true`).
   - Browser preview (`1440×900`): **0 lỗi JS/pageerror**, `#/advice` bảo vệ bởi auth gate chuẩn xác.
+
+
+---
+
+## Performance & Code Consolidation Pass (2026-12-07) — Linux Workspace
+- **1. So sánh Trước / Sau**:
+
+| Chỉ số | Trước tối ưu (Baseline) | Sau tối ưu |
+| --- | --- | --- |
+| Tổng `<script src>` trong `index.html` | 21 (19 local + 2 CDN) | **9** (7 local + 2 CDN) |
+| Số file JS trong `./features/` | 17 file rời rạc | **5 bundle** (`nb-core.js`, `nb-shop-ux.js`, `nb-nutrition-ai.js`, `nb-checkout-flow.js`, `nb-seller-ops.js`) |
+| Tổng dung lượng JS local | 907.80 KB | 920.50 KB (thêm index cache, dock & Eco Mode) |
+| Tổng dung lượng CSS local | 51.72 KB | 52.51 KB (`3d-effects.css` + `nb-features.css`) |
+| Dung lượng `index.html` | 883.54 KB | 886.51 KB (thêm `nbRefreshShopGrid` & partial DOM update) |
+| Lớp bọc (monkey-patch) trên `renderShop` | 8 tầng bọc nối tiếp | **2** (`#nbPersonalizationDock` & shared plan banner) |
+| Thanh scroll progress bar | 2 nguồn (`3d-engine.js` + `nb-ux-shortcuts.js`) | **1** duy nhất (`.nb-scroll-progress-bar` của `3d-engine.js`) |
+| ConsoleErrors (Desktop `1440×900`) | 0 | **0** |
+| Tràn ngang Mobile (`390×844`) | 0px (`body.width = 375.69px`) | **0px** (`body.width = 375.69px`) |
+| `node --check` toàn bộ file JS | Pass | **EXIT=0** (`7/7` file JS local) |
+
+- **2. Các hạng mục đã thực hiện**:
+  - **Hạng mục A — Gộp module & xóa trùng lặp**:
+    - Gộp 17 module `./features/nb-*.js` thành 5 bundle rõ ràng (`nb-core.js`, `nb-shop-ux.js`, `nb-nutrition-ai.js`, `nb-checkout-flow.js`, `nb-seller-ops.js`), giữ nguyên toàn bộ namespace & API công khai (`NBM2`, `NBAllergenStreak`, `NBMealPlanner`, `NBShareA11y`, `NBUxShortcuts`, `NBValueSorter`, v.v.).
+    - Gỡ thanh scroll progress bar trùng trong `nb-ux-shortcuts` (chỉ giữ `.nb-scroll-progress-bar` của `3d-engine.js`).
+    - Hợp nhất dị ứng về đúng **7 khóa chuẩn** (`fish`, `shellfish`, `nuts`, `dairy`, `egg`, `gluten`, `soy`), tự động di trú khóa cũ `seafood` trong `localStorage`.
+    - Hợp nhất Quick BMI/TDEE đồng bộ `NBM2.saveQuickHealth` + `State.health` + `State.profile.target_kcal`.
+    - Hợp nhất khung tối ưu Coupon & Freeship chỉ hiển thị **1** khung trên `#/cart` và `#/checkout`.
+    - Gom 3 thanh công cụ trên `#/` (TDEE nhanh, Lá chắn Dị ứng, Thực đơn Ngân sách) vào **1 dock thu gọn `#nbPersonalizationDock`**.
+  - **Hạng mục B — Diệt lag tìm kiếm, lọc & partial DOM update**:
+    - Cache chỉ mục tìm kiếm không dấu (`WeakMap`) trong `buildProductSearchIndex(p)` thay vì chuẩn hóa chuỗi lặp lại mỗi phím gõ.
+    - Debounce `180ms` cho `#headerSearch`, `#vitamin-query`, `#max-calories`; khi gõ `#headerSearch` chỉ cập nhật `#nbSearchDropdown` ngay lập tức và cập nhật từng phần `#nbShopGridArea` qua `nbRefreshShopGrid()` (ẩn/hiện `#nbShopDefaultSections` và `#nbShopDefaultCarousels` bằng CSS `hidden` để không phá hủy Hero 3D & Combo Tray 3D).
+    - Vá `buildFilterSignature()` đọc đầy đủ toàn bộ biến thật trong `State` (`category`, `search`, `sort`, `vitaminQuery`, `maxCalories`, `diet`, `avoid`, `inStock`, `onlyWish`, `onlyFit`, `m2CalRange`, `m2PriceRange`, `m2OnlyOrganic`, `m2DietGoal`, `m2MinProtein`, `m2QuickSort`, `visualSearch`, `nbUserAllergens()`).
+  - **Hạng mục C — Giảm tải GPU, CSS Blur & Eco Mode**:
+    - Bỏ `filter: blur(22px)` và animation chạy vô hạn trên `.nb-organic-mesh-bg`; tắt `backdrop-filter` trên các card lặp trong `#nbShopGridArea` và bổ sung `content-visibility: auto; contain-intrinsic-size: 360px;`.
+    - Giới hạn `renderer.setPixelRatio(nbCapPixelRatio())` (`1` trên mobile/`hardwareConcurrency <= 4`, tối đa `1.25` trên desktop) trong `food-3d-viewer.js`.
+    - Bổ sung nút **Chế độ Nhẹ / Eco Mode** (`#nbEcoModeBtn` ở footer, lưu `localStorage` `nb_eco_mode_v1`) tắt 3D nền + tilt card, vẫn giữ nguyên 3D 360° khi người dùng chủ động mở Quick View.
+- **3. Kết quả kiểm thử trình duyệt (`http://127.0.0.1:8123/`)**:
+  - Desktop (`1440×900`): Load trang, `#nbPersonalizationDock` (3 tab), tìm kiếm không dấu `ca hoi` + xóa lọc, `#nbProSortBar` (`Đạm rẻ nhất`) + lọc danh mục `Món chín` ↔ `Tất cả món`, Quick View 3D 360°, `#/detail/1`, `#/compare`, đổi 5 ngôn ngữ (`vi/en/zh/ko/ja`), và bật/tắt `#nbEcoModeBtn` đều **PASS** với **0 ConsoleErrors**.
+  - Mobile (`390×844`): **0px tràn ngang** (`html`/`body`/`main` width `375.69px ≤ 390px`).
+  - Ghi chú giới hạn công cụ: `webview_browser` không hỗ trợ `page.evaluate`, nên thời gian `renderAll()` (ms) và FPS `requestAnimationFrame` nội trang không đo trực tiếp được; các route yêu cầu đăng nhập (`#/cart`, `#/diary`, `#/advice`) hiển thị đúng auth gate khi chưa đăng nhập Google.
+
+
+---
+
+## Speed & Cleanup Pass — Nhóm 1 (2026-12-07) — Linux Workspace
+- **1. Bảng so sánh Trước / Sau**:
+
+| Chỉ số | Trước (Baseline Nhóm 1) | Sau (Nhóm 1) |
+| --- | --- | --- |
+| Dung lượng `index.html` | 886.98 KB | **735.92 KB** (-151.06 KB) |
+| Số file trong `./features/` | 6 (5 JS + 1 CSS) | **6** (5 JS + 1 CSS, không còn file lẻ cũ) |
+| Tài liệu cũ ở thư mục gốc | 7 file rời rạc | Đã gom vào `./docs/` (gốc chỉ giữ `ANTIGRAVITY_LOG.md`, `GEMINI.md`) |
+| Tailwind CSS | `cdn.tailwindcss.com` (runtime compiler) | **`./assets/tailwind.min.css`** (89.21 KB, prebuilt v3) |
+| Tổng JS local nạp lần đầu | 920.62 KB (7 file) | **920.62 KB** (7 file) |
+| Tổng CSS local nạp lần đầu | 52.63 KB (2 file) | **141.84 KB** (3 file, đã gồm Tailwind prebuilt) |
+| Từ điển `zh / ko / ja` | Nhúng cứng trong `index.html` | **Lazy-load** `./i18n/{zh,ko,ja}.json` (`34.45` / `56.63` / `58.30` KB) |
+| Tổng tải local lần đầu (`vi`) | 1,860.23 KB (+ Play CDN runtime) | **1,798.37 KB** (0 compiler JS) |
+| Kiểm tra cú pháp JS & JSON | — | `node --check` EXIT=0, `JSON.parse` 3/3 OK |
+| Kiểm thử Desktop `1440×900` & Mobile `390×844` | — | **PASS** (0 ConsoleErrors, 0 local 404, 0px tràn ngang Mobile) |
+
+- **2. Chi tiết 3 hạng mục đã hoàn thành**:
+  - **Hạng mục 1 (Cấu trúc thư mục)**: Giữ sạch `./features/` chỉ gồm 5 bundle JS + `nb-features.css`; tạo `./docs/` và di chuyển 7 tài liệu cũ (`DAILY_REPORT.md`, `MORNING_REPORT.md`, `HANDOFF_FOR_M1.md`, `MERGE_GUIDE.md`, `3d_upgrade_log.md`, `feature_upgrade_log.md`, `3d_hooks_for_m2.md`).
+  - **Hạng mục 2 (Tailwind CSS biên dịch sẵn)**: Tạo `tailwind.config.js` (kèm `safelist` cho badge/trạng thái động), `src/tailwind-input.css`, script `./build-css.sh`, và biên dịch `./assets/tailwind.min.css` bằng `tailwindcss@3 --minify`; thay `cdn.tailwindcss.com` trong `index.html`.
+  - **Hạng mục 3 (Lazy-load từ điển i18n)**: Tách `ZH_DICT` (668 khóa), `KO_DICT` (1,024 khóa), `JA_DICT` (1,024 khóa) ra `./i18n/{zh,ko,ja}.json`; bổ sung `nbLoadLangDict(lang)` tải lười có cache RAM, giữ `tr()` đồng bộ 100%, hỗ trợ `selectLanguage(lang)` và tự nạp khi boot nếu `State.language` là `zh/ko/ja`.
+- **3. Kết quả kiểm thử trình duyệt (`http://127.0.0.1:8123/`)**:
+  - Mở mặc định `vi`: không gọi `cdn.tailwindcss.com` và không tải `zh.json / ko.json / ja.json`; `./assets/tailwind.min.css` tải HTTP 200.
+  - Đổi ngôn ngữ `zh` → `ko` → `ja` → `vi`: từng file JSON được tải đúng lúc chọn (HTTP 200) và giao diện dịch đầy đủ.
+  - Bố cục Header, Hero 3D, Smart Combos, lưới 12 món, Quick View 3D, `#/detail/1`, `#/compare`, Footer hiển thị chuẩn; Mobile `390×844` đạt **0px tràn ngang**.
+
+
+---
+
+## Deep Performance Pass — Nhóm 1B (2026-12-07) — Linux Workspace
+- **1. Bảng so sánh Trước / Sau**:
+
+| Chỉ số | Trước (Sau Nhóm 1) | Sau (Nhóm 1B) |
+| --- | --- | --- |
+| Dung lượng `index.html` | 735.92 KB | **32.84 KB** (-703.08 KB) |
+| `./app-core.js` (tách từ `index.html`) | — (nội tuyến) | **704.37 KB** (`<script defer>`, cacheable) |
+| `nb-seller-ops.js` cho khách (Guest) | Nạp ngay (110.21 KB) | **Lazy-load** (0 KB lúc vào trang, chỉ nạp khi Seller/Staff) |
+| Tổng JS local nạp lần đầu (Guest) | 920.62 KB (7 file) | **1,341.00 KB** (7 file, đã tách `app-core.js`, bỏ `nb-seller-ops.js`) |
+| Tổng CSS local nạp lần đầu | 141.84 KB (3 file) | **155.24 KB** (3 file, đã vá `.shadow-xs`, `.shadow-2xs`, `.outline-hidden`) |
+| Tổng payload local lần đầu (Guest `vi`) | 1,798.37 KB | **1,529.08 KB** (-269.29 KB, `index.html` chỉ `32.84 KB`) |
+| Số request local ban đầu (Guest `vi`) | 11 | **11** (HTML + 3 CSS + 7 JS, không có `nb-seller-ops.js` & `i18n/*.json`) |
+| Kiểm tra cú pháp JS | Pass | `node --check` **EXIT=0** (`8/8` file JS local) |
+| Desktop `1440×900` & Mobile `390×844` | Pass | **PASS** (0 ConsoleErrors, 0 local 404, 0px tràn ngang Mobile) |
+
+- **2. Chi tiết 4 hạng mục đã hoàn thành**:
+  - **Hạng mục 1 (Tương thích Tailwind v3)**: Bổ sung `.shadow-xs`, `.shadow-2xs`, `.outline-hidden` (`focus:outline-hidden`) vào `src/tailwind-input.css` (`@layer utilities`), mở rộng `safelist` trong `tailwind.config.js` (thêm `orange`, `yellow`, `green`, `teal`, `slate`, `gray`), và biên dịch lại `./assets/tailwind.min.css`.
+  - **Hạng mục 2 (Lazy-load `nb-seller-ops.js`)**: Gỡ `<script defer src="./features/nb-seller-ops.js">` khỏi `<head>`; bổ sung `nbEnsureSellerOps()` (idempotent Promise) tự nạp khi `NB_AUTH_ROLE` là `seller`/`staff` hoặc khi điều hướng vào `manage`, `seller_orders`, `seller_settings`, sau đó tự gọi `renderAll()`.
+  - **Hạng mục 3 (Tách `app-core.js`)**: Tách toàn bộ JS lõi từ `index.html` ra `./app-core.js` và nạp với `<script defer src="./app-core.js">` trước `food-3d-viewer.js` và các bundle `./features/`.
+  - **Hạng mục 4 (Khử lặp & tối ưu LCP)**: Bổ sung `getState` & `prodName` vào `window.NBM2`, thay thế 38 block hàm lặp (`getState`, `escHtml`, `tr5`, `t5`, `fmtMoney`, `effectivePrice`, `prodName`) trong 4 bundle bằng delegator gọn nhẹ; thêm `preconnect` Unsplash + `dns-prefetch` Supabase và `fetchpriority="high"` cho 2 thẻ sản phẩm đầu tiên.
+- **3. Kết quả kiểm thử trình duyệt (`http://127.0.0.1:8123/`)**:
+  - Guest `vi` load: `app-core.js` & `assets/tailwind.min.css` HTTP 200; **0** request `nb-seller-ops.js`; **0** request `i18n/*.json`; **0** ConsoleErrors; **0** local 404.
+  - Desktop (`1440×900`) & Mobile (`390×844`): Header, Hero 3D, Smart Combos, `#nbPersonalizationDock`, `#nbProSortBar`, lưới 12 món, Quick View 3D, `#/detail/1`, `#/compare`, đổi 5 ngôn ngữ, và Eco Mode hoạt động bình thường; **0px tràn ngang Mobile**.
+
+
+---
+
+## USP Showcase — AI Fridge-to-Table Chef (2026-12-09)
+- **Tính năng đã thêm**:
+  - Thêm nút tải lười `#nbOpenFridgeChefBtn` (`🍳 Đầu bếp AI (Chụp nguyên liệu)`) vào `#nbPersonalizationDock` trong `features/nb-shop-ux.js` (0 KB lúc mới mở trang; chỉ tải `features/nb-fridge-chef.js` khi bấm).
+  - Xây dựng `features/nb-fridge-chef.js`: nén ảnh Canvas (`≤ 800px`, JPEG `0.75`), 12 chip nguyên liệu + ô nhập tự do, đồng bộ `target_kcal` & `nbUserAllergens()`, gọi `NB_SUPABASE.functions.invoke("nb-ai-nutrition", { mode: "fridge_chef" })` (timeout `22s`) kèm bộ Fallback 10 công thức Eat Clean, tách nguyên liệu đã có / còn thiếu, nút `+ Mua bù vào giỏ` từ `State.products`, cấu hình `NB_FRIDGE_VIDEO_MAP` + link YouTube an toàn, chế độ Nấu từng bước (Hands-free) với đếm ngược `MM:SS` + chuông Web Audio, đọc giọng nói Web Speech API và nút `+ Ghi món này vào Nhật ký hôm nay` (`nbAddDiary` / `nb_m2_guest_diary_v1`), đủ 5 ngôn ngữ (`vi`, `en`, `zh`, `ko`, `ja`).
+- **File đã thay đổi**: `features/nb-fridge-chef.js` (mới), `features/nb-shop-ux.js`, `assets/tailwind.min.css` (`./build-css.sh`), `.gitignore` (thêm `_backup_fridge/`), `ANTIGRAVITY_LOG.md`.
+- **Kết quả kiểm thử (`http://127.0.0.1:8123/`)**:
+  - `node --check`: PASS (`features/nb-shop-ux.js`, `features/nb-fridge-chef.js`).
+  - Lazy-load: `0` request `nb-fridge-chef.js` trước khi bấm; HTTP `200` khi bấm mở.
+  - Desktop `1440×900` & Mobile `390×844`: phân tích nguyên liệu, lọc dị ứng (`fish`/`shellfish`), đếm ngược `02:00 → 01:46`, `+ Mua bù vào giỏ` (`0 → 1`), `+ Ghi vào Nhật ký`, đổi ngôn ngữ `vi → en → vi`, `0px` tràn ngang Mobile (`375.2px ≤ 390px`), **0 lỗi JS Console**.

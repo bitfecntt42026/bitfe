@@ -14,10 +14,15 @@
 
   const MODEL_VIEWER_CDN_URL = "https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js";
 
+  const isEcoMode = () =>
+    (typeof document !== "undefined" && document.documentElement && document.documentElement.classList.contains("nb-eco-mode")) ||
+    (typeof localStorage !== "undefined" && localStorage.getItem("nb_eco_mode_v1") === "1");
+
   const prefersReducedMotion = () =>
-    typeof window !== "undefined" &&
+    isEcoMode() ||
+    (typeof window !== "undefined" &&
     window.matchMedia &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   const isFinePointer = () =>
     typeof window !== "undefined" &&
@@ -1107,7 +1112,15 @@
     pulseCartVisual,
     initScrollReveal3D,
     animateNumber: nbAnimateNumber,
-    onRouteRender
+    onRouteRender,
+    setEcoMode: (on) => {
+      if (window.NBFood3D && typeof window.NBFood3D.setEcoMode === "function") {
+        window.NBFood3D.setEcoMode(on);
+      }
+      if (!on && window.State && window.State.route === "shop") {
+        onRouteRender("shop");
+      }
+    }
   };
 
   // [M1 <-> M2 Event Bus] Tactile 3D Cart feedback on M2 smart-reorder & multi-tab cart sync

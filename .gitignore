@@ -20,3 +20,8 @@ supabase/.branches/
 # Local backup snapshots (kept on disk / Google Drive, not in git)
 _backup_daily/
 _backup_overnight/
+_backup_pre_perf/
+_backup_group1/
+_backup_group1b/
+_backup_fridge/
+m2_local_features/

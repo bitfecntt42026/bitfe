@@ -56,9 +56,6 @@
     radial-gradient(ellipse 46% 38% at 15% 18%, rgba(214, 240, 220, 0.45) 0%, transparent 70%),
     radial-gradient(ellipse 44% 36% at 86% 22%, rgba(255, 237, 213, 0.5) 0%, transparent 72%),
     radial-gradient(ellipse 52% 40% at 50% 72%, rgba(232, 245, 233, 0.36) 0%, transparent 75%);
-  filter: blur(22px);
-  animation: nbMeshDrift 18s ease-in-out infinite;
-  will-change: transform;
 }
 
 /* Sticky Glass Header Dynamic Scroll Depth */
@@ -117,6 +114,40 @@ header.nb-header-scrolled {
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     inset 0 -1px 0 rgba(35, 77, 56, 0.04),
     var(--nb-shadow-3d-rest);
+}
+
+/* Product grid cards: crisp translucent surface without GPU-heavy backdrop-filter + content-visibility */
+#nbShopGridArea .nb-glass-card,
+article.nb-glass-card,
+.nb-tilt-card.nb-glass-card {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  content-visibility: auto;
+  contain-intrinsic-size: 360px;
+}
+
+/* Eco Mode: disable background 3D canvases, mesh & tilt transforms */
+html.nb-eco-mode .nb-organic-mesh-bg,
+html.nb-eco-mode .nb-hero-canvas,
+html.nb-eco-mode #nbHeroFoodCanvas,
+html.nb-eco-mode #nbCombo3dCanvas,
+html.nb-eco-mode .nb-leaf-bg {
+  display: none !important;
+}
+html.nb-eco-mode .nb-tilt-card,
+html.nb-eco-mode .nb-tilt-card:hover {
+  transform: none !important;
+}
+html.nb-eco-mode .nb-reveal-3d {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+html.nb-eco-mode .nb-glass-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(255, 255, 255, 0.96);
 }
 
 .nb-metric-card-3d {
