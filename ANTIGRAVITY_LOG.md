@@ -270,3 +270,21 @@
   - `node --check`: PASS (`features/nb-shop-ux.js`, `features/nb-fridge-chef.js`).
   - Lazy-load: `0` request `nb-fridge-chef.js` trước khi bấm; HTTP `200` khi bấm mở.
   - Desktop `1440×900` & Mobile `390×844`: phân tích nguyên liệu, lọc dị ứng (`fish`/`shellfish`), đếm ngược `02:00 → 01:46`, `+ Mua bù vào giỏ` (`0 → 1`), `+ Ghi vào Nhật ký`, đổi ngôn ngữ `vi → en → vi`, `0px` tràn ngang Mobile (`375.2px ≤ 390px`), **0 lỗi JS Console**.
+
+
+---
+
+## De-Overlap & Anti-Lag Refactor (2026-12-09)
+- **Bảng so sánh Trước / Sau**:
+
+| Hạng mục | Trước | Sau |
+| --- | --- | --- |
+| Số lần chạy `postRenderHooks` mỗi `renderAll()` | 2 lần (`renderAll` wrapper + `nb:products-rendered`) | **1 lần** (gộp qua `schedulePostRender` theo microtask) |
+| Lớp bọc `selectLanguage` trong `nb-core.js` | 2 lớp (`__nbUxSyncPatched` + `__nbShareA11yLangPatched`) | **1 bộ lắng nghe** (`NBM2.onLanguageChange`) |
+| `NBM2.diagnostics().ok` | Yêu cầu `>= 4` module (lệch khi `nb-seller-ops.js` tải lười) | **`>= 3` module** + `overflowX !== "hidden"` |
+| Lớp bọc `getFilteredProducts` | 3 lớp chồng (`__m2Patched` + `__nbProSortPatched` + `__nbAiVisionPatched`) + 2 cache tìm kiếm | **1 pipeline duy nhất** trong `nb-shop-ux.js` dùng chung `NBM2.getProductSearchIndex(p)` |
+| Lớp bọc `renderCart` / `renderCheckout` (`nb-checkout-flow.js`) | 2 lớp bọc mỗi hàm (`__m2Patched` + `__nbBestCouponPatched`) | **1 lớp bọc** mỗi hàm (gọi gộp auto-coupon & guard) |
+| Widget trùng lặp đã gỡ | `#nbM2QuickBar`, `.nb-m2-bmi-bar`/`.nb-m2-bmi-drawer` ở Smart Combos, `#nbM2DetailInsights`, `#nbM2CompareVerdict` | Giữ `#nbProSortBar` (gồm `🌿 100% Hữu cơ`), badge 1 dòng trỏ tới `#nbPersonalizationDock`, `NBDetailEnhancer`, Radar SVG 4 trục |
+| Dung lượng 4 bundle khách (`nb-core`, `nb-shop-ux`, `nb-nutrition-ai`, `nb-checkout-flow`) | `495,520` bytes (`46,652 + 156,235 + 182,379 + 110,254`) | **`479,445` bytes** (`48,049 + 140,002 + 181,048 + 110,346`, giảm **`16,075` bytes**) |
+
+- **Kiểm thử**: `node --check` `EXIT=0` toàn bộ file JS local; Desktop `1440×900` & Mobile `390×844` trên `http://127.0.0.1:8123/` đạt **0 lỗi JS Console**, **0px tràn ngang Mobile**.

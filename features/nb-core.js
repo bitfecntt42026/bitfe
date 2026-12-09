@@ -394,9 +394,34 @@
       return next;
     }
 
-    // Post-render hook pipeline
+    // Post-render hook pipeline (coalesced per microtask to prevent double-firing)
     const postRenderHooks = [];
     let renderWrapped = false;
+    let postRenderScheduled = false;
+    let pendingPostRoute = null;
+    let pendingPostDetail = null;
+
+    function flushPostRenderHooks() {
+      postRenderScheduled = false;
+      const route = pendingPostRoute || (window.State ? window.State.route : "shop");
+      const detail = pendingPostDetail || {};
+      pendingPostRoute = null;
+      pendingPostDetail = null;
+      for (let i = 0; i < postRenderHooks.length; i++) {
+        try { postRenderHooks[i](route, detail); } catch (e) { console.error("[NBM2 postRender]", e); }
+      }
+    }
+
+    function schedulePostRender(route, detail) {
+      if (route) pendingPostRoute = route;
+      if (detail && typeof detail === "object") {
+        pendingPostDetail = Object.assign(pendingPostDetail || {}, detail);
+      }
+      if (postRenderScheduled) return;
+      postRenderScheduled = true;
+      if (typeof queueMicrotask === "function") queueMicrotask(flushPostRenderHooks);
+      else Promise.resolve().then(flushPostRenderHooks);
+    }
 
     function installRenderHook() {
       if (renderWrapped || typeof window.renderAll !== "function") return;
@@ -405,9 +430,7 @@
       window.renderAll = function () {
         const res = origRenderAll.apply(this, arguments);
         const route = window.State ? window.State.route : "shop";
-        for (let i = 0; i < postRenderHooks.length; i++) {
-          try { postRenderHooks[i](route); } catch (e) { console.error("[NBM2 postRender]", e); }
-        }
+        schedulePostRender(route);
         return res;
       };
     }
@@ -415,6 +438,39 @@
     function onAfterRender(fn) {
       if (typeof fn === "function") postRenderHooks.push(fn);
       installRenderHook();
+    }
+
+    // Unified language-change listener (replaces stacked selectLanguage wrappers)
+    const langChangeHooks = [];
+    let langWrapped = false;
+
+    function installLangHook() {
+      if (langWrapped || typeof window.selectLanguage !== "function") return;
+      if (window.selectLanguage.__nbM2LangPatched) {
+        langWrapped = true;
+        return;
+      }
+      langWrapped = true;
+      const origSel = window.selectLanguage;
+      const wrappedSel = function () {
+        const res = origSel.apply(this, arguments);
+        const runHooks = () => {
+          const cur = lang();
+          for (let i = 0; i < langChangeHooks.length; i++) {
+            try { langChangeHooks[i](cur); } catch (e) { console.error("[NBM2 langHook]", e); }
+          }
+        };
+        if (typeof queueMicrotask === "function") queueMicrotask(runHooks);
+        else Promise.resolve().then(runHooks);
+        return res;
+      };
+      wrappedSel.__nbM2LangPatched = true;
+      window.selectLanguage = wrappedSel;
+    }
+
+    function onLanguageChange(fn) {
+      if (typeof fn === "function") langChangeHooks.push(fn);
+      installLangHook();
     }
 
     function safeRerender() {
@@ -442,9 +498,7 @@
       });
       window.addEventListener("nb:products-rendered", (e) => {
         const route = (e && e.detail && e.detail.route) || (window.State ? window.State.route : "shop");
-        for (let i = 0; i < postRenderHooks.length; i++) {
-          try { postRenderHooks[i](route, e.detail || {}); } catch (err) { console.error("[NBM2 hook]", err); }
-        }
+        schedulePostRender(route, (e && e.detail) || {});
       });
       window.addEventListener("nb:3d-ready", (e) => {
         eventLog.push({ name: "nb:3d-ready", detail: (e && e.detail) || {} });
@@ -456,17 +510,19 @@
       });
     }
 
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", () => {
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+          installRenderHook();
+          installLangHook();
+          hydrateQuickHealth();
+          bindMachine1Hooks();
+        });
+      } else {
         installRenderHook();
+        installLangHook();
         hydrateQuickHealth();
         bindMachine1Hooks();
-      });
-    } else {
-      installRenderHook();
-      hydrateQuickHealth();
-      bindMachine1Hooks();
-    }
+      }
 
     function diagnostics() {
       const htmlOverflowX = document.documentElement ? getComputedStyle(document.documentElement).overflowX : "";
@@ -474,7 +530,7 @@
         ? window.NBFood3D.getStats() : null;
       const loadedModules = Object.keys(window.NBM2.modules || {});
       return {
-        ok: loadedModules.length >= 4 && htmlOverflowX !== "hidden",
+        ok: loadedModules.length >= 3 && htmlOverflowX !== "hidden",
         version: "2.1.0",
         language: lang(),
         route: window.State ? window.State.route : null,
@@ -526,6 +582,7 @@
       setEcoMode,
       toggleEcoMode,
       onAfterRender,
+      onLanguageChange,
       safeRerender,
       diagnostics,
       modules: {}
@@ -808,18 +865,11 @@
       ensureFooterControls();
       bindKeyboardShortcuts();
 
-      if (typeof window.selectLanguage === "function" && !window.selectLanguage.__nbUxSyncPatched) {
-        const origSel = window.selectLanguage;
-        const wrappedSel = function () {
-          const res = origSel.apply(this, arguments);
-          setTimeout(() => {
-            refreshFooterShortcutTexts();
-            if (document.getElementById("nbShortcutsModal")) window.nbOpenShortcutsModal();
-          }, 0);
-          return res;
-        };
-        wrappedSel.__nbUxSyncPatched = true;
-        window.selectLanguage = wrappedSel;
+      if (typeof M2.onLanguageChange === "function") {
+        M2.onLanguageChange(() => {
+          refreshFooterShortcutTexts();
+          if (document.getElementById("nbShortcutsModal")) window.nbOpenShortcutsModal();
+        });
       }
     }
 
@@ -971,18 +1021,11 @@
           }
         });
       }
-      if (typeof window.selectLanguage === "function" && !window.selectLanguage.__nbShareA11yLangPatched) {
-        const origSel = window.selectLanguage;
-        const wrappedSel = function () {
-          const res = origSel.apply(this, arguments);
-          setTimeout(() => {
-            const skip = document.getElementById("nbSkipLink");
-            if (skip) skip.textContent = M2.tr5("Bỏ qua đến nội dung chính", "Skip to main content", "跳到主要内容", "본문으로 건너뛰기", "メインコンテンツへスキップ");
-          }, 0);
-          return res;
-        };
-        wrappedSel.__nbShareA11yLangPatched = true;
-        window.selectLanguage = wrappedSel;
+      if (typeof M2.onLanguageChange === "function") {
+        M2.onLanguageChange(() => {
+          const skip = document.getElementById("nbSkipLink");
+          if (skip) skip.textContent = M2.tr5("Bỏ qua đến nội dung chính", "Skip to main content", "跳到主要内容", "본문으로 건너뛰기", "メインコンテンツへスキップ");
+        });
       }
     }
 

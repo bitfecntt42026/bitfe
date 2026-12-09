@@ -45,36 +45,12 @@
     try { localStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify(prev.slice(0, 5))); } catch (_) {}
   }
 
-  const _nbSearchIdxCache = typeof WeakMap !== "undefined" ? new WeakMap() : null;
-  function buildProductSearchIndex(p) {
-    if (_nbSearchIdxCache && p && _nbSearchIdxCache.has(p)) return _nbSearchIdxCache.get(p);
-    const raw = [
-      p.name_vi, p.name_en, p.name_zh, p.name_ko, p.name_ja,
-      p.category,
-      p.description_vi, p.description_en, p.description_zh, p.description_ko, p.description_ja,
-      p.ingredients_vi, p.ingredients_en, p.ingredients_zh, p.ingredients_ko, p.ingredients_ja,
-      p.vitamins_vi, p.vitamins_en, p.vitamins_zh, p.vitamins_ko, p.vitamins_ja,
-      p.origin_vi, p.origin_en
-    ].filter(Boolean).join(" ");
-    const norm = M2.stripVN(raw);
-    const titleNorm = M2.stripVN([p.name_vi, p.name_en, p.name_zh, p.name_ko, p.name_ja].filter(Boolean).join(" "));
-    const res = {
-      rawLower: raw.toLowerCase(),
-      norm,
-      words: norm.split(" ").filter(Boolean),
-      titleNorm,
-      titleWords: titleNorm.split(" ").filter(Boolean)
-    };
-    if (_nbSearchIdxCache && p) _nbSearchIdxCache.set(p, res);
-    return res;
-  }
-
   function scoreProductQuery(p, qRaw) {
     const qTrim = (qRaw || "").trim();
     if (!qTrim) return 1;
     const qNorm = M2.stripVN(qTrim);
     const qLower = qTrim.toLowerCase();
-    const idx = buildProductSearchIndex(p);
+    const idx = M2.getProductSearchIndex(p);
 
     // Direct CJK / exact substring check first (supports zh/ko/ja natively)
     if (idx.rawLower.includes(qLower)) {
@@ -87,18 +63,23 @@
     const tokens = qNorm.split(" ").filter(Boolean);
     if (!tokens.length) return 1;
 
+    const titleNorm = idx.nameNorm || "";
+    const titleWords = titleNorm ? titleNorm.split(" ") : [];
+    const fullNorm = idx.fullNorm || "";
+    const words = idx.words || [];
+
     let score = 0;
     for (let i = 0; i < tokens.length; i++) {
       const tk = tokens[i];
-      if (M2.fuzzyTokenMatch(idx.titleNorm, idx.titleWords, tk)) {
+      if (M2.fuzzyTokenMatch(titleNorm, titleWords, tk)) {
         score += 35;
-      } else if (M2.fuzzyTokenMatch(idx.norm, idx.words, tk)) {
+      } else if (M2.fuzzyTokenMatch(fullNorm, words, tk)) {
         score += 18;
       } else {
         return 0; // All tokens must match
       }
     }
-    if (idx.titleNorm.includes(qNorm)) score += 40;
+    if (titleNorm.includes(qNorm)) score += 40;
     return score;
   }
 
@@ -326,18 +307,52 @@
   function installSmartSearchHooks() {
     initStateDefaults();
 
-    // 1. Upgrade getFilteredProducts (diacritic-insensitive VN + 5-lang + M2 filters + relevance sort)
+    // 1. Unified single-layer getFilteredProducts (search + M2 filters + Visual Search + Pro Sort + memoization)
+    let _filterMemoKey = "";
+    let _filterMemoSrc = null;
+    let _filterMemoItems = null;
+    window.nbInvalidateFilterCache = function () {
+      _filterMemoKey = "";
+      _filterMemoItems = null;
+    };
+
     if (typeof window.getFilteredProducts === "function" && !window.getFilteredProducts.__m2Patched) {
       const origGetFiltered = window.getFilteredProducts;
       const wrappedGetFiltered = function () {
         initStateDefaults();
+        const products = Array.isArray(State.products) ? State.products : [];
+        const vs = State.visualSearch;
+        const vsKey = vs && Array.isArray(vs.matchedIds) ? vs.matchedIds.join(",") : "";
+        const proMode = (window.NBValueSorter && typeof window.NBValueSorter.getMode === "function")
+          ? window.NBValueSorter.getMode() : "default";
+        const sig = [
+          State.search || "",
+          State.category || "all",
+          State.sort || "default",
+          State.vitaminQuery || "",
+          State.maxCalories == null ? "" : State.maxCalories,
+          State.m2CalRange || "",
+          State.m2PriceRange || "",
+          State.m2OnlyOrganic ? "1" : "0",
+          State.m2DietGoal || "",
+          State.m2MinProtein || "",
+          State.m2QuickSort || "",
+          proMode,
+          vsKey,
+          products.length,
+          State.language || "vi"
+        ].join("|");
+
+        if (_filterMemoItems && _filterMemoSrc === products && _filterMemoKey === sig) {
+          return _filterMemoItems;
+        }
+
         const q = (State.search || "").trim();
         const vit = (State.vitaminQuery || "").trim();
         const maxCal = (State.maxCalories !== "" && State.maxCalories !== null && State.maxCalories !== undefined)
           ? Number(State.maxCalories) : null;
 
         const scored = [];
-        const products = Array.isArray(State.products) ? State.products : [];
         for (let i = 0; i < products.length; i++) {
           const p = products[i];
           if (!p || !p.is_active) continue;
@@ -371,28 +386,54 @@
           scored.push({ p, qScore });
         }
 
+        let result;
         if (State.m2QuickSort && State.m2QuickSort !== "default") {
           const list = scored.map(x => x.p);
           if (State.m2QuickSort === "kcal_asc") {
-            return list.sort((a, b) => (M2.getProductMacros(a).kcal || 9999) - (M2.getProductMacros(b).kcal || 9999));
-          }
-          if (State.m2QuickSort === "pro_desc") {
-            return list.sort((a, b) => M2.getProductMacros(b).protein - M2.getProductMacros(a).protein);
-          }
-          if (State.m2QuickSort === "price_asc") {
-            return list.sort((a, b) => M2.effectivePrice(a) - M2.effectivePrice(b));
-          }
-          if (State.m2QuickSort === "pro_value") {
+            result = list.sort((a, b) => (M2.getProductMacros(a).kcal || 9999) - (M2.getProductMacros(b).kcal || 9999));
+          } else if (State.m2QuickSort === "pro_desc") {
+            result = list.sort((a, b) => M2.getProductMacros(b).protein - M2.getProductMacros(a).protein);
+          } else if (State.m2QuickSort === "price_asc") {
+            result = list.sort((a, b) => M2.effectivePrice(a) - M2.effectivePrice(b));
+          } else if (State.m2QuickSort === "pro_value") {
             const pv = p => { const pr = M2.effectivePrice(p); return pr > 0 ? M2.getProductMacros(p).protein / pr : 0; };
-            return list.sort((a, b) => pv(b) - pv(a));
+            result = list.sort((a, b) => pv(b) - pv(a));
+          } else {
+            result = list;
+          }
+        } else if (q && (!State.sort || State.sort === "default")) {
+          scored.sort((a, b) => b.qScore - a.qScore);
+          result = scored.map(x => x.p);
+        } else {
+          const list = scored.map(x => x.p);
+          result = typeof window.nbSorter === "function" ? list.sort(window.nbSorter) : list;
+        }
+
+        // Visual Search AI priority order (merged from nb-nutrition-ai)
+        if (vs && Array.isArray(vs.matchedIds) && vs.matchedIds.length) {
+          const orderMap = new Map();
+          vs.matchedIds.forEach((id, idx) => orderMap.set(Number(id), idx));
+          const matched = result.filter(p => orderMap.has(Number(p.id)));
+          if (matched.length) {
+            matched.sort((a, b) => orderMap.get(Number(a.id)) - orderMap.get(Number(b.id)));
+            result = matched;
+          } else {
+            const direct = vs.matchedIds
+              .map(id => products.find(p => Number(p.id) === Number(id) && p.is_active))
+              .filter(Boolean);
+            if (direct.length) result = direct;
           }
         }
-        if (q && (!State.sort || State.sort === "default")) {
-          scored.sort((a, b) => b.qScore - a.qScore);
-          return scored.map(x => x.p);
+
+        // Nutrition Pro Sort (merged from NBValueSorter)
+        if (proMode !== "default" && window.NBValueSorter && typeof window.NBValueSorter._sort === "function") {
+          result = window.NBValueSorter._sort(result, proMode);
         }
-        const list = scored.map(x => x.p);
-        return typeof window.nbSorter === "function" ? list.sort(window.nbSorter) : list;
+
+        _filterMemoKey = sig;
+        _filterMemoSrc = products;
+        _filterMemoItems = result;
+        return result;
       };
       wrappedGetFiltered.__m2Patched = true;
       wrappedGetFiltered.__orig = origGetFiltered;
@@ -621,44 +662,9 @@
       window.resetAllShopFilters = wrappedReset;
     }
 
-    // 4b. Enhance renderShop with Always-Visible 1-Tap Quick Filter Strip right above #nbMenuGridHeading
-    if (typeof window.renderShop === "function" && !window.renderShop.__m2Patched) {
-      const origRenderShop = window.renderShop;
-      const wrappedRenderShop = function () {
-        initStateDefaults();
-        const html = origRenderShop.apply(this, arguments) || "";
-        const anchor = 'id="nbMenuGridHeading"';
-        const idx = html.indexOf(anchor);
-        if (idx === -1) return html;
-        const divStart = html.lastIndexOf("<div", idx);
-        if (divStart === -1) return html;
+    // 4b. #nbM2QuickBar merged into unified #nbProSortBar (single nutrition filter/sort bar)
 
-        const activeCount = countActiveM2Filters();
-        const strip = `
-          <div id="nbM2QuickBar" class="relative z-10 mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#dce2d4] bg-white/95 px-3.5 py-2.5 shadow-xs">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#526348] mr-1">⚡ ${M2.tr5("Lọc nhanh 1 chạm:", "1-Tap Filters:", "快捷筛选:", "원터치 필터:", "1タップ絞込:")}</span>
-            <button type="button" onclick="nbM2SetFilter('m2OnlyOrganic', true)" data-active="${State.m2OnlyOrganic}" class="nb-m2-chip text-[11px]">🌿 ${M2.tr5("100% Hữu cơ", "100% Organic", "100%有机", "100% 유기농", "100%有機")}</button>
-            <button type="button" onclick="nbM2SetFilter('m2CalRange', 'lt600')" data-active="${State.m2CalRange === "lt600"}" class="nb-m2-chip text-[11px]">🔥 ${M2.tr5("≤ 600 kcal", "≤ 600 kcal", "≤ 600千卡", "≤ 600 kcal", "≤ 600 kcal")}</button>
-            <button type="button" onclick="nbM2SetFilter('m2MinProtein', 25)" data-active="${Number(State.m2MinProtein) === 25}" class="nb-m2-chip text-[11px]">💪 ${M2.tr5("≥ 25g Đạm", "≥ 25g Protein", "≥ 25g蛋白", "≥ 25g 단백질", "≥ 25gタンパク")}</button>
-            <button type="button" onclick="nbM2SetFilter('m2DietGoal', 'lose')" data-active="${State.m2DietGoal === "lose"}" class="nb-m2-chip nb-m2-chip-accent text-[11px]">🥗 ${M2.tr5("Giảm cân", "Fat Loss", "减脂低卡", "다이어트", "減量")}</button>
-            <button type="button" onclick="nbM2SetFilter('m2PriceRange', 'lt60k')" data-active="${State.m2PriceRange === "lt60k"}" class="nb-m2-chip text-[11px]">💰 ${M2.tr5("≤ 60k", "≤ 60k", "≤ 60k", "≤ 60k", "≤ 60k")}</button>
-            <select id="nbM2QuickSort" aria-label="${M2.tr5("Sắp xếp nhanh", "Quick sort", "快捷排序", "빠른 정렬", "クイック並び替え")}" onchange="nbM2SetQuickSort(this.value)" class="rounded-full border border-[#d5dec9] bg-white px-3 py-1.5 text-[11px] font-bold text-[#173727] focus:border-[#234d38] focus:outline-none cursor-pointer">
-              <option value="default" ${State.m2QuickSort === "default" ? "selected" : ""}>↕ ${M2.tr5("Sắp xếp: Mặc định", "Sort: Default", "排序：默认", "정렬: 기본", "並び替え: 標準")}</option>
-              <option value="kcal_asc" ${State.m2QuickSort === "kcal_asc" ? "selected" : ""}>${M2.tr5("Ít Calo nhất", "Lowest Calories", "热量最低", "최저 칼로리", "低カロリー順")}</option>
-              <option value="pro_desc" ${State.m2QuickSort === "pro_desc" ? "selected" : ""}>${M2.tr5("Giàu Đạm nhất", "Highest Protein", "蛋白最高", "최고 단백질", "高タンパク順")}</option>
-              <option value="price_asc" ${State.m2QuickSort === "price_asc" ? "selected" : ""}>${M2.tr5("Giá thấp nhất", "Lowest Price", "价格最低", "최저 가격", "低価格順")}</option>
-              <option value="pro_value" ${State.m2QuickSort === "pro_value" ? "selected" : ""}>${M2.tr5("Tối ưu Đạm / Giá", "Best Protein/Price", "最优蛋白性价比", "가성비 단백질", "高コスパタンパク")}</option>
-            </select>
-            ${activeCount > 0 ? `<button type="button" onclick="resetAllShopFilters()" class="ml-auto rounded-full bg-red-50 border border-red-200 px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100 cursor-pointer">× ${M2.tr5("Xóa lọc", "Clear", "清除", "초기화", "解除")} (${activeCount})</button>` : ""}
-          </div>`;
-
-        return html.slice(0, divStart) + strip + "\n" + html.slice(divStart);
-      };
-      wrappedRenderShop.__m2Patched = true;
-      window.renderShop = wrappedRenderShop;
-    }
-
-    // 5. Upgrade renderSmartCombos with BMI/TDEE Personalized Combo + Quick Inline BMI Estimator
+    // 5. Upgrade renderSmartCombos with BMI/TDEE Personalized Combo (compact badge pointing to Dock)
     //    100% preserves Machine 1's #nbCombo3dStage, #nbCombo3dCanvas, #nbCombo3dTitle & NBFood3D.setComboTray
     if (typeof window.renderSmartCombos === "function" && !window.renderSmartCombos.__m2Patched) {
       const origRenderSmartCombos = window.renderSmartCombos;
@@ -742,72 +748,15 @@
         const svg = typeof window.nbSvg === "function" ? window.nbSvg : () => "";
         const nameOf = typeof window.pname === "function" ? window.pname : (p => p.name_vi);
 
-        const bmiBanner = health.hasProfile
-          ? `
-            <div class="nb-m2-bmi-bar">
-              <div class="flex flex-wrap items-center gap-2 text-xs text-[#173727]">
-                <span class="rounded-full bg-[#234d38] px-2.5 py-0.5 text-[11px] font-bold text-white">BMI ${health.bmi || "—"}</span>
-                <span>
-                  ${M2.tr5(
-                    `Mục tiêu <b>${health.target} kcal/ngày</b> (TDEE ${health.tdee} kcal) — Đã tự động tối ưu Combo #1 cho bạn.`,
-                    `Goal <b>${health.target} kcal/day</b> (TDEE ${health.tdee} kcal) — Combo #1 is auto-calibrated for you.`,
-                    `每日目标 <b>${health.target} 千卡</b>（TDEE ${health.tdee} 千卡）— 已为您自动匹配首推套餐。`,
-                    `목표 <b>${health.target} kcal/일</b> (TDEE ${health.tdee} kcal) — 맞춤 콤보 #1이 자동 구성되었습니다.`,
-                    `目標 <b>${health.target} kcal/日</b>（TDEE ${health.tdee} kcal）— 最適なセット#1を自動選出しました。`
-                  )}
-                </span>
-              </div>
-              <button type="button" onclick="nbM2ToggleBmiDrawer()" class="nb-m2-chip text-[11px]">
-                ${M2.tr5("Cập nhật nhanh BMI", "Quick edit BMI", "快速修改 BMI", "BMI 빠른 수정", "BMIクイック変更")}
-              </button>
-            </div>`
-          : `
-            <div class="nb-m2-bmi-bar">
-              <div class="text-xs text-[#173727]">
-                <b>${M2.tr5("Cá nhân hóa Combo theo BMI/TDEE:", "Personalize Combos by BMI/TDEE:", "按 BMI/TDEE 定制专属套餐：", "BMI/TDEE 맞춤 콤보 추천:", "BMI/TDEEで最適セットを提案:")}</b>
-                <span class="text-[#526348]"> ${M2.tr5("Nhập nhanh chiều cao & cân nặng để gợi ý thực đơn chuẩn calo ngay tại đây.", "Enter height & weight for instant calorie-matched combos.", "输入身高体重，立即匹配专属热量组合。", "키와 체중을 입력하면 맞춤 식단을 즉시 추천해 드립니다.", "身長・体重から最適なカロリーのセットを即提案します。")}</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="nbM2ToggleBmiDrawer()" class="nb-m2-chip nb-m2-chip-active text-[11px]">
-                  ${M2.tr5("Tính nhanh BMI/TDEE", "Quick BMI/TDEE", "快速测算 BMI", "빠른 BMI 계산", "クイックBMI計算")}
-                </button>
-              </div>
-            </div>`;
-
-        const bmiDrawer = State.m2BmiDrawerOpen ? `
-          <form onsubmit="nbM2SubmitQuickBmi(event)" class="nb-m2-bmi-drawer">
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
-              <div>
-                <label class="block text-[11px] font-semibold text-[#526348] mb-1">${M2.tr5("Chiều cao (cm)", "Height (cm)", "身高 (cm)", "키 (cm)", "身長 (cm)")}</label>
-                <input id="nbM2QuickHeight" type="number" min="120" max="230" required value="${health.height || 168}" class="w-full rounded-xl border border-[#dce2d4] px-3 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-[#526348] mb-1">${M2.tr5("Cân nặng (kg)", "Weight (kg)", "体重 (kg)", "체중 (kg)", "体重 (kg)")}</label>
-                <input id="nbM2QuickWeight" type="number" min="30" max="200" step="0.5" required value="${health.weight || 60}" class="w-full rounded-xl border border-[#dce2d4] px-3 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-[#526348] mb-1">${M2.tr5("Mục tiêu", "Goal", "目标", "목표", "目標")}</label>
-                <select id="nbM2QuickGoal" class="w-full rounded-xl border border-[#dce2d4] bg-white px-2.5 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-                  <option value="lose" ${health.goal === "lose" ? "selected" : ""}>${M2.tr5("Giảm cân", "Fat loss", "减脂", "감량", "減量")}</option>
-                  <option value="keep" ${health.goal === "keep" ? "selected" : ""}>${M2.tr5("Giữ dáng", "Maintain", "保持", "유지", "維持")}</option>
-                  <option value="gain" ${health.goal === "gain" ? "selected" : ""}>${M2.tr5("Tăng cơ", "Build muscle", "增肌", "증량", "増量")}</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-[#526348] mb-1">${M2.tr5("Vận động", "Activity", "活动量", "활동량", "活動量")}</label>
-                <select id="nbM2QuickAct" class="w-full rounded-xl border border-[#dce2d4] bg-white px-2.5 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-                  <option value="1.2">${M2.tr5("Ít vận động", "Sedentary", "久坐", "적음", "少なめ")}</option>
-                  <option value="1.375" selected>${M2.tr5("Vừa (1–3 buổi)", "Light (1–3x)", "轻度运动", "보통", "普通")}</option>
-                  <option value="1.55">${M2.tr5("Tích cực (4–5 buổi)", "Active (4–5x)", "中度运动", "활발", "活発")}</option>
-                </select>
-              </div>
-              <div class="col-span-2 sm:col-span-1">
-                <button type="submit" class="w-full min-h-[36px] rounded-xl bg-[#234d38] px-3 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
-                  ${M2.tr5("Gợi ý ngay", "Match now", "立即推荐", "추천 받기", "今すぐ提案")}
-                </button>
-              </div>
-            </div>
-          </form>` : "";
+        const bmiBadge = `
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce2d4] bg-white/80 px-3.5 py-2 text-xs text-[#173727]">
+            <span>${health.hasProfile
+              ? `🎯 ${M2.tr5(`Mục tiêu: <b>${health.target} kcal/ngày</b> (BMI ${health.bmi || "—"})`, `Goal: <b>${health.target} kcal/day</b> (BMI ${health.bmi || "—"})`, `目标：<b>${health.target} 千卡/天</b>`, `목표: <b>${health.target} kcal/일</b>`, `目標: <b>${health.target} kcal/日</b>`)}`
+              : `⚡ ${M2.tr5("Gợi ý Combo theo mục tiêu TDEE của bạn", "Personalize Combos by your TDEE goal", "按 TDEE 定制专属套餐", "TDEE 맞춤 콤보 추천", "TDEEで最適セットを提案")}`}</span>
+            <button type="button" onclick="nbJumpToDockTdee()" class="nb-m2-chip !py-1 !px-2.5 !text-[11px]">
+              ${health.hasProfile ? M2.tr5("Chỉnh BMI/TDEE", "Edit BMI/TDEE", "修改 BMI/TDEE", "BMI/TDEE 수정", "BMI/TDEE変更") : M2.tr5("Tính nhanh TDEE", "Quick TDEE", "快速测算 TDEE", "빠른 TDEE", "TDEE計算")}
+            </button>
+          </div>`;
 
         return `
           <div class="nb-glass-card nb-specular-edge nb-reveal-3d relative z-10 mb-8 rounded-3xl border border-[#dce2d4] bg-gradient-to-br from-[#fafcf7] via-white to-[#f4f7ee] p-5 sm:p-6">
@@ -824,8 +773,7 @@
               </span>
             </div>
 
-            ${bmiBanner}
-            ${bmiDrawer}
+            ${bmiBadge}
 
             <!-- Khay thực phẩm 3D tương tác (Woven Rattan / Oak Tray — Machine 1 3D Stage + Loop #47 Mood Toggle preserved 100%) -->
             <div id="nbCombo3dStage" class="nb-combo-3d-stage">
@@ -948,143 +896,20 @@
         return html + quickBtn;
       }
 
+      // Radar SVG & Champion Card is rendered by __nbRadarPatched; only emit score event here
       const { goal, scored, winner } = scoreCompareProducts(items);
-      const nameOf = typeof window.pname === "function" ? window.pname : (p => p.name_vi);
       M2.emit3DEvent("nb:compare:scored", {
         winnerId: winner.product.id,
         goal,
         scores: scored.map(s => ({ id: s.product.id, score: s.score, proPer100Kcal: s.proPer100Kcal }))
       });
-
-      const goalTxt = goal === "lose"
-        ? M2.tr5("Giảm cân / Ít Calo", "Fat Loss", "减脂低卡", "다이어트", "減量・低カロリー")
-        : goal === "gain"
-          ? M2.tr5("Tăng cơ / Giàu Đạm", "Muscle Building", "增肌高蛋白", "근육 증가", "筋力アップ")
-          : M2.tr5("Cân bằng dinh dưỡng", "Balanced Clean Eating", "均衡营养", "균형 식단", "バランス栄養");
-
-      const verdictHtml = `
-        <div id="nbM2CompareVerdict" class="mx-auto max-w-[1440px] px-5 sm:px-8 pt-6">
-          <div class="nb-m2-panel p-4 sm:p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <div>
-                <span class="inline-flex items-center gap-1.5 rounded-full bg-[#234d38] px-3 py-0.5 text-[11px] font-bold text-white">
-                  🏆 ${M2.tr5("Điểm Mật Độ Dinh Dưỡng · Tối ưu cho:", "Nutrient Density Winner · Goal:", "营养密度优选 · 目标：", "영양 밀도 1위 · 목표:", "栄養密度ベスト・目標:")} ${goalTxt}
-                </span>
-                <h2 class="mt-2 text-base sm:text-lg font-bold text-[#173727] font-heading">
-                  ${M2.escHtml(nameOf(winner.product))}
-                  <span class="ml-1.5 text-sm font-extrabold text-[#ea580c] tabular-nums">${winner.score}/100</span>
-                </h2>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openQuickView(${winner.product.id}, '3d')" class="nb-m2-chip text-xs">
-                  ${M2.tr5("Xem 3D 360°", "3D 360° View", "3D 360° 预览", "3D 360° 보기", "3D 360° 表示")}
-                </button>
-                <button type="button" onclick="addToCart(${winner.product.id}, 1)" class="nb-m2-chip nb-m2-chip-active text-xs">
-                  + ${M2.tr5("Chọn món thắng cuộc", "Add Winner to Bag", "加购优胜餐品", "1위 메뉴 담기", "ベスト商品をカートへ")}
-                </button>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-${Math.min(3, scored.length)} gap-3 text-xs tabular-nums">
-              ${scored.map((s, idx) => `
-                <div class="rounded-2xl border ${idx === 0 ? "border-[#234d38] bg-[#f4faf4]" : "border-[#dce2d4] bg-white"} p-3">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-[#173727] truncate">${idx === 0 ? "🥇 " : "#" + (idx + 1) + " "}${M2.escHtml(nameOf(s.product))}</span>
-                    <span class="shrink-0 rounded-full ${idx === 0 ? "bg-[#234d38] text-white" : "bg-[#eef2e8] text-[#234d38]"} px-2 py-0.5 text-[11px] font-extrabold">${s.score}/100</span>
-                  </div>
-                  <div class="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-[#526348]">
-                    <span>${M2.tr5("Đạm / 100 kcal:", "Protein/100kcal:", "蛋白/100千卡:", "단백질/100kcal:", "P/100kcal:")} <b class="text-[#173727]">${s.proPer100Kcal}g</b></span>
-                    <span>${M2.tr5("Giá / 10g Đạm:", "Cost/10g P:", "每10g蛋白:", "10g당 가격:", "10g単価:")} <b class="text-[#ea580c]">${s.costPer10gPro ? M2.fmtMoney(s.costPer10gPro) : "—"}</b></span>
-                  </div>
-                </div>`).join("")}
-            </div>
-          </div>
-        </div>`;
-
-      return verdictHtml + html;
+      return html;
     };
     wrappedRenderCompare.__m2Patched = true;
     window.renderCompare = wrappedRenderCompare;
   }
 
-  // ---- Product Detail (#/products/:id) Nutrient Density & Smart Pairings ----
-  function installDetailInsightsHook() {
-    if (typeof window.renderDetail !== "function" || window.renderDetail.__m2Patched) return;
-    const origRenderDetail = window.renderDetail;
-    const wrappedRenderDetail = function () {
-      const html = origRenderDetail.apply(this, arguments) || "";
-      const p = (window.State && (State.products || []).find(x => x.id === Number(State.selectedProductId))) || null;
-      if (!p) return html;
-      const { scored } = scoreCompareProducts([p]);
-      const sc = scored[0];
-      const health = M2.getHealthMetrics();
-      const target = health.target || 1800;
-      const tdeePct = sc.macros.kcal > 0 ? Math.min(100, Math.round((sc.macros.kcal / target) * 100)) : 0;
-      const pairs = pickQuickViewPairings(p);
-      const nameOf = typeof window.pname === "function" ? window.pname : (x => x.name_vi);
-      const imgOf = typeof window.imgSrc === "function" ? window.imgSrc : (x => x.image_url);
-
-      M2.emit3DEvent("nb:detail:insights", { productId: p.id, score: sc.score, proPer100Kcal: sc.proPer100Kcal, tdeePct });
-
-      const card = `
-        <section id="nbM2DetailInsights" class="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-16 pb-10">
-          <div class="nb-m2-panel p-5 sm:p-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <h2 class="text-base sm:text-lg font-bold text-[#173727] font-heading">
-                  ✨ ${M2.tr5("Chỉ số Mật Độ Dinh Dưỡng & Gợi Ý Ghép Bữa", "Nutrient Density Scorecard & Smart Pairings", "营养密度评分与智能搭配", "영양 밀도 점수 & 스마트 페어링", "栄養密度スコア＆おすすめペアリング")}
-                </h2>
-                <p class="text-xs text-[#526348]">${M2.tr5("Tự động tính theo hồ sơ BMI/TDEE của bạn mà không ảnh hưởng sân khấu 3D", "Calibrated to your BMI/TDEE profile alongside the 3D Studio stage", "依据您的 BMI/TDEE 实时计算，与 3D 预览无缝协作", "BMI/TDEE 프로필 기반으로 실시간 계산됩니다", "BMI/TDEE目標に合わせてリアルタイム算出")}</p>
-              </div>
-              <span class="rounded-full bg-[#234d38] px-3.5 py-1 text-xs font-extrabold text-white tabular-nums">${M2.tr5("Điểm dinh dưỡng:", "Density Score:", "营养分:", "영양 점수:", "栄養スコア:")} ${sc.score}/100</span>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs tabular-nums mb-4">
-              <div class="rounded-2xl border border-[#dce2d4] bg-white p-3">
-                <p class="text-[#526348]">${M2.tr5("Đạm / 100 kcal", "Protein / 100 kcal", "蛋白 / 100千卡", "단백질 / 100kcal", "P / 100kcal")}</p>
-                <p class="mt-1 text-base font-extrabold text-[#234d38]">${sc.proPer100Kcal}g</p>
-              </div>
-              <div class="rounded-2xl border border-[#dce2d4] bg-white p-3">
-                <p class="text-[#526348]">${M2.tr5("Chi phí / 10g Đạm", "Cost / 10g Protein", "每10g蛋白成本", "단백질 10g당", "10g単価")}</p>
-                <p class="mt-1 text-base font-extrabold text-[#ea580c]">${sc.costPer10gPro ? M2.fmtMoney(sc.costPer10gPro) : "—"}</p>
-              </div>
-              <div class="rounded-2xl border border-[#dce2d4] bg-white p-3">
-                <p class="text-[#526348]">${M2.tr5("Đáp ứng TDEE ngày", "Daily TDEE Share", "占每日 TDEE", "일일 TDEE 비율", "1日TDEE比")}</p>
-                <p class="mt-1 text-base font-extrabold text-[#173727]">${tdeePct}%</p>
-              </div>
-              <div class="rounded-2xl border border-[#dce2d4] bg-white p-3">
-                <p class="text-[#526348]">${M2.tr5("Tiêu chuẩn Hữu cơ", "Organic Standard", "有机标准", "유기농 기준", "有機基準")}</p>
-                <p class="mt-1 text-base font-extrabold text-emerald-700">${M2.isOrganicProduct(p) ? "🌿 100% BIO" : "✓ Clean"}</p>
-              </div>
-            </div>
-
-            ${pairs.length ? `
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                ${pairs.map(pr => {
-                  const pm = M2.getProductMacros(pr);
-                  return `
-                    <div class="flex items-center justify-between gap-3 rounded-2xl border border-[#dce2d4] bg-white p-3">
-                      <div class="flex items-center gap-2.5 min-w-0">
-                        <img src="${imgOf(pr, "card")}" alt="${M2.escHtml(nameOf(pr))}" class="size-11 rounded-xl object-cover shrink-0">
-                        <div class="min-w-0">
-                          <p class="text-xs font-bold text-[#173727] truncate">${M2.escHtml(nameOf(pr))}</p>
-                          <p class="text-[11px] text-[#526348] tabular-nums">${pm.kcal} kcal · ${pm.protein}g P · <b class="text-[#ea580c]">${M2.fmtMoney(M2.effectivePrice(pr))}</b></p>
-                        </div>
-                      </div>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="navigate('detail', ${pr.id})" class="rounded-lg border border-[#dce2d4] px-2.5 py-1 text-[11px] font-bold text-[#234d38] hover:bg-[#edf2e7] cursor-pointer">${M2.tr5("Xem", "View", "查看", "보기", "詳細")}</button>
-                        <button type="button" onclick="addToCart(${pr.id}, 1)" class="rounded-lg bg-[#234d38] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#173727] cursor-pointer">+ ${M2.tr5("Kèm", "Add", "加购", "추가", "追加")}</button>
-                      </div>
-                    </div>`;
-                }).join("")}
-              </div>` : ""}
-          </div>
-        </section>`;
-
-      return html + card;
-    };
-    wrappedRenderDetail.__m2Patched = true;
-    window.renderDetail = wrappedRenderDetail;
-  }
+  // ---- Product Detail (#/products/:id) handled by NBDetailEnhancer below ----
 
   // ---- Quick View 3D Smart Cross-Sell Companion Strip (nb:quickview-open) ---
   function pickQuickViewPairings(product) {
@@ -1191,14 +1016,12 @@
     document.addEventListener("DOMContentLoaded", () => {
       installSmartSearchHooks();
       installCompareHook();
-      installDetailInsightsHook();
       bindQuickViewCrossSell();
       bindSearchFocusDiscovery();
     });
   } else {
     installSmartSearchHooks();
     installCompareHook();
-    installDetailInsightsHook();
     bindQuickViewCrossSell();
     bindSearchFocusDiscovery();
   }
@@ -1370,10 +1193,11 @@
       }
     }
 
+    const organicActive = !!(window.State && window.State.m2OnlyOrganic);
     return `
       <div id="nbProSortBar" class="relative z-10 mb-4 space-y-1">
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Nutrition value sort">
-          <span class="shrink-0 text-[11px] font-bold uppercase tracking-wide text-[#526348] mr-1">${t5("Xếp theo dinh dưỡng:", "Sort by nutrition:", "营养排序:", "영양 정렬:", "栄養順:")}</span>
+          <span class="shrink-0 text-[11px] font-bold uppercase tracking-wide text-[#526348] mr-1">${t5("Lọc & Xếp dinh dưỡng:", "Nutrition Filter & Sort:", "营养筛选与排序:", "영양 필터 & 정렬:", "栄養絞込・並び替え:")}</span>
           ${modes.map(m => {
             const active = proSortMode === m.id;
             return `
@@ -1383,6 +1207,12 @@
                 <span>${t5(m.vi, m.en, m.zh, m.ko, m.ja)}</span>
               </button>`;
           }).join("")}
+          <button type="button" data-nb-organic-filter="1" onclick="nbM2SetFilter('m2OnlyOrganic', true)" data-active="${organicActive}"
+            class="inline-flex min-h-[40px] sm:min-h-[36px] shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${organicActive ? "border-[#234d38] bg-[#234d38] text-white shadow-2xs" : "border-[#d8dfcf] bg-white text-[#234d38] hover:border-[#648358] hover:bg-[#f4f8f1]"}">
+            <span>🌿</span>
+            <span>${t5("100% Hữu cơ", "100% Organic", "100%有机", "100% 유기농", "100%有機")}</span>
+          </button>
+          ${organicActive ? `<button type="button" onclick="resetAllShopFilters()" class="shrink-0 rounded-full bg-red-50 border border-red-200 px-2.5 py-1 text-[11px] font-bold text-red-700 hover:bg-red-100 cursor-pointer">× ${t5("Xóa lọc", "Clear", "清除", "초기화", "解除")}</button>` : ""}
         </div>
         ${leaderHtml}
       </div>`;
@@ -1391,8 +1221,7 @@
   window.nbBuildProSortBarHtml = buildProSortBarHtml;
   window.nbSetProSortMode = function (mode) {
     proSortMode = (proSortMode === mode && mode !== "default") ? "default" : (mode || "default");
-    memoKey = "";
-    memoResult = null;
+    if (typeof window.nbInvalidateFilterCache === "function") window.nbInvalidateFilterCache();
     if (window.State && window.State.route === "shop" && typeof window.nbRefreshShopGrid === "function") {
       window.nbRefreshShopGrid();
     } else if (typeof window.renderAll === "function") {
@@ -1401,31 +1230,11 @@
   };
 
   function installHooks() {
-    if (typeof window.getFilteredProducts === "function" && !window.getFilteredProducts.__nbProSortPatched) {
-      const origFiltered = window.getFilteredProducts;
-      const wrappedFiltered = function () {
-        const st = getState();
-        const sig = buildFilterSignature(st);
-        // Memoize within same filter signature when products array reference unchanged
-        if (memoResult && sig && sig === memoKey && memoResult._srcRef === (st && st.products)) {
-          return memoResult.items;
-        }
-        const base = origFiltered.apply(this, arguments) || [];
-        const sorted = sortProductsByProMode(base, proSortMode);
-        memoKey = sig;
-        memoResult = { _srcRef: st && st.products, items: sorted };
-        return sorted;
-      };
-      wrappedFiltered.__nbProSortPatched = true;
-      window.getFilteredProducts = wrappedFiltered;
-    }
-
+    // Filtering & sorting unified inside nb-shop-ux's single getFilteredProducts wrapper
     if (typeof window.renderShop === "function" && !window.renderShop.__nbProSortBarPatched) {
       const origShop = window.renderShop;
       const wrappedShop = function () {
-        // Invalidate memo at start of fresh renderShop so live edits/stock always reflect
-        memoKey = "";
-        memoResult = null;
+        if (typeof window.nbInvalidateFilterCache === "function") window.nbInvalidateFilterCache();
         const html = origShop.apply(this, arguments) || "";
         if (html.indexOf("nbProSortBar") !== -1) return html;
         const anchor = '<div id="nbMenuGridHeading"';
@@ -1443,6 +1252,7 @@
   window.NBValueSorter = {
     getMode: () => proSortMode,
     setMode: (m) => window.nbSetProSortMode(m),
+    _sort: sortProductsByProMode,
     metricFor
   };
 
@@ -2696,6 +2506,14 @@
       dock.outerHTML = window.nbBuildPersonalizationDockHtml();
     } else if (typeof window.renderAll === "function") {
       window.renderAll();
+    }
+  };
+
+  window.nbJumpToDockTdee = function () {
+    if (_activeTab !== "tdee") window.nbTogglePersonalizationTab("tdee");
+    const dock = document.getElementById("nbPersonalizationDock");
+    if (dock && typeof dock.scrollIntoView === "function") {
+      dock.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   };
 

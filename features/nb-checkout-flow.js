@@ -797,6 +797,9 @@
     if (typeof window.renderCart === "function" && !window.renderCart.__m2Patched) {
       const origRenderCart = window.renderCart;
       const wrappedRenderCart = function () {
+        if (window.NBM2 && typeof window.NBM2._maybeAutoApplyBestCoupon === "function") {
+          window.NBM2._maybeAutoApplyBestCoupon();
+        }
         const html = origRenderCart.apply(this, arguments) || "";
         const reorder = buildSmartReorderWidget();
         if (!getAllCartItems().length) return html + (reorder ? `<div class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-16 pb-8">${reorder}</div>` : "");
@@ -834,11 +837,21 @@
       window.renderBuyerOrders = wrappedBuyerOrders;
     }
 
-    // 3. Enhance renderCheckout with Live Stock + VietQR/COD Validation Guard banner
+    // 3. Enhance renderCheckout with Live Stock + VietQR/COD Validation Guard banner + Best Coupon bar
     if (typeof window.renderCheckout === "function" && !window.renderCheckout.__m2Patched) {
       const origRenderCheckout = window.renderCheckout;
       const wrappedRenderCheckout = function () {
-        const html = origRenderCheckout.apply(this, arguments) || "";
+        if (window.NBM2 && typeof window.NBM2._maybeAutoApplyBestCoupon === "function") {
+          window.NBM2._maybeAutoApplyBestCoupon();
+        }
+        let html = origRenderCheckout.apply(this, arguments) || "";
+        if (html.indexOf("nbM2CartOptimizer") === -1 && html.indexOf("nbBestCouponAutoBar") === -1 && window.NBM2 && typeof window.NBM2._buildBestCouponAutoBarHtml === "function") {
+          const bar = window.NBM2._buildBestCouponAutoBarHtml();
+          if (bar) {
+            const h1End = html.indexOf("</h1>");
+            html = h1End !== -1 ? (html.slice(0, h1End + 5) + "\n" + bar + html.slice(h1End + 5)) : (bar + html);
+          }
+        }
         if (!getSelectedCartItems().length) return html;
         const guard = buildCheckoutGuardBanner();
         const formAnchor = '<form onsubmit="submitCheckout(event)"';
@@ -1838,27 +1851,9 @@
 
     if (window.NBM2) {
       window.NBM2._renderQuickTdeeTab = buildQuickTdeeBannerHtml;
+      window.NBM2._maybeAutoApplyBestCoupon = maybeAutoApplyBestCoupon;
+      window.NBM2._buildBestCouponAutoBarHtml = buildBestCouponAutoBarHtml;
     }
-
-    ["renderCart", "renderCheckout"].forEach(fnName => {
-      if (typeof window[fnName] === "function" && !window[fnName].__nbBestCouponPatched) {
-        const orig = window[fnName];
-        const wrapped = function () {
-          maybeAutoApplyBestCoupon();
-          const html = orig.apply(this, arguments) || "";
-          if (html.indexOf("nbM2CartOptimizer") !== -1 || html.indexOf("nbBestCouponAutoBar") !== -1) {
-            return html;
-          }
-          const bar = buildBestCouponAutoBarHtml();
-          if (!bar) return html;
-          const h1End = html.indexOf("</h1>");
-          if (h1End !== -1) return html.slice(0, h1End + 5) + "\n" + bar + html.slice(h1End + 5);
-          return bar + html;
-        };
-        wrapped.__nbBestCouponPatched = true;
-        window[fnName] = wrapped;
-      }
-    });
 
     if (!window.__nbQuickTdeeEscBound) {
       window.__nbQuickTdeeEscBound = true;

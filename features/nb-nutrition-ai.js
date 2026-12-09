@@ -2037,33 +2037,7 @@
   function installHooks() {
     mountHeaderVisualSearch();
 
-    // Hook A: getFilteredProducts — prioritize AI visualSearch.matchedIds in exact AI order
-    if (typeof window.getFilteredProducts === "function" && !window.getFilteredProducts.__nbAiVisionPatched) {
-      const prevGetFiltered = window.getFilteredProducts;
-      const wrappedGetFiltered = function () {
-        const list = prevGetFiltered.apply(this, arguments) || [];
-        const st = getState();
-        const vs = st && st.visualSearch;
-        if (vs && Array.isArray(vs.matchedIds) && vs.matchedIds.length) {
-          const orderMap = new Map();
-          vs.matchedIds.forEach((id, idx) => orderMap.set(Number(id), idx));
-          const matched = list.filter((p) => orderMap.has(Number(p.id)));
-          if (matched.length) {
-            matched.sort((a, b) => orderMap.get(Number(a.id)) - orderMap.get(Number(b.id)));
-            return matched;
-          }
-          // If category/other filters excluded all matchedIds, pull directly from active catalog in AI order
-          const allProds = Array.isArray(st.products) ? st.products : [];
-          const direct = vs.matchedIds
-            .map((id) => allProds.find((p) => Number(p.id) === Number(id) && p.is_active))
-            .filter(Boolean);
-          if (direct.length) return direct;
-        }
-        return list;
-      };
-      wrappedGetFiltered.__nbAiVisionPatched = true;
-      window.getFilteredProducts = wrappedGetFiltered;
-    }
+    // Hook A: getFilteredProducts Visual Search priority is unified inside nb-shop-ux.js
 
     // Hook B: resetAllShopFilters — also clear visualSearch cleanly
     if (typeof window.resetAllShopFilters === "function" && !window.resetAllShopFilters.__nbAiVisionPatched) {
