@@ -291,7 +291,8 @@
 
     // Next-meal gentle rebalance (never starve)
     const normalMealKcal = Math.round(target / 3);
-    const excessKcal = Math.max(120, meal.kcal - Math.round(target * 0.22));
+    const baseExcess = Math.max(0, meal.kcal - Math.round(target * 0.18));
+    const excessKcal = meal.kcal <= 150 ? Math.round(meal.kcal * 0.5) : Math.max(60, Math.min(meal.kcal, baseExcess));
     const nextMealTarget = Math.max(300, Math.min(normalMealKcal, normalMealKcal - Math.round(excessKcal * 0.45)));
 
     // 3-Day gentle split (never drop below 1200 kcal/day)
@@ -590,7 +591,7 @@
         if (!items.length) return;
         const ids = items.map((p) => Number(p.id));
         if (typeof window.nbAddPlan === "function") {
-          window.nbAddPlan(ids);
+          window.nbAddPlan(ids, { silentToast: true });
         } else if (typeof window.addToCart === "function") {
           ids.forEach((id) => window.addToCart(id, 1));
         }

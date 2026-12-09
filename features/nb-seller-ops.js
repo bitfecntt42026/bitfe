@@ -228,14 +228,6 @@
             <button type="button" onclick="exportOpsSummaryCsv()" class="rounded-full border border-[#234d38] bg-[#fafcf7] px-2.5 py-0.5 text-[10.5px] font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">↓ ${M2.tr5("CSV Vận hành", "Ops CSV", "运营CSV", "운영 CSV", "運営CSV")}</button>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-[11px] font-semibold text-[#526348] mr-1">${M2.tr5("Lọc khung giờ:", "Slot:", "时段:", "시간대:", "枠:")}</span>
-          ${[
-            { id: "morning", lbl: `${M2.tr5("Sáng 08–10h", "Morning", "早间", "오전", "午前")} (${slots.morning})` },
-            { id: "lunch", lbl: `${M2.tr5("Trưa 11–13h", "Lunch", "午间", "점심", "昼")} (${slots.lunch})` },
-            { id: "evening", lbl: `${M2.tr5("Chiều tối 17–19h", "Evening", "晚间", "저녁", "夕方")} (${slots.evening})` }
-          ].map(s => `<button type="button" onclick="nbM2SetOrderSlotFilter('${s.id}')" data-active="${(State.ordersSlotFilter || "all") === s.id}" class="nb-m2-chip text-[11px]">${s.lbl}</button>`).join("")}
-        </div>
         ${topCats.length ? `
           <div id="nbM2CatMixStrip" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#eef2e8] text-[11px] tabular-nums">
             <span class="font-semibold text-[#526348] mr-1">🏷️ ${M2.tr5("Tỉ trọng danh mục:", "Category Mix:", "品类占比:", "카테고리 비중:", "カテゴリ比率:")}</span>
@@ -638,7 +630,6 @@
     const pills = [
       { id: "all", label: `${M2.tr5("Tất cả đơn", "All Orders", "全部订单", "전체 주문", "全注文")} (${orders.length})` },
       { id: "urgent_15m", label: `🔥 ${M2.tr5("Quá hạn SLA >15p", "SLA >15m Urgent", "超时 >15分", "15분 초과 긴급", "15分超過緊急")} (${urgentCount})` },
-      { id: "vietqr_unpaid", label: `🏦 ${M2.tr5("Chờ VietQR", "Unpaid VietQR", "待收 VietQR", "VietQR 미결제", "VietQR未入金")} (${qrUnpaidCount})` },
       { id: "high_cod", label: `💵 ${M2.tr5("COD ≥ 300k", "High COD ≥300k", "大额 COD", "고액 COD", "高額COD")} (${highCodCount})` },
       { id: "today", label: `📅 ${M2.tr5("Đơn hôm nay", "Today", "今日订单", "오늘 주문", "本日分")} (${todayCount})` }
     ];

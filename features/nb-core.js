@@ -214,6 +214,22 @@
       return prodList.some((k) => userList.includes(k));
     }
 
+    const ALLERGEN_LABEL_MAP = {
+      fish: () => tr5("Cá", "Fish", "鱼类", "생선", "魚"),
+      shellfish: () => tr5("Tôm/Hải sản", "Shellfish", "虾/贝类", "갑각류/해산물", "甲殻類・貝類"),
+      nuts: () => tr5("Hạt/Đậu phộng", "Nuts", "坚果/花生", "견과류/땅콩", "ナッツ・ピーナッツ"),
+      dairy: () => tr5("Sữa", "Dairy", "乳制品", "유제품", "乳製品"),
+      egg: () => tr5("Trứng", "Egg", "蛋类", "계란", "卵"),
+      gluten: () => tr5("Gluten", "Gluten", "麸质", "글루텐", "グルテン"),
+      soy: () => tr5("Đậu nành", "Soy", "大豆", "대두", "大豆")
+    };
+
+    function formatAllergenLabels(keys) {
+      return normalizeAllergenList(keys)
+        .map((k) => (ALLERGEN_LABEL_MAP[k] ? ALLERGEN_LABEL_MAP[k]() : k))
+        .join(", ");
+    }
+
     const eventLog = [];
     function emit3DEvent(name, detail) {
       const payload = Object.assign({ timestamp: Date.now(), source: "M2" }, detail || {});
@@ -582,6 +598,7 @@
       saveQuickAllergens,
       getMergedAllergens,
       productHasUserAllergen,
+      formatAllergenLabels,
       emit3DEvent,
       eventLog,
       getState,

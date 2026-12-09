@@ -1648,6 +1648,7 @@
               <p class="mt-1 text-xs text-[#526348]">${tr("Theo dõi phản hồi từ người mua, trả lời nhanh theo mẫu câu hoặc xóa bình luận khi cần.", "Track customer feedback, reply quickly with suggestions or delete reviews if needed.", "查看买家反馈，使用预设话术快捷回复，或在必要时删除评价。")}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              ${!(window.NBM2 && window.NBM2.modules && window.NBM2.modules.adminTools) ? `
               <button type="button" onclick="State.sellerReviewsFilter='all';renderAll()" class="inline-flex min-h-[36px] items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${filter === 'all' ? 'border-[#234d38] bg-[#234d38] text-white' : 'border-[#dce2d4] bg-[#f9faf6] text-[#234d38] hover:bg-[#edf2e7]'}">
                 ${tr("Tất cả", "All", "全部")} (${list.length})
               </button>
@@ -1656,7 +1657,7 @@
               </button>
               <button type="button" onclick="State.sellerReviewsFilter='low';renderAll()" class="inline-flex min-h-[36px] items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${filter === 'low' ? 'border-amber-600 bg-amber-600 text-white' : 'border-[#dce2d4] bg-[#f9faf6] text-amber-700 hover:bg-amber-50'}">
                 ${tr("1–3 sao", "1–3 stars", "1–3星")} (${list.filter(r => Math.round(Number(r.rating)) <= 3).length})
-              </button>
+              </button>` : ""}
               <button type="button" onclick="nbLoadAllSellerReviews().then(renderAll)" class="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-xs font-semibold text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" title="${tr("Tải lại", "Reload")}">
                 ${nbSvg('refresh', 'size-3.5')}
               </button>
@@ -1778,7 +1779,7 @@
         </div>
       </div>
 
-      ${expAlerts.length ? `<div class="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs leading-6 text-amber-900">
+      ${expAlerts.length && State.manageTab === "products" ? `<div class="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs leading-6 text-amber-900">
         <b>${nbSvg('clock')} ${nbT("Cảnh báo hạn dùng (Món sắp hết hạn / đã hết hạn):", "Expiry alerts (Near expiry / Expired):")}</b>
         ${expAlerts.map(p => {
         const ex = nbExpiryInfo(p);

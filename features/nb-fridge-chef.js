@@ -1135,7 +1135,7 @@
         <div class="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#d6e2cf] bg-[#fafcf7] px-3 py-2 text-[11px] text-[#173727]">
           <span class="font-bold">🎯 ${t5("Mục tiêu:", "Target:", "目标:", "목표:", "目標:")} ${targetKcal} kcal/${t5("ngày", "day", "天", "일", "日")}</span>
           <span>·</span>
-          <span class="${userAllergens.length ? "font-bold text-amber-800" : "text-[#526348]"}">🛡️ ${t5("Tránh dị ứng:", "Avoiding allergens:", "避开过敏原:", "제외 알레르기:", "除外アレルゲン:")} ${userAllergens.length ? M2.escHtml(userAllergens.join(", ")) : t5("Không có", "None", "无", "없음", "なし")}</span>
+          <span class="${userAllergens.length ? "font-bold text-amber-800" : "text-[#526348]"}">🛡️ ${t5("Tránh dị ứng:", "Avoiding allergens:", "避开过敏原:", "제외 알레르기:", "除外アレルゲン:")} ${userAllergens.length ? M2.escHtml(typeof M2.formatAllergenLabels === "function" ? M2.formatAllergenLabels(userAllergens) : userAllergens.join(", ")) : t5("Không có", "None", "无", "없음", "なし")}</span>
         </div>
 
         <!-- Photo Capture + Chips + Custom Input -->

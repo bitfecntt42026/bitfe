@@ -323,7 +323,7 @@
           </button>
         </div>
         <ul class="mt-1 list-disc pl-5 text-xs space-y-0.5">
-          ${flagged.map(f => `<li><b>${M2.escHtml(f.name)}</b> (${M2.escHtml(f.allergens.join(", "))})</li>`).join("")}
+          ${flagged.map(f => `<li><b>${M2.escHtml(f.name)}</b> (${M2.escHtml(typeof M2.formatAllergenLabels === "function" ? M2.formatAllergenLabels(f.allergens) : f.allergens.join(", "))})</li>`).join("")}
         </ul>
       </div>`;
   }
@@ -498,7 +498,7 @@
       ids.push(product.id);
     });
     if (typeof window.nbAddCounts === "function") {
-      window.nbAddCounts(counts);
+      window.nbAddCounts(counts, { silentToast: true });
     } else if (typeof window.addToCart === "function") {
       ids.forEach((pid) => window.addToCart(pid, 1));
     }

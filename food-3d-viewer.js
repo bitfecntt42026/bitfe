@@ -190,7 +190,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261209j")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261209k")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -7598,21 +7598,23 @@
 
       let qvLastRenderMs = 0;
       let qvInteractingUntil = 0;
+      let _qvInTick = false;
       session.wakeLoop = () => {
         qvInteractingUntil = performance.now() + 900;
-        if (!session.rafId && !session.destroyed && session.tabVisible && containerEl.isConnected) {
+        if (!session.rafId && !_qvInTick && !session.destroyed && session.tabVisible && containerEl.isConnected) {
           lastTime = performance.now();
           session.rafId = requestAnimationFrame(tickQv);
         }
       };
       controls.addEventListener("start", session.wakeLoop);
       controls.addEventListener("change", () => {
-        if (!session.rafId) session.wakeLoop();
+        if (!_qvInTick && !session.rafId) session.wakeLoop();
       });
 
       function tickQv(now) {
         session.rafId = 0;
         if (session.destroyed || !session.tabVisible || !containerEl.isConnected) return;
+        _qvInTick = true;
 
         const hasActiveSlosh = sloshEnergy > 0.0008;
         const hasGlbAnim = !!(foodModel && foodModel.userData && foodModel.userData.mixer);
@@ -7624,10 +7626,12 @@
           hasActiveSlosh;
         const isLongIdle = !controls.autoRotate && !hasGlbAnim && !isUserActive && qvInteractingUntil > 0 && now > (qvInteractingUntil + 1200);
         if (isLongIdle && !warmSteam) {
+          _qvInTick = false;
           return;
         }
         const minQvMs = isLongIdle && warmSteam ? 50 : (!isUserActive ? 33 : 0);
         if (minQvMs > 0 && qvLastRenderMs && (now - qvLastRenderMs) < minQvMs) {
+          _qvInTick = false;
           session.rafId = requestAnimationFrame(tickQv);
           return;
         }
@@ -7694,7 +7698,10 @@
         updateHotspots();
         updateCompassDeg();
 
-        session.rafId = requestAnimationFrame(tickQv);
+        _qvInTick = false;
+        if (!session.destroyed && !session.rafId) {
+          session.rafId = requestAnimationFrame(tickQv);
+        }
       }
 
       session.renderOnce = () => {
@@ -7769,6 +7776,7 @@
     setLightingMood,
     getLightingMood,
     getMediaManifest: loadMediaManifest,
+    getGlbUrlForProduct,
     getVideoUrlForProduct,
     setBackgroundPaused: (paused) => {
       _manualBgPaused = !!paused;

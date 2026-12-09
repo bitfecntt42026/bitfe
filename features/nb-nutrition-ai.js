@@ -1015,9 +1015,9 @@
       const wrappedRenderDiary = function () {
         const html = origRenderDiary.apply(this, arguments) || "";
         const widget = buildDiaryAnalyticsWidget();
-        // Insert right after the top summary ring grid (or after first <p> subtitle)
-        const anchor = "<!-- Thẻ tóm tắt tổng kết hôm nay";
-        const idx = html.indexOf(anchor);
+        const anchor = '<h2 class="mt-8 text-lg font-semibold text-[#234d38]">';
+        let idx = html.indexOf(anchor);
+        if (idx === -1) idx = html.indexOf("<!-- Thẻ tóm tắt tổng kết hôm nay");
         if (idx !== -1) {
           return html.slice(0, idx) + widget + "\n" + html.slice(idx);
         }
@@ -1673,14 +1673,25 @@
       if (hs) hs.value = "";
       st.category = "all";
 
-      if (st.route !== "shop" && typeof window.navigate === "function") {
+      if (st.route === "shop" && document.getElementById("nbShopGridArea") && typeof window.nbRefreshShopGrid === "function") {
+        const gridArea = document.getElementById("nbShopGridArea");
+        const oldBanner = document.getElementById("nbVisualSearchBanner");
+        if (oldBanner) oldBanner.remove();
+        const bannerHtml = buildVisualSearchBannerHtml();
+        if (bannerHtml && gridArea.parentElement) {
+          const wrap = document.createElement("div");
+          wrap.innerHTML = bannerHtml;
+          if (wrap.firstElementChild) gridArea.parentElement.insertBefore(wrap.firstElementChild, gridArea);
+        }
+        window.nbRefreshShopGrid();
+      } else if (st.route !== "shop" && typeof window.navigate === "function") {
         window.navigate("shop");
       } else if (typeof window.renderAll === "function") {
         window.renderAll();
       }
 
       setTimeout(() => {
-        const el = document.getElementById("nbVisualSearchBanner") || document.getElementById("nbMenuGridHeading");
+        const el = document.getElementById("nbVisualSearchBanner") || document.getElementById("nbShopGridArea");
         if (el && typeof el.scrollIntoView === "function") {
           el.scrollIntoView({ behavior: "smooth", block: "start" });
         }
@@ -1700,7 +1711,13 @@
   window.nbClearVisualSearch = function () {
     const st = getState();
     if (st) st.visualSearch = null;
-    if (typeof window.renderAll === "function") window.renderAll();
+    const oldBanner = document.getElementById("nbVisualSearchBanner");
+    if (oldBanner) oldBanner.remove();
+    if (st && st.route === "shop" && document.getElementById("nbShopGridArea") && typeof window.nbRefreshShopGrid === "function") {
+      window.nbRefreshShopGrid();
+    } else if (typeof window.renderAll === "function") {
+      window.renderAll();
+    }
   };
 
   function buildVisualSearchBannerHtml() {
@@ -1894,7 +1911,7 @@
               <div class="flex items-center gap-2.5 rounded-xl border border-[#dce2d4] bg-white/95 p-2 shadow-2xs">
                 <img src="${escHtml(safeImgSrc(p))}" alt="${escHtml(safeProductName(p))}" loading="lazy" class="size-12 shrink-0 rounded-lg object-cover bg-[#f4f6f0]">
                 <div class="min-w-0 flex-1">
-                  <a href="#/products/${p.id}" onclick="navigate('detail', ${p.id})" class="block text-xs font-bold text-[#173727] hover:text-[#ea580c] truncate">${escHtml(safeProductName(p))}</a>
+                  <a href="#/products/${p.id}" onclick="event.preventDefault(); navigate('detail', ${p.id})" class="block text-xs font-bold text-[#173727] hover:text-[#ea580c] truncate">${escHtml(safeProductName(p))}</a>
                   <div class="text-[11px] text-[#526348] mt-0.5">
                     ${kcalStr ? `<span>${kcalStr}</span> · ` : ""}<span class="font-bold text-[#ea580c]">${escHtml(safePrice(p))}</span>
                   </div>
@@ -2000,38 +2017,34 @@
       } catch (_) {}
     }
 
-    const badgeText = usedSmartM2
-      ? tr5(
-          hasImage
-            ? "Chế độ Trợ lý TDEE nội bộ · AI ảnh trực tuyến tạm gián đoạn"
-            : "Chế độ Trợ lý TDEE nội bộ · AI trực tuyến tạm gián đoạn",
-          hasImage
-            ? "Built-in TDEE Engine · Online Vision AI paused"
-            : "Built-in TDEE Engine · Online AI paused",
-          "内置 TDEE 营养引擎 · 在线 AI 暂时中断",
-          "내장 TDEE 엔진 · 온라인 AI 일시 지연",
-          "内蔵TDEEエンジン・オンラインAI一時停止"
-        )
-      : tr5(
-          "Trợ lý nội bộ · AI trực tuyến tạm gián đoạn",
-          "Built-in assistant · Online AI temporarily unavailable",
-          "本地营养顾问 · 在线 AI 暂时无响应",
-          "내장 어시스턴트 · 온라인 AI 일시 지연",
-          "内蔵アシスタント・オンラインAI一時停止"
-        );
+    const badgeByLang = usedSmartM2
+      ? {
+          vi: hasImage ? "Chế độ Trợ lý TDEE nội bộ · AI ảnh trực tuyến tạm gián đoạn" : "Chế độ Trợ lý TDEE nội bộ · AI trực tuyến tạm gián đoạn",
+          en: hasImage ? "Built-in TDEE Engine · Online Vision AI paused" : "Built-in TDEE Engine · Online AI paused",
+          zh: "内置 TDEE 营养引擎 · 在线 AI 暂时中断",
+          ko: "내장 TDEE 엔진 · 온라인 AI 일시 지연",
+          ja: "内蔵TDEEエンジン・オンラインAI一時停止"
+        }
+      : {
+          vi: "Trợ lý nội bộ · AI trực tuyến tạm gián đoạn",
+          en: "Built-in assistant · Online AI temporarily unavailable",
+          zh: "本地营养顾问 · 在线 AI 暂时无响应",
+          ko: "내장 어시스턴트 · 온라인 AI 일시 지연",
+          ja: "内蔵アシスタント・オンラインAI一時停止"
+        };
 
-    const note = `<div class="mt-2.5 flex items-center"><span class="nb-ai-fallback-badge inline-flex items-center gap-1 rounded-full bg-amber-50/90 border border-amber-200/80 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800">⚡ ${escHtml(badgeText)}</span></div>`;
+    const makeNote = (langKey) => `<div class="mt-2.5 flex items-center"><span class="nb-ai-fallback-badge inline-flex items-center gap-1 rounded-full bg-amber-50/90 border border-amber-200/80 px-2.5 py-0.5 text-[10.5px] font-semibold text-amber-800">⚡ ${escHtml(badgeByLang[langKey] || badgeByLang.en)}</span></div>`;
 
     if (baseReply && typeof baseReply === "object") {
       return {
         role: "assistant",
         __fallback: true,
         __usedSmartM2: usedSmartM2,
-        vi: (baseReply.vi || "") + note,
-        en: (baseReply.en || baseReply.vi || "") + note,
-        zh: (baseReply.zh || baseReply.en || baseReply.vi || "") + note,
-        ko: (baseReply.ko || baseReply.en || baseReply.vi || "") + note,
-        ja: (baseReply.ja || baseReply.en || baseReply.vi || "") + note
+        vi: (baseReply.vi || "") + makeNote("vi"),
+        en: (baseReply.en || baseReply.vi || "") + makeNote("en"),
+        zh: (baseReply.zh || baseReply.en || baseReply.vi || "") + makeNote("zh"),
+        ko: (baseReply.ko || baseReply.en || baseReply.vi || "") + makeNote("ko"),
+        ja: (baseReply.ja || baseReply.en || baseReply.vi || "") + makeNote("ja")
       };
     }
 
@@ -2042,7 +2055,15 @@
       "죄송합니다. AI가 잠시 바쁩니다. 매장의 고단백·고식이섬유 메뉴를 둘러보세요!",
       "申し訳ありません。AIが一時混み合っています。高タンパク・高食物繊維メニューをご覧ください。"
     );
-    return { role: "assistant", __fallback: true, ...buildMultimodalBubbleObj(fallbackTxt + note) };
+    return {
+      role: "assistant",
+      __fallback: true,
+      vi: fallbackTxt + makeNote("vi"),
+      en: fallbackTxt + makeNote("en"),
+      zh: fallbackTxt + makeNote("zh"),
+      ko: fallbackTxt + makeNote("ko"),
+      ja: fallbackTxt + makeNote("ja")
+    };
   }
 
   // ============================================================================
@@ -2059,21 +2080,23 @@
       const wrappedReset = function () {
         const st = getState();
         if (st) st.visualSearch = null;
+        const oldBanner = document.getElementById("nbVisualSearchBanner");
+        if (oldBanner) oldBanner.remove();
         return prevReset.apply(this, arguments);
       };
       wrappedReset.__nbAiVisionPatched = true;
       window.resetAllShopFilters = wrappedReset;
     }
 
-    // Hook C: renderShop — inject #nbVisualSearchBanner right above #nbMenuGridHeading
+    // Hook C: renderShop — inject #nbVisualSearchBanner right before #nbShopGridArea
     if (typeof window.renderShop === "function" && !window.renderShop.__nbAiVisionPatched) {
       const prevRenderShop = window.renderShop;
       const wrappedRenderShop = function () {
         const html = prevRenderShop.apply(this, arguments) || "";
         const banner = buildVisualSearchBannerHtml();
         if (!banner) return html;
-        const anchor = '<div id="nbMenuGridHeading"';
-        const idx = html.indexOf(anchor);
+        let idx = html.indexOf('<div id="nbShopGridArea"');
+        if (idx === -1) idx = html.indexOf('<div id="nbMenuGridHeading"');
         if (idx !== -1) {
           return html.slice(0, idx) + banner + "\n" + html.slice(idx);
         }
@@ -2195,6 +2218,7 @@
 
         try {
           const activeCatalog = buildActiveCatalog();
+          const M2 = window.NBM2;
           const hm = M2 && typeof M2.getHealthMetrics === "function" ? M2.getHealthMetrics() : {};
           const mergedAllergens = M2 && typeof M2.getMergedAllergens === "function"
             ? M2.getMergedAllergens()
@@ -2780,7 +2804,7 @@
     const plan = computeMealPlan(_prefs.budget, _prefs.kcalTarget, _prefs.goal, _prefs.variant);
     if (!plan.items.length) return;
     if (typeof window.nbAddPlan === "function") {
-      window.nbAddPlan(plan.items.map((p) => Number(p.id)));
+      window.nbAddPlan(plan.items.map((p) => Number(p.id)), { silentToast: true });
     } else if (typeof window.addToCart === "function") {
       plan.items.forEach((p) => window.addToCart(p.id, 1));
     }
@@ -2824,7 +2848,7 @@
       }
     });
     if (added && typeof window.nbAddCounts === "function") {
-      window.nbAddCounts(counts);
+      window.nbAddCounts(counts, { silentToast: true });
     } else if (added && typeof window.addToCart === "function") {
       Object.entries(counts).forEach(([pid, q]) => window.addToCart(Number(pid), q));
     }
@@ -2871,6 +2895,18 @@
     if (window.NBM2) {
       window.NBM2._renderMealPlannerTab = renderPlannerWidgetHtml;
     }
+    window.nbMountSharedPlanBannerIfNeeded = function () {
+      parseSharedPlanFromUrl();
+      if (document.getElementById("nbSharedPlanBanner")) return;
+      const sharedHtml = renderSharedPlanBannerHtml();
+      if (!sharedHtml) return;
+      const dock = document.getElementById("nbPersonalizationDock") || document.getElementById("nbShopGridArea");
+      if (dock && dock.parentElement) {
+        const wrap = document.createElement("div");
+        wrap.innerHTML = sharedHtml;
+        if (wrap.firstElementChild) dock.parentElement.insertBefore(wrap.firstElementChild, dock);
+      }
+    };
     if (typeof window.renderShop === "function" && !window.renderShop.__nbPlannerPatched) {
       const prevRenderShop = window.renderShop;
       const wrappedRenderShop = function () {
@@ -3173,6 +3209,18 @@
   // ---- 3. Searchable Policy Quick FAQ Accordion (#/policy) ------------------
   const FAQ_ITEMS = [
     {
+      qVi: "Giao hàng 2 giờ hoạt động như thế nào?",
+      qEn: "How does 2-hour express delivery work?",
+      qZh: "同城2小时极速配送是如何运作的？",
+      qKo: "2시간 빠른 배송은 어떻게 진행되나요?",
+      qJa: "2時間エクスプレス配送の仕組みは？",
+      aVi: "Ngay khi bạn đặt đơn, bếp chế biến tươi nóng và đóng hộp trong 30 phút. Shipper chuyên biệt kèm túi giữ nhiệt lạnh/nóng giao tận tay trong tối đa 90 phút.",
+      aEn: "Right after checkout, our kitchen prepares and seals your meals fresh in 30 minutes, and dedicated insulated couriers deliver within 90 minutes.",
+      aZh: "下单确认后后厨30分钟内现做封装，配备专业冷热保温箱的专职骑手在90分钟内送达。",
+      aKo: "주문 즉시 30분 내 신선 조리·포장 후 보온/보냉 전용 가방으로 90분 이내 배송합니다.",
+      aJa: "ご注文後30分以内に出来立てを梱包し、保冷・保温バッグで90分以内にお届けします。"
+    },
+    {
       qVi: "Món Eat Clean nấu chín bảo quản được bao lâu?",
       qEn: "How long do freshly cooked Eat Clean meals stay fresh?",
       qZh: "现做轻食可以保存多久？",
@@ -3226,7 +3274,7 @@
       qZh: "24小时新鲜保障与退换政策如何执行？",
       qKo: "24시간 신선도 보장 교환/환불은 어떻게 되나요?",
       qJa: "24時間鮮度保証の内容は？",
-      aVi: "Nếu món ăn không đạt độ tươi, sai món hoặc đổ vỡ khi vận chuyển, chụp ảnh gửi Zalo 0987.654.321 trong vòng 24 giờ — NourishBitfe đổi mới miễn phí hoặc hoàn tiền 100%.",
+      aVi: "Nếu món ăn không đạt độ tươi, sai món hoặc đổ vỡ khi vận chuyển, chụp ảnh gửi Zalo {phone} trong vòng 24 giờ — NourishBitfe đổi mới miễn phí hoặc hoàn tiền 100%.",
       aEn: "If any item arrives damaged, incorrect, or below freshness standards, send a photo via Zalo within 24 hours for a free replacement or 100% refund.",
       aZh: "如遇餐品损坏、错发或不新鲜，24小时内拍照发至 Zalo 即可免费补发或全额退款。",
       aKo: "파손·오배송·신선도 문제 시 24시간 내 사진 전송으로 무료 재배송 또는 100% 환불해 드립니다.",
@@ -3235,12 +3283,13 @@
   ];
 
   function buildPolicyFaqHtml() {
+    const storePhone = (window.State && window.State.settings && window.State.settings.store_phone) || "0987.654.321";
     const stripFn = window.NBM2 && typeof window.NBM2.stripVN === "function" ? window.NBM2.stripVN : null;
     const qRaw = faqQuery.trim().toLowerCase();
     const qNorm = stripFn ? stripFn(qRaw) : qRaw;
     const list = FAQ_ITEMS.filter(it => {
       if (!qRaw) return true;
-      const rawHay = `${it.qVi} ${it.qEn} ${it.qZh || ""} ${it.qKo || ""} ${it.qJa || ""} ${it.aVi} ${it.aEn} ${it.aZh || ""} ${it.aKo || ""} ${it.aJa || ""}`.toLowerCase();
+      const rawHay = `${it.qVi} ${it.qEn} ${it.qZh || ""} ${it.qKo || ""} ${it.qJa || ""} ${it.aVi} ${it.aEn} ${it.aZh || ""} ${it.aKo || ""} ${it.aJa || ""}`.replace(/\{phone\}/g, storePhone).toLowerCase();
       if (rawHay.includes(qRaw)) return true;
       const normHay = stripFn ? stripFn(rawHay) : rawHay;
       return qNorm ? normHay.includes(qNorm) : false;
@@ -3265,9 +3314,9 @@
                 <span>${escHtml(t5(it.qVi, it.qEn, it.qZh, it.qKo, it.qJa))}</span>
                 <span class="shrink-0 text-[#234d38] transition-transform group-open:rotate-180">▾</span>
               </summary>
-              <p class="mt-2.5 text-xs sm:text-sm leading-relaxed text-[#526348]">${escHtml(t5(it.aVi, it.aEn, it.aZh, it.aKo, it.aJa))}</p>
+              <p class="mt-2.5 text-xs sm:text-sm leading-relaxed text-[#526348]">${escHtml(t5(it.aVi, it.aEn, it.aZh, it.aKo, it.aJa).replace(/\{phone\}/g, storePhone))}</p>
             </details>`).join("") : `
-            <p class="p-6 text-center text-xs text-[#526348]">${t5("Không tìm thấy câu hỏi khớp từ khóa — vui lòng nhắn Zalo 0987.654.321 để được hỗ trợ ngay.", "No matching FAQ found — message us on Zalo for instant help.", "未找到匹配问题，请直接联系客服。", "일치하는 질문이 없습니다.", "該当する質問が見つかりませんでした。")}</p>`}
+            <p class="p-6 text-center text-xs text-[#526348]">${escHtml(t5(`Không tìm thấy câu hỏi khớp từ khóa — vui lòng nhắn Zalo ${storePhone} để được hỗ trợ ngay.`, "No matching FAQ found — message us on Zalo for instant help.", "未找到匹配问题，请直接联系客服。", "일치하는 질문이 없습니다.", "該当する質問が見つかりませんでした。"))}</p>`}
         </div>
       </section>`;
   }

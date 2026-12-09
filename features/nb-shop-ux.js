@@ -570,11 +570,8 @@
         { id: "gt120k", label: M2.tr5("> 120k", "> 120k VND", "> 120k", "> 120k", "> 120k") }
       ];
       const goalOpts = [
-        { id: "lose", label: M2.tr5("Giảm cân", "Fat Loss", "减脂低卡", "다이어트", "減量・低糖") },
-        { id: "muscle", label: M2.tr5("Tăng cơ (≥18g đạm)", "Muscle (≥18g P)", "增肌 (≥18g蛋白)", "고단백 (≥18g)", "高タンパク (≥18g)") },
         { id: "keto", label: M2.tr5("Keto / Ít tinh bột", "Keto / Low-Carb", "生酮低碳", "키토/저탄수", "ケト・低糖質") },
-        { id: "vegan", label: M2.tr5("Thuần thực vật", "Plant-Based", "纯素轻食", "비건/식물성", "プラントベース") },
-        { id: "fiber", label: M2.tr5("Giàu chất xơ", "High Fiber", "高膳食纤维", "고식이섬유", "食物繊維豊富") }
+        { id: "vegan", label: M2.tr5("Thuần thực vật", "Plant-Based", "纯素轻食", "비건/식물성", "プラントベース") }
       ];
       const proOpts = [
         { id: 15, label: M2.tr5("≥ 15g Đạm", "≥ 15g P", "≥ 15g蛋白", "≥ 15g 단백질", "≥ 15g P") },
@@ -600,10 +597,6 @@
                 </span>
                 ${activeCount > 0 ? `<span class="rounded-full bg-[#234d38] px-2 py-0.5 text-[10px] font-bold text-white">${activeCount}</span><button type="button" onclick="resetAllShopFilters()" class="text-[11px] font-bold text-[#ea580c] hover:underline cursor-pointer">${M2.tr5("Đặt lại", "Reset", "重置", "초기화", "リセット")}</button>` : ""}
               </div>
-              <button type="button" onclick="nbM2SetFilter('m2OnlyOrganic', true)" data-active="${State.m2OnlyOrganic}" class="nb-m2-chip">
-                <span>🌿</span>
-                <span>${M2.tr5("100% Hữu cơ (Organic)", "100% Organic Only", "仅看100%有机", "100% 유기농만", "100%オーガニック")}</span>
-              </button>
             </div>
 
             <div class="nb-m2-filter-grid">
@@ -1190,9 +1183,14 @@
   }
 
   window.nbBuildProSortBarHtml = buildProSortBarHtml;
-  window.nbSetProSortMode = function (mode) {
+  window.nbSetProSortMode = function (mode, opts) {
     proSortMode = (proSortMode === mode && mode !== "default") ? "default" : (mode || "default");
+    if (proSortMode !== "default" && window.State) {
+      window.State.sort = "default";
+      window.State.m2QuickSort = "default";
+    }
     if (typeof window.nbInvalidateFilterCache === "function") window.nbInvalidateFilterCache();
+    if (opts && opts.silent) return;
     if (window.State && window.State.route === "shop" && typeof window.nbRefreshShopGrid === "function") {
       window.nbRefreshShopGrid();
     } else if (typeof window.renderAll === "function") {
@@ -1222,7 +1220,7 @@
 
   window.NBValueSorter = {
     getMode: () => proSortMode,
-    setMode: (m) => window.nbSetProSortMode(m),
+    setMode: (m, opts) => window.nbSetProSortMode(m, opts),
     _sort: sortProductsByProMode,
     metricFor
   };
@@ -1403,7 +1401,7 @@
                 <div class="flex items-center gap-2.5 min-w-0">
                   <img src="${escHtml(prodImg(p))}" alt="${escHtml(prodName(p))}" class="size-12 shrink-0 rounded-lg object-cover bg-[#f4f6f0]">
                   <div class="min-w-0">
-                    <a href="#/products/${p.id}" onclick="navigate('detail', ${p.id})" class="block text-xs font-bold text-[#173727] hover:text-[#ea580c] truncate">${escHtml(prodName(p))}</a>
+                    <a href="#/products/${p.id}" onclick="event.preventDefault(); navigate('detail', ${p.id})" class="block text-xs font-bold text-[#173727] hover:text-[#ea580c] truncate">${escHtml(prodName(p))}</a>
                     <div class="text-[11px] text-[#526348] tabular-nums">
                       ${kcalTxt}${proTxt ? ` · ${proTxt}` : ""}
                     </div>
@@ -2777,7 +2775,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261209j";
+      s.src = "./features/nb-fridge-chef.js?v=20261209k";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2817,7 +2815,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261209j";
+      s.src = "./features/nb-cheat-rescue.js?v=20261209k";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

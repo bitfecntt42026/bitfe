@@ -372,34 +372,6 @@
     unmountQuickViewStage();
     if (!stageEl) return;
 
-    // Check for future-ready 3D model URL (.glb / .gltf)
-    const modelUrl =
-      product &&
-      (product.model_url || product.glb_url || product.model_3d_url || "");
-    if (typeof modelUrl === "string" && /\.(glb|gltf)(\?.*)?$/i.test(modelUrl.trim())) {
-      ensureModelViewerLoaded();
-      const cardSlot = stageEl.querySelector("#nbQvCard3d");
-      if (cardSlot) {
-        const poster = product.image_url || "";
-        const alt = product.name_vi || product.name_en || "3D Product Model";
-        cardSlot.innerHTML = `
-          <model-viewer
-            class="nb-model-viewer"
-            src="${modelUrl.replace(/"/g, "&quot;")}"
-            poster="${poster.replace(/"/g, "&quot;")}"
-            alt="${alt.replace(/"/g, "&quot;")}"
-            camera-controls
-            auto-rotate
-            rotation-per-second="18deg"
-            shadow-intensity="1"
-            exposure="1.05"
-            interaction-prompt="auto"
-          ></model-viewer>
-        `;
-      }
-      return;
-    }
-
     const cardEl = stageEl.querySelector("#nbQvCard3d");
     const pedestalEl = stageEl.querySelector("#nbQvPedestal");
     const resetBtn = stageEl.querySelector("#nbQvReset3d");
