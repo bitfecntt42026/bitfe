@@ -62,6 +62,12 @@ function summarizeCatalog(catalog: unknown): string {
     carb_g: item.carbohydrate_g ?? item.carb_g ?? null,
     fat_g: item.fat_g ?? null,
     price_vnd: item.price_vnd ?? null,
+    original_price_vnd: item.original_price_vnd ?? null,
+    tag_badge: item.tag_badge || "",
+    is_bestseller: item.tag_badge === "bestseller" || Boolean(item.is_bestseller),
+    avg_rating: item.avg_rating ?? null,
+    review_count: item.review_count ?? null,
+    stock_quantity: item.stock_quantity ?? null,
     allergens: item.allergens_declared || item.allergens || [],
   }));
   return JSON.stringify(compact);
@@ -252,7 +258,9 @@ Deno.serve(async (req: Request) => {
     const history = Array.isArray(body?.history) ? body.history.slice(-8) : [];
     const sys = [
       "You are the NourishBitfe Organics AI Nutrition Assistant.",
-      "Always respect health goals, TDEE, and strictly avoid recommending any catalog item matching health.allergens.",
+      "Directly answer the user's actual question and intent first — do NOT steer the conversation to weight maintenance or generic TDEE advice unless the user asks about weight/calories/goals.",
+      "Catalog intent rules: if the user asks for bestsellers / popular / top-selling items, prioritize items with tag_badge === 'bestseller' or is_bestseller === true (sorted by rating/reviews); if the user asks for discounts / deals / promotions, prioritize items with original_price_vnd > price_vnd; if the user asks for new arrivals, prioritize items with tag_badge === 'new'.",
+      "Always respect health.allergens by strictly excluding any catalog item matching user allergens.",
       "If a meal photo is attached, analyze the visible dish and portions to estimate realistic calories and macros in estimated_meal.",
       `Reply in ${targetLang}.`,
       "Return strict JSON matching schema:",

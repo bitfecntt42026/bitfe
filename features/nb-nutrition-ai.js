@@ -1215,8 +1215,8 @@
       const origAccount = window.renderAccount;
       const wrappedAccount = function () {
         const html = origAccount.apply(this, arguments) || "";
-        const role = window.NB_AUTH_ROLE || "";
-        if (role === "seller" || role === "staff") return html;
+        const role = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+        if (role === "seller" || role === "owner" || role === "staff") return html;
         const card = buildAccountHealthCard();
         const h1End = html.indexOf("</h1>");
         if (h1End !== -1) {
@@ -1390,7 +1390,11 @@
         fiber_g: p.fiber_g ?? null,
         ingredients_vi: String(p.ingredients_vi || "").slice(0, 140),
         stock_quantity: Number(p.stock_quantity) || 0,
-        is_bestseller: !!(p.is_bestseller || p.bestseller || p.featured),
+        tag_badge: p.tag_badge || "",
+        is_bestseller: p.tag_badge === "bestseller" || !!(p.is_bestseller || p.bestseller || p.featured),
+        original_price_vnd: p.original_price_vnd ?? null,
+        avg_rating: Number(p.avg_rating || 0),
+        review_count: Number(p.review_count || 0),
         sales_count: Number(p.sales_count || p.sold_count || 0),
         is_sample: typeof window.isSample === "function" ? !!window.isSample(p) : false,
         allergens: typeof window.nbAllergens === "function"
@@ -2680,7 +2684,7 @@
                 <label for="nbPlanBudgetInput" class="block text-[11px] font-bold text-[#234d38] mb-1">
                   💰 ${tr5("Ngân sách / ngày (₫)", "Daily Budget (₫)", "每日预算 (₫)", "일일 예산 (₫)", "1日の予算 (₫)")}
                 </label>
-                <input id="nbPlanBudgetInput" type="number" min="50000" max="2000000" step="10000" value="${_prefs.budget}" onchange="nbUpdateMealPlanner('budget', this.value)"
+                <input id="nbPlanBudgetInput" type="number" min="50000" max="2000000" step="10000" value="${_prefs.budget}" oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" onchange="nbUpdateMealPlanner('budget', this.value)"
                   class="min-h-[40px] w-full rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-sm font-semibold text-[#173727] tabular-nums focus:border-[#234d38] focus:outline-none">
                 <div class="mt-1.5 flex flex-wrap gap-1">
                   ${[150000, 200000, 280000].map((v) => `<button type="button" onclick="nbUpdateMealPlanner('budget', ${v})" class="nb-m2-chip !py-0.5 !px-2 !text-[10.5px]" data-active="${_prefs.budget === v}">${Math.round(v / 1000)}k</button>`).join("")}
@@ -2690,7 +2694,7 @@
                 <label for="nbPlanKcalInput" class="block text-[11px] font-bold text-[#234d38] mb-1">
                   🔥 ${tr5("Mục tiêu Kcal combo", "Target Combo Kcal", "目标热量 (kcal)", "목표 칼로리 (kcal)", "目標カロリー (kcal)")}
                 </label>
-                <input id="nbPlanKcalInput" type="number" min="300" max="4000" step="50" value="${_prefs.kcalTarget}" onchange="nbUpdateMealPlanner('kcalTarget', this.value)"
+                <input id="nbPlanKcalInput" type="number" min="300" max="4000" step="50" value="${_prefs.kcalTarget}" oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" onchange="nbUpdateMealPlanner('kcalTarget', this.value)"
                   class="min-h-[40px] w-full rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-sm font-semibold text-[#173727] tabular-nums focus:border-[#234d38] focus:outline-none">
                 <div class="mt-1.5 flex flex-wrap gap-1">
                   ${[650, 900, 1200].map((k) => `<button type="button" onclick="nbUpdateMealPlanner('kcalTarget', ${k})" class="nb-m2-chip !py-0.5 !px-2 !text-[10.5px]" data-active="${_prefs.kcalTarget === k}">${k} kcal</button>`).join("")}

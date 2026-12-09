@@ -2557,8 +2557,8 @@
         const prev = window[fnName];
         const wrapped = function () {
           const html = prev.apply(this, arguments) || "";
-          const role = window.NB_AUTH_ROLE || "";
-          if (fnName === "renderAccount" && (role === "seller" || role === "staff")) return html;
+          const role = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+          if (fnName === "renderAccount" && (role === "seller" || role === "owner" || role === "staff")) return html;
           const card = buildStreakCardHtml();
           const h1End = html.indexOf("</h1>");
           if (h1End !== -1) {
@@ -2777,7 +2777,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261209m";
+      s.src = "./features/nb-fridge-chef.js?v=20261209n";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2817,7 +2817,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261209m";
+      s.src = "./features/nb-cheat-rescue.js?v=20261209n";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

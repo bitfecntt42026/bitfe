@@ -1193,7 +1193,7 @@
                 onclick="nbCloseQuickBagDrawer();navigate('detail', ${it.id})" class="size-14 shrink-0 rounded-xl object-cover cursor-pointer">
               <div class="min-w-0 flex-1">
                 <p class="truncate text-xs sm:text-sm font-bold text-[#173727]">${escHtml(prodName(it))}</p>
-                <p class="text-[11px] text-[#526348] tabular-nums">${Math.round((Number(it.calories_kcal) || 0) * it.quantity)} kcal · ${Math.round((Number(it.protein_g) || 0) * it.quantity * 10) / 10}g P</p>
+                <p class="text-[11px] text-[#526348] tabular-nums">${Math.round((Number(it.calories_kcal) || 0) * it.quantity)} kcal · ${Math.round((Number(it.protein_g) || 0) * it.quantity * 10) / 10}g P · ${t5(`Còn ${it.stock_quantity} phần`, `${it.stock_quantity} left`, `仅剩 ${it.stock_quantity} 份`, `재고 ${it.stock_quantity}개`, `残り${it.stock_quantity}点`)}</p>
                 <p class="text-xs font-extrabold text-[#ea580c] mt-0.5 tabular-nums">${fmtMoney(it.price_vnd * it.quantity)}</p>
               </div>
               <div class="flex items-center gap-1 shrink-0">
@@ -1663,15 +1663,15 @@
           </div>
           <div>
             <label class="mb-1 block font-semibold text-[#526348]">${t5("Tuổi", "Age", "年龄", "나이", "年齢")}</label>
-            <input id="nbQtAge" type="number" min="14" max="95" value="${escHtml(tdeeForm.age)}" oninput="nbUpdateQuickTdeeField('age', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm tabular-nums">
+            <input id="nbQtAge" type="number" min="14" max="95" value="${escHtml(tdeeForm.age)}" oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');nbUpdateQuickTdeeField('age', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm tabular-nums">
           </div>
           <div>
             <label class="mb-1 block font-semibold text-[#526348]">${t5("Chiều cao (cm)", "Height (cm)", "身高 (cm)", "키 (cm)", "身長 (cm)")}</label>
-            <input id="nbQtHeight" type="number" min="120" max="230" value="${escHtml(tdeeForm.height)}" oninput="nbUpdateQuickTdeeField('height', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm tabular-nums">
+            <input id="nbQtHeight" type="number" min="120" max="230" value="${escHtml(tdeeForm.height)}" oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');nbUpdateQuickTdeeField('height', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm tabular-nums">
           </div>
           <div>
             <label class="mb-1 block font-semibold text-[#526348]">${t5("Cân nặng (kg)", "Weight (kg)", "体重 (kg)", "체중 (kg)", "体重 (kg)")}</label>
-            <input id="nbQtWeight" type="number" min="30" max="220" value="${escHtml(tdeeForm.weight)}" oninput="nbUpdateQuickTdeeField('weight', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm tabular-nums">
+            <input id="nbQtWeight" type="number" min="30" max="220" value="${escHtml(tdeeForm.weight)}" oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');nbUpdateQuickTdeeField('weight', this.value)" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 text-sm tabular-nums">
           </div>
           <div>
             <label class="mb-1 block font-semibold text-[#526348]">${t5("Mức vận động", "Activity Level", "运动强度", "활동량", "活動レベル")}</label>

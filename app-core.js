@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261209m");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261209n");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209m");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209n");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261209m")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261209n")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -580,8 +580,11 @@
     const NB_SUPABASE_ANON_KEY = "sb_publishable_y8RoQM8OV2cte_-nFYL_hQ_vdQtPaVb";
     const NB_SUPABASE_READY = NB_SUPABASE_URL.startsWith("https://") && !NB_SUPABASE_URL.includes("YOUR_") && !NB_SUPABASE_ANON_KEY.includes("YOUR_");
     const NB_SUPABASE = NB_SUPABASE_READY ? window.supabase.createClient(NB_SUPABASE_URL, NB_SUPABASE_ANON_KEY) : null;
+    window.NB_SUPABASE = NB_SUPABASE;
     let NB_AUTH_USER = null;
     let NB_AUTH_ROLE = null;
+    window.NB_AUTH_USER = null;
+    window.NB_AUTH_ROLE = null;
     let NB_AUTH_BUSY = false;
 
     function nbSafeJsonParse(raw, fallback) {
@@ -687,7 +690,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209m`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209n`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2260,7 +2263,7 @@
             </div>
             <div>
               <label for="max-calories" class="mb-1 block text-xs font-medium text-[#434f3d]">${tr("Kcal tối đa / khẩu phần", "Maximum kcal / serving", "最高热量 / 每份 (Kcal)")}</label>
-              <input id="max-calories" type="number" min="0" value="${esc(State.maxCalories)}" oninput="const v=this.value;nbDebounceShopFilter(()=>{State.maxCalories=v;nbRefreshShopGrid();})" placeholder="${tr("Không giới hạn (VD: 260)", "No limit (e.g. 260)", "不限 (如: 260)")}" class="min-h-[42px] w-full rounded-xl border border-[#dce2d4] bg-white px-4 py-2 text-sm text-[#30382e]">
+              <input id="max-calories" type="number" min="0" value="${esc(State.maxCalories)}" oninput="if(this.value.includes('-')||Number(this.value)<0)this.value=this.value.replace(/-/g,'');const v=this.value;nbDebounceShopFilter(()=>{State.maxCalories=v;nbRefreshShopGrid();})" placeholder="${tr("Không giới hạn (VD: 260)", "No limit (e.g. 260)", "不限 (如: 260)")}" class="min-h-[42px] w-full rounded-xl border border-[#dce2d4] bg-white px-4 py-2 text-sm text-[#30382e]">
             </div>
           </div>
           <div id="nbHealthyFiltersBox">${renderHealthyFilters()}</div>
@@ -2586,13 +2589,18 @@
           <p class="mt-5 text-sm leading-7 text-[#526348]">${pdesc(p)}</p>
           ${nbDetailExtras(p)}
 
-          <div class="mt-7 flex items-center gap-4 sm:gap-5">
+          <div class="mt-7 flex flex-wrap items-center gap-3 sm:gap-5">
             <span class="text-sm font-medium text-[#526348]">${tr("Số lượng", "Quantity")}</span>
             <div class="flex items-center rounded-full border border-[#dce2d4] bg-white">
-              <button type="button" onclick="State.detailQuantity=Math.max(1,State.detailQuantity-1);var q=document.getElementById('nbDetailQtyVal');if(q)q.textContent=State.detailQuantity;" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" aria-label="decrease">−</button>
+              <button type="button" onclick="updateDetailQty(-1, ${p.stock_quantity || 1})" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" aria-label="decrease">−</button>
               <span id="nbDetailQtyVal" class="w-10 text-center text-sm font-semibold text-[#234d38] tabular-nums">${State.detailQuantity}</span>
-              <button type="button" onclick="State.detailQuantity=Math.min(${p.stock_quantity || 1},State.detailQuantity+1);var q=document.getElementById('nbDetailQtyVal');if(q)q.textContent=State.detailQuantity;" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" aria-label="increase">+</button>
+              <button type="button" onclick="updateDetailQty(1, ${p.stock_quantity || 1})" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" aria-label="increase">+</button>
             </div>
+            <span class="rounded-full bg-[#f4f6f0] border border-[#dce2d4] px-2.5 py-1 text-xs font-semibold text-[#526348] tabular-nums">
+              ${p.stock_quantity > 0
+                ? tr(`Còn ${p.stock_quantity} phần`, `${p.stock_quantity} left`, `仅剩 ${p.stock_quantity} 份`, `남은 수량 ${p.stock_quantity}개`, `残り${p.stock_quantity}点`)
+                : tr("Hết hàng", "Out of stock", "已售罄", "품절", "在庫切れ")}
+            </span>
           </div>
 
         <button data-nb-magnetic onclick="nbAddToCartWithFly(this, ${p.id}, State.detailQuantity, '${imgSrc(p, 'card')}')" ${(p.stock_quantity <= 0 || sample || isExpired) ? 'disabled' : ''} class="nb-tactile-btn nb-btn-shine mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-full bg-[#234d38] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#173a29] transition-colors disabled:opacity-40 cursor-pointer">
@@ -2860,9 +2868,12 @@
                 <img src="${imgSrc(item, 'thumb')}" alt="${pname(item)}" loading="lazy" decoding="async" class="size-20 rounded-2xl object-cover sm:size-24 border border-[#e3e7db]">
                 <div class="min-w-0 flex-1">
                   <a href="#/products/${item.id}" onclick="event.preventDefault(); navigate('detail', ${item.id})" class="text-sm sm:text-base font-bold text-[#234d38] font-heading hover:text-[#ea580c] transition-colors">${pname(item)}</a>
-                  <p class="mt-1 text-xs text-[#526348]">
+                  <p class="mt-1 text-xs text-[#526348] flex flex-wrap items-center gap-1.5">
                     <span class="font-bold text-[#ea580c]">${money(item.price_vnd)}</span> · 
                     <span class="inline-flex items-center gap-1 rounded-full bg-[#fff3e0] px-2 py-0.2 text-xs font-semibold text-[#c2410c]">${item.calories_kcal || 0} kcal</span>
+                    <span class="inline-flex items-center rounded-full bg-[#f4f6f0] border border-[#dce2d4] px-2 py-0.2 text-[11px] font-semibold text-[#526348] tabular-nums">
+                      ${tr(`Còn ${item.stock_quantity} phần`, `${item.stock_quantity} left`, `仅剩 ${item.stock_quantity} 份`, `재고 ${item.stock_quantity}개`, `残り${item.stock_quantity}点`)}
+                    </span>
                   </p>
                   <div class="mt-3 flex flex-wrap items-center gap-3">
                     <div class="flex items-center rounded-xl border border-[#dce2d4] bg-white shadow-xs">
@@ -3330,6 +3341,8 @@
           if (error) throw error;
           NB_AUTH_USER = null;
           NB_AUTH_ROLE = null;
+          window.NB_AUTH_USER = null;
+          window.NB_AUTH_ROLE = null;
           NB_LAST_UID = null;
           State.signedIn = false;
           State.currentRole = "buyer";
@@ -3439,23 +3452,21 @@
         (rNameVi && String(x.name_vi || "").trim().toLowerCase() === rNameVi) ||
         (rNameEn && String(x.name_en || "").trim().toLowerCase() === rNameEn)
       ) || {};
-      ["description", "ingredients", "vitamins", "nutrition_notes", "origin", "storage"].forEach(k => {
-        if (!out[k + "_zh"] && seed[k + "_zh"]) out[k + "_zh"] = seed[k + "_zh"];
-        if (!out[k + "_ko"] && seed[k + "_ko"]) out[k + "_ko"] = seed[k + "_ko"];
-        if (!out[k + "_ja"] && seed[k + "_ja"]) out[k + "_ja"] = seed[k + "_ja"];
-        if (!out[k + "_en"]) out[k + "_en"] = out[k + "_vi"] || seed[k + "_en"] || "";
-        if (!out[k + "_zh"]) out[k + "_zh"] = out[k + "_en"] || out[k + "_vi"];
-        if (!out[k + "_ko"]) out[k + "_ko"] = out[k + "_en"] || out[k + "_vi"];
-        if (!out[k + "_ja"]) out[k + "_ja"] = out[k + "_en"] || out[k + "_vi"];
-      });
-      out.allergens_declared = Array.isArray(d.allergens_declared)
-        ? d.allergens_declared.filter(k => Object.prototype.hasOwnProperty.call(NB_ALLERGENS, k)) : null;
-      const rt = ratings ? ratings[id] : null;
       const pickLang = (dbVal, seedVal, enVal, cjkRe) => {
         const s = String(dbVal || "").trim();
         if (s && (!enVal || s !== enVal) && (!cjkRe || cjkRe.test(s))) return s;
         return String(seedVal || s || enVal || "");
       };
+      ["description", "ingredients", "vitamins", "nutrition_notes", "origin", "storage"].forEach(k => {
+        const enFallback = String(out[k + "_en"] || seed[k + "_en"] || out[k + "_vi"] || seed[k + "_vi"] || "");
+        if (!out[k + "_en"]) out[k + "_en"] = enFallback;
+        out[k + "_zh"] = pickLang(out[k + "_zh"], seed[k + "_zh"], enFallback, /[\u4e00-\u9fff]/);
+        out[k + "_ko"] = pickLang(out[k + "_ko"], seed[k + "_ko"], enFallback, /[\uac00-\ud7af]/);
+        out[k + "_ja"] = pickLang(out[k + "_ja"], seed[k + "_ja"], enFallback, /[\u3040-\u30ff\u4e00-\u9fff]/);
+      });
+      out.allergens_declared = Array.isArray(d.allergens_declared)
+        ? d.allergens_declared.filter(k => Object.prototype.hasOwnProperty.call(NB_ALLERGENS, k)) : null;
+      const rt = ratings ? ratings[id] : null;
       return {
         ...out,
         id,
@@ -3555,11 +3566,13 @@
 
     async function nbLoadAuthState() {
       NB_AUTH_USER = null; NB_AUTH_ROLE = null;
+      window.NB_AUTH_USER = null; window.NB_AUTH_ROLE = null;
       State.signedIn = false; State.currentRole = "buyer";
       if (!NB_SUPABASE_READY) return;
       const { data: { session }, error } = await NB_SUPABASE.auth.getSession();
       if (error) console.error("Could not get session:", error);
       NB_AUTH_USER = session?.user || null;
+      window.NB_AUTH_USER = NB_AUTH_USER;
       State.signedIn = !!NB_AUTH_USER;
       if (!NB_AUTH_USER) {
         State.profile = { display_name: "", email: "", phone: "", shipping_address_line1: "", shipping_ward: "", shipping_district: "", shipping_city: "", shipping_postal_code: "" };
@@ -3582,10 +3595,12 @@
       if (res.error || !data) {
         console.error("Không tải được hồ sơ (đã chạy file SQL v2 chưa?):", res.error);
         NB_AUTH_ROLE = "buyer";
+        window.NB_AUTH_ROLE = NB_AUTH_ROLE;
         State.profile = { ...State.profile, display_name: NB_AUTH_USER.email || "", email: NB_AUTH_USER.email || "" };
         return;
       }
       NB_AUTH_ROLE = (data.role === "seller" || data.role === "staff") ? data.role : "buyer";
+      window.NB_AUTH_ROLE = NB_AUTH_ROLE;
       if (NB_AUTH_ROLE === "seller" || NB_AUTH_ROLE === "staff") nbEnsureSellerOps().catch(() => {});
       State.currentRole = NB_AUTH_ROLE === "seller" ? "owner" : (NB_AUTH_ROLE === "staff" ? "staff" : "buyer");
       State.profile = {
@@ -3819,9 +3834,36 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       return `<span class="text-[12px] font-semibold text-amber-600" title="${p.avg_rating}/5">${nbStars(p.avg_rating)}</span> <span class="text-xs text-[#526348]">${p.avg_rating} (${p.review_count})</span>`;
     }
 
-        // Quick View Modal
+        // Quick View Modal & Detail Stock Warnings
+        function nbWarnStockCap(maxStock) {
+      const cap = Math.max(0, Number(maxStock) || 0);
+      showToast(tr(
+        `Món này chỉ còn ${cap} phần trong kho.`,
+        `Only ${cap} left in stock.`,
+        `该菜品库存仅剩 ${cap} 份。`,
+        `이 메뉴는 재고가 ${cap}개만 남았습니다.`,
+        `こちらの商品は残り${cap}点です。`
+      ), "warn");
+    }
+        function updateDetailQty(delta, maxStock) {
+      const cap = Math.max(1, Number(maxStock) || 1);
+      const cur = Number(State.detailQuantity) || 1;
+      if (delta > 0 && cur >= cap) {
+        nbWarnStockCap(cap);
+        return;
+      }
+      State.detailQuantity = Math.max(1, Math.min(cap, cur + delta));
+      const q = document.getElementById("nbDetailQtyVal");
+      if (q) q.textContent = State.detailQuantity;
+    }
         function updateQuickViewQty(delta, maxStock) {
-      State.quickViewQty = Math.max(1, Math.min(maxStock || 1, (State.quickViewQty || 1) + delta));
+      const cap = Math.max(1, Number(maxStock) || 1);
+      const cur = Number(State.quickViewQty) || 1;
+      if (delta > 0 && cur >= cap) {
+        nbWarnStockCap(cap);
+        return;
+      }
+      State.quickViewQty = Math.max(1, Math.min(cap, cur + delta));
       const el = document.getElementById("qvQtyValue");
       if (el) el.textContent = State.quickViewQty;
     }
@@ -4102,6 +4144,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                     <span id="qvQtyValue" class="w-8 text-center text-xs font-bold text-[#234d38]">${State.quickViewQty || 1}</span>
                     <button type="button" onclick="updateQuickViewQty(1, ${p.stock_quantity || 1})" class="flex size-8 items-center justify-center rounded-lg bg-white text-[#234d38] font-bold shadow-2xs hover:bg-[#e8f5e9] cursor-pointer" aria-label="Increase">+</button>
                   </div>
+                  <span class="rounded-full bg-[#f4f6f0] border border-[#dce2d4] px-2.5 py-1 text-[11px] font-semibold text-[#526348] tabular-nums">
+                    ${p.stock_quantity > 0
+                      ? tr(`Còn ${p.stock_quantity} phần`, `${p.stock_quantity} left`, `仅剩 ${p.stock_quantity} 份`, `남은 수량 ${p.stock_quantity}개`, `残り${p.stock_quantity}点`)
+                      : tr("Hết hàng", "Out of stock", "已售罄", "품절", "在庫切れ")}
+                  </span>
 
                   <!-- Nút thêm vào giỏ -->
                   <button data-nb-magnetic onclick="nbAddToCartWithFly(this, ${p.id}, State.quickViewQty || 1, '${imgSrc(p, 'card')}', true)" ${unavailable ? 'disabled' : ''} 
@@ -5113,10 +5160,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <form onsubmit="calculateHealthMetrics(event)" class="nb-glass-card nb-specular-edge lg:col-span-5 rounded-3xl border border-[#dce2d4] bg-white/90 p-6 space-y-4">
           <div class="grid grid-cols-2 gap-4">
-            <div><label class="block text-xs font-medium mb-1">${nbT("Tuổi", "Age")}</label><input id="h_age" type="number" min="18" max="100" value="${Number(age)}" required class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
+            <div><label class="block text-xs font-medium mb-1">${nbT("Tuổi", "Age")}</label><input id="h_age" type="number" min="18" max="100" value="${Number(age)}" required oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
             <div><label class="block text-xs font-medium mb-1">${nbT("Giới tính", "Sex")}</label><select id="h_sex" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm">${opt("female", sex, tr("Nữ", "Female"))}${opt("male", sex, tr("Nam", "Male"))}</select></div>
-            <div><label class="block text-xs font-medium mb-1">${nbT("Chiều cao (cm)", "Height (cm)")}</label><input id="h_height" type="number" min="120" max="230" value="${Number(height)}" required class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
-            <div><label class="block text-xs font-medium mb-1">${nbT("Cân nặng (kg)", "Weight (kg)")}</label><input id="h_weight" type="number" min="30" max="220" step="0.1" value="${Number(weight)}" required class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
+            <div><label class="block text-xs font-medium mb-1">${nbT("Chiều cao (cm)", "Height (cm)")}</label><input id="h_height" type="number" min="120" max="230" value="${Number(height)}" required oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
+            <div><label class="block text-xs font-medium mb-1">${nbT("Cân nặng (kg)", "Weight (kg)")}</label><input id="h_weight" type="number" min="30" max="220" step="0.1" value="${Number(weight)}" required oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">${nbT("Mức độ vận động", "Activity level")}</label>
@@ -5841,7 +5888,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         }
         State.diaryDate = logDate;
         if (NB_SUPABASE_READY && NB_SUPABASE) {
-          const { error } = await NB_SUPABASE.from("nb2_food_log").insert(rows);
+          let { error } = await NB_SUPABASE.from("nb2_food_log").insert(rows);
+          if (error && /(meal_type|schema cache)/i.test(String(error.message || ""))) {
+            const rowsNoMealType = rows.map(({ meal_type, ...rest }) => rest);
+            ({ error } = await NB_SUPABASE.from("nb2_food_log").insert(rowsNoMealType));
+          }
           if (error) {
             nbFail(error);
             return;
@@ -7156,7 +7207,12 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     function updateCartQty(id, delta) {
       const p = State.products.find(x => x.id === Number(id));
-      let next = (State.cart[id] || 0) + delta;
+      const cur = State.cart[id] || 0;
+      if (delta > 0 && p && cur >= p.stock_quantity) {
+        nbWarnStockCap(p.stock_quantity);
+        return;
+      }
+      let next = cur + delta;
       if (p) next = Math.min(next, p.stock_quantity);
       if (next <= 0) {
         delete State.cart[id];
@@ -7316,7 +7372,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           carb_g: Number(r.carb_g || r.carbohydrate_g) || 0,
           fat_g: Number(r.fat_g) || 0
         }));
-        const { error: insErr } = await NB_SUPABASE.from("nb2_food_log").insert(rows);
+        let { error: insErr } = await NB_SUPABASE.from("nb2_food_log").insert(rows);
+        if (insErr && /(meal_type|schema cache)/i.test(String(insErr.message || ""))) {
+          const rowsNoMealType = rows.map(({ meal_type, ...rest }) => rest);
+          ({ error: insErr } = await NB_SUPABASE.from("nb2_food_log").insert(rowsNoMealType));
+        }
         if (insErr) throw insErr;
         await nbLoadDiary();
         renderAll();
@@ -7508,11 +7568,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             <option value="snack">${tr("Bữa phụ", "Snack", "加餐", "간식", "間食")}</option>
           </select>
         </div>
-        ${inp("dy_qty", nbT("Số phần", "Portions"), 'type="number" min="0.25" max="99" step="0.25" value="1"')}
-        ${inp("dy_kcal", "kcal", 'type="number" min="0" max="10000" step="any" required')}
-        ${inp("dy_pro", nbT("Đạm (g)", "Protein (g)"), 'type="number" min="0" max="1000" step="any"')}
-        ${inp("dy_carb", nbT("Tinh bột (g)", "Carbs (g)"), 'type="number" min="0" max="1000" step="any"')}
-        ${inp("dy_fat", nbT("Béo (g)", "Fat (g)"), 'type="number" min="0" max="1000" step="any"')}
+        ${inp("dy_qty", nbT("Số phần", "Portions"), 'type="number" min="0.25" max="99" step="0.25" value="1" oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
+        ${inp("dy_kcal", "kcal", 'type="number" min="0" max="10000" step="any" required oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
+        ${inp("dy_pro", nbT("Đạm (g)", "Protein (g)"), 'type="number" min="0" max="1000" step="any" oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
+        ${inp("dy_carb", nbT("Tinh bột (g)", "Carbs (g)"), 'type="number" min="0" max="1000" step="any" oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
+        ${inp("dy_fat", nbT("Béo (g)", "Fat (g)"), 'type="number" min="0" max="1000" step="any" oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
         <button class="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#234d38] px-5 py-2.5 text-xs font-semibold text-white sm:col-span-1 hover:bg-[#173a29] transition-colors">${nbT("Thêm", "Add")}</button>
       </form>
       <p class="mt-4 text-xs leading-5 text-[#526348]">${nbT("Nhật ký chỉ mang tính tham khảo cá nhân, không thay thế tư vấn của bác sĩ hoặc chuyên gia dinh dưỡng.", "The diary is for personal reference only and is not a substitute for medical or dietitian advice.")}</p>
@@ -7878,7 +7938,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const isOpen = !!State.supportOpen;
       const hasCompareBar = State.compare && State.compare.length > 0 && !["compare", "cart", "checkout"].includes(State.route);
       const hotline = (State.settings && State.settings.store_phone) || "1900 6868";
-      const sig = `${isOpen}|${hasCompareBar}|${State.language || "vi"}|${hotline}`;
+      const ecoOn = !!(window.NBM2 && typeof window.NBM2.isEcoMode === "function" && window.NBM2.isEcoMode());
+      const sig = `${isOpen}|${hasCompareBar}|${State.language || "vi"}|${hotline}|${ecoOn}`;
       if (sig === _nbFloatSig && box.childElementCount > 0) return;
       _nbFloatSig = sig;
       const popupBottom = hasCompareBar ? "bottom-[204px] sm:bottom-24" : "bottom-[140px] sm:bottom-24";
@@ -7916,6 +7977,18 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               </span>
               <span>${tr("Chính sách & Bản đồ", "Policies & Map", "服务政策与门店地图", "정책 및 매장 위치", "ポリシー・店舗マップ")}</span>
             </button>
+            <div class="border-t border-[#f0f3eb] pt-2 mt-1.5 space-y-1">
+              <button id="nbEcoModeBtn" type="button" onclick="if(typeof nbToggleEcoMode==='function')nbToggleEcoMode()" aria-pressed="${ecoOn ? "true" : "false"}" data-active="${ecoOn ? "true" : "false"}"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-[#234d38] hover:bg-[#edf4e7] transition-colors text-left cursor-pointer">
+                <span class="flex size-7 items-center justify-center rounded-lg bg-[#e8f5e9] text-sm">🌿</span>
+                <span data-nb-eco-label>${ecoOn ? tr("Nhẹ: BẬT", "Eco: ON", "节能: 开", "에코: 켜짐", "エコ: ON") : tr("Chế độ Nhẹ", "Eco Mode", "轻量模式", "에코 모드", "エコモード")}</span>
+              </button>
+              <button id="nbShortcutsFooterBtn" type="button" onclick="if(State.supportOpen)toggleSupportMenu();if(typeof nbToggleShortcutsModal==='function')nbToggleShortcutsModal()"
+                class="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold text-[#234d38] hover:bg-[#edf4e7] transition-colors text-left cursor-pointer">
+                <span class="flex size-7 items-center justify-center rounded-lg bg-[#f4f6f0] text-sm">⌨️</span>
+                <span id="nbShortcutsFooterBtnText">${tr("Phím tắt (?)", "Shortcuts (?)", "快捷键 (?)", "단축키 (?)", "ショートカット (?)")}</span>
+              </button>
+            </div>
           </div>
         </div>
 

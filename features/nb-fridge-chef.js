@@ -503,7 +503,10 @@
     CHIPS.forEach(c => {
       if (fcState.selectedChips.has(c.id)) {
         detected.push(t5(c.vi, c.en, c.zh, c.ko, c.ja));
-      } else if (c.kw.split(" ").some(k => combinedNorm.includes(k))) {
+      } else if (c.kw.split(" ").some(k => {
+        const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp("(^|\\s)" + escaped + "(\\s|$)").test(combinedNorm);
+      })) {
         detected.push(t5(c.vi, c.en, c.zh, c.ko, c.ja));
       }
     });
@@ -1134,6 +1137,25 @@
               ${buildStepsSectionHtml(activeRec)}
             </div>
           </div>
+        </div>`;
+    } else if (fcState.result) {
+      const res = fcState.result;
+      resultsHtml = `
+        <div id="nbFcResults" class="space-y-3 border-t border-[#dce2d4] pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-[#526348]">${t5("Đã nhận diện:", "Detected:", "已识别:", "인식된 재료:", "検出食材:")}</span>
+              ${(res.detected_ingredients || []).length
+                ? (res.detected_ingredients || []).map(x => `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900">${M2.escHtml(x)}</span>`).join("")
+                : `<span class="text-[11px] text-[#526348]">${t5("Chưa nhận diện được nguyên liệu cụ thể", "No specific ingredients detected yet", "暂未识别到具体食材", "구체적인 식재료를 아직 인식하지 못했습니다", "具体的な食材を検出できませんでした")}</span>`}
+            </div>
+            <span class="rounded-full ${res.source === "ai" ? "bg-[#234d38] text-white" : "bg-amber-100 text-amber-900"} px-2.5 py-0.5 text-[10px] font-bold">
+              ${res.source === "ai" ? "✨ Gemini AI Live" : t5("⚡ Chế độ thông minh nội bộ", "⚡ Smart Offline Chef", "⚡ 本地智能配菜", "⚡ 스마트 로컬 셰프", "⚡ スマートローカル")}
+            </span>
+          </div>
+          <p class="rounded-xl bg-[#f4faf4] border border-[#cde3cd] px-3 py-2 text-xs text-[#173727]">
+            👨‍🍳 ${M2.escHtml(res.chef_note || t5("Hãy chọn thêm 1–2 chip nguyên liệu bên trên hoặc bỏ bớt bộ lọc dị ứng để Đầu bếp AI gợi ý món phù hợp.", "Please tap 1–2 ingredient chips above or adjust your allergen filters so AI Chef can suggest matching recipes.", "请在上方点选 1–2 个食材标签或调整过敏原筛选，以便 AI 大厨为您推荐菜谱。", "위에서 재료 칩 1~2개를 선택하거나 알레르기 필터를 조정해 맞춤 레시피를 받아보세요.", "上の食材チップを1〜2個選ぶか、アレルゲン設定を調整してレシピを提案させてください。"))}
+          </p>
         </div>`;
     }
 
