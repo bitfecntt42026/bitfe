@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215l");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215m");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215l");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215m");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215l")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215m")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215l")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215m")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215l")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215m")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215l`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215m`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -5557,7 +5557,6 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                       <div class="min-w-0">
                         <p class="text-xs font-bold uppercase tracking-wider text-[#526348]">${nbT("Mục tiêu năng lượng / ngày", "Daily Calorie Target")}</p>
                         <p class="mt-0.5 text-sm font-bold text-[#234d38] tabular-nums">TDEE: <span data-nb-animate-num="${res.tdee}" data-nb-decimals="0">${res.tdee}</span> · BMR: <span data-nb-animate-num="${res.bmr}" data-nb-decimals="0">${res.bmr}</span></p>
-                        <p class="text-xs text-[#526348] tabular-nums">${nbT("Đạm", "Pro")}: <b>${res.proLow}–${res.proHigh}g</b> · ${nbT("Nước", "Water")}: <b>${res.waterL}L</b></p>
                       </div>
                     </div>
                   </div>
@@ -5581,6 +5580,30 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       </div>
     </div>`;
     }
+
+    function nbComputeDailyTargets(h) {
+      const src = h || {};
+      const goal = src.goal || "keep";
+      const weight = Number(src.weight) || 0;
+      const target = Number(src.target) || 1800;
+      const proFactor = { lose: 1.4, keep: 1.0, gain: 1.8 }[goal] || 1.0;
+      const proLow = weight ? Math.round(weight * Math.max(0.8, proFactor - 0.2)) : Math.round((target * 0.24) / 4);
+      const proHigh = weight ? Math.round(weight * (proFactor + 0.2)) : Math.round((target * 0.32) / 4);
+      const proTarget = weight ? Math.round(weight * proFactor) : Math.round((target * 0.28) / 4);
+      const rawWater = (weight || 60) * 33;
+      const waterMl = Math.max(1500, Math.min(3500, Math.round(rawWater / 50) * 50));
+      return {
+        target,
+        goal,
+        weight,
+        proLow,
+        proHigh,
+        proTarget,
+        waterMl,
+        waterL: (waterMl / 1000).toFixed(1)
+      };
+    }
+    window.nbComputeDailyTargets = nbComputeDailyTargets;
 
     function calculateHealthMetrics(e) {
       e.preventDefault();
@@ -5612,13 +5635,13 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         over: tr("Thừa cân", "Overweight", "偏重", "과체중", "過体重"),
         obese: tr("Béo phì", "Obese", "肥胖", "비만", "肥満")
       }[bmiKey];
-      const perKg = { lose: [1.2, 1.6], keep: [0.8, 1.2], gain: [1.6, 2.0] }[goal] || [0.8, 1.2];
+      const targets = nbComputeDailyTargets({ weight: wKg, target, goal });
       State.healthForm = { age, sex, height: hCm, weight: wKg, activity: act, goal, allergens };
       State.healthResult = {
         bmi: bmiNum.toFixed(1), bmr, tdee, bmiKey, bmiLabel, goal, target, floored, allergens,
         idealMin: (18.5 * hM * hM).toFixed(1), idealMax: (22.9 * hM * hM).toFixed(1),
-        proLow: Math.round(wKg * perKg[0]), proHigh: Math.round(wKg * perKg[1]),
-        waterL: (wKg * 0.033).toFixed(1)
+        proLow: targets.proLow, proHigh: targets.proHigh, proTarget: targets.proTarget,
+        waterL: targets.waterL, waterMl: targets.waterMl
       };
       State.avoid = allergens.slice();
       State.weekPlan = nbWeekPlan(target, goal, allergens);
@@ -8026,7 +8049,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const tot = rows.reduce((a, r) => { const q = Number(r.quantity) || 1; a.kcal += Number(r.kcal) * q; a.pro += Number(r.protein_g) * q; a.carb += Number(r.carb_g) * q; a.fat += Number(r.fat_g) * q; return a; }, { kcal: 0, pro: 0, carb: 0, fat: 0 });
       const h = State.health || {};
       const target = Number(h.target) || null;
-      const proTarget = h.weight ? Math.round(Number(h.weight) * ({ lose: 1.4, keep: 1.0, gain: 1.8 }[h.goal] || 1.0)) : null;
+      const proTarget = nbComputeDailyTargets(h).proTarget;
       const bar = (label, cur, goal, unit) => {
         const pct = goal ? Math.min(100, Math.round(cur / goal * 100)) : 0;
         const over = goal && cur > goal * 1.1;

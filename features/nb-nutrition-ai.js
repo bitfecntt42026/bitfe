@@ -35,8 +35,11 @@
 
   function getWaterTargetMl() {
     const h = M2.getHealthMetrics();
+    if (typeof window.nbComputeDailyTargets === "function") {
+      return window.nbComputeDailyTargets(h).waterMl;
+    }
     const w = Number(h.weight) || 60;
-    return Math.max(1800, Math.min(3500, Math.round((w * 35) / 50) * 50));
+    return Math.max(1500, Math.min(3500, Math.round((w * 33) / 50) * 50));
   }
 
   window.nbM2AdjustWater = function (deltaMl) {
@@ -173,7 +176,10 @@
         ? { p: 30, c: 45, f: 25 }
         : { p: 25, c: 45, f: 30 };
 
-    const targetPro = Math.round((target * (idealSplit.p / 100)) / 4);
+    const sharedTargets = typeof window.nbComputeDailyTargets === "function"
+      ? window.nbComputeDailyTargets({ target, goal, weight: health.weight })
+      : null;
+    const targetPro = sharedTargets ? sharedTargets.proTarget : Math.round((target * (idealSplit.p / 100)) / 4);
     const targetCarb = Math.round((target * (idealSplit.c / 100)) / 4);
     const targetFat = Math.round((target * (idealSplit.f / 100)) / 9);
 
@@ -891,20 +897,31 @@
     );
     if (!avail.length) return;
 
+    const isHerbOrCondiment = (p) => {
+      if (!p) return true;
+      const cat = String(p.category || "").toLowerCase();
+      if (cat === "herbs" || cat === "spices" || cat === "seasonings" || cat === "condiments") return true;
+      const txt = `${p.name_vi || ""} ${p.name_en || ""}`;
+      if (/rau thơm|gia vị|herb|spice|dầu olive|dầu ăn|đường ăn kiêng|erythritol|stevia/i.test(txt)) return true;
+      return false;
+    };
+    const mealEligible = avail.filter(p => !isHerbOrCondiment(p) && M2.getProductMacros(p).kcal >= 100);
+    const pool = mealEligible.length >= 3 ? mealEligible : avail;
+
     const byCat = {
-      light: avail.filter(p => p.category !== "meals").sort((a, b) => M2.getProductMacros(a).kcal - M2.getProductMacros(b).kcal),
-      meals: avail.filter(p => p.category === "meals")
+      light: pool.filter(p => p.category !== "meals").sort((a, b) => M2.getProductMacros(b).kcal - M2.getProductMacros(a).kcal),
+      meals: pool.filter(p => p.category === "meals")
     };
     const scoreMeal = (p) => {
       const m = M2.getProductMacros(p);
-      if (goal === "lose") return m.protein * 1.5 + m.fiber * 2 - m.kcal * 0.08;
-      if (goal === "gain") return m.protein * 3 + m.kcal * 0.05;
+      if (goal === "lose") return m.protein * 1.5 + m.fiber * 2 - m.kcal * 0.05;
+      if (goal === "gain") return m.protein * 3 + m.kcal * 0.08;
       return m.protein * 2 + m.fiber * 1.5;
     };
-    const sortedMeals = [...(byCat.meals.length ? byCat.meals : avail)].sort((a, b) => scoreMeal(b) - scoreMeal(a));
+    const sortedMeals = [...(byCat.meals.length ? byCat.meals : pool)].sort((a, b) => scoreMeal(b) - scoreMeal(a));
     const breakfast = byCat.light[0] || sortedMeals[2] || sortedMeals[0];
-    const lunch = sortedMeals[0] || avail[0];
-    const dinner = sortedMeals.find(p => p.id !== lunch.id && p.id !== breakfast.id) || avail.find(p => p.id !== lunch.id) || lunch;
+    const lunch = sortedMeals.find(p => p.id !== breakfast.id) || sortedMeals[0] || pool[0];
+    const dinner = sortedMeals.find(p => p.id !== lunch.id && p.id !== breakfast.id) || pool.find(p => p.id !== lunch.id && p.id !== breakfast.id) || lunch;
     const plan = [
       { slot: { vi: "Bữa sáng", en: "Breakfast", zh: "早餐", ko: "아침", ja: "朝食" }, p: breakfast },
       { slot: { vi: "Bữa trưa", en: "Lunch", zh: "午餐", ko: "점심", ja: "昼食" }, p: lunch },
@@ -940,8 +957,8 @@
             }).join("")}
           </div>
           <div class="flex flex-wrap gap-2 pt-1">
-            <button type="button" onclick="nbAddPlan([${ids.join(",")}]);nbTriggerCartBump();" class="flex-1 rounded-xl bg-[#234d38] px-3 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">${lblCart}</button>
-            <button type="button" onclick="nbM2QuickLogPlan([${ids.join(",")}])" class="flex-1 rounded-xl bg-[#e8f5e9] border border-[#234d38]/30 px-3 py-2 text-xs font-bold text-[#234d38] hover:bg-[#d1ebd5] cursor-pointer">${lblDiary}</button>
+            <button type="button" onclick="nbAddPlan([${ids.join(",")}]);nbTriggerCartBump();" class="flex-1 whitespace-nowrap rounded-xl bg-[#234d38] px-3 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">${lblCart}</button>
+            <button type="button" onclick="nbM2QuickLogPlan([${ids.join(",")}])" class="flex-1 whitespace-nowrap rounded-xl bg-[#e8f5e9] border border-[#234d38]/30 px-3 py-2 text-xs font-bold text-[#234d38] hover:bg-[#d1ebd5] cursor-pointer">${lblDiary}</button>
           </div>
         </div>`;
     };
@@ -1022,8 +1039,8 @@
             ${picked.map(p => `<div class="flex items-center justify-between gap-2 rounded-xl border border-[#dce2d4] bg-white px-3 py-2 text-xs"><span class="truncate font-semibold text-[#173727]">${M2.escHtml(nm(p))}</span><span class="shrink-0 text-[11px] font-bold text-[#ea580c] tabular-nums">${M2.fmtMoney(M2.effectivePrice(p))}</span></div>`).join("")}
           </div>
           <div class="flex flex-wrap gap-2 pt-1">
-            <button type="button" onclick="nbAddPlan([${ids.join(",")}]);nbTriggerCartBump();" class="flex-1 rounded-xl bg-[#234d38] px-3 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">${lblCart}</button>
-            <button type="button" onclick="nbM2QuickLogPlan([${ids.join(",")}])" class="flex-1 rounded-xl bg-[#e8f5e9] border border-[#234d38]/30 px-3 py-2 text-xs font-bold text-[#234d38] hover:bg-[#d1ebd5] cursor-pointer">${lblDiary}</button>
+            <button type="button" onclick="nbAddPlan([${ids.join(",")}]);nbTriggerCartBump();" class="flex-1 whitespace-nowrap rounded-xl bg-[#234d38] px-3 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">${lblCart}</button>
+            <button type="button" onclick="nbM2QuickLogPlan([${ids.join(",")}])" class="flex-1 whitespace-nowrap rounded-xl bg-[#e8f5e9] border border-[#234d38]/30 px-3 py-2 text-xs font-bold text-[#234d38] hover:bg-[#d1ebd5] cursor-pointer">${lblDiary}</button>
           </div>
         </div>`;
     };
@@ -2142,9 +2159,9 @@
   function extractPlainHistory(messages) {
     if (!Array.isArray(messages)) return [];
     const tmp = document.createElement("div");
-    return messages
+    const mapped = messages
       .filter((m) => m && !m.__loading)
-      .slice(-6)
+      .slice(-8)
       .map((m) => {
         tmp.innerHTML = String(m[curLang()] || m.vi || m.en || "");
         return {
@@ -2153,6 +2170,9 @@
         };
       })
       .filter((x) => x.content);
+    // Drop leading assistant greeting(s) so history always starts with a user turn
+    while (mapped.length > 0 && mapped[0].role !== "user") mapped.shift();
+    return mapped.slice(-6);
   }
 
   function buildLocalFallbackMessage(q, hasImage) {

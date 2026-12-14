@@ -110,7 +110,6 @@ async function callGeminiWithFallback(
     new Set([
       ...(lastWorkingModel ? [lastWorkingModel] : []),
       ...(envModel ? [envModel] : []),
-      "gemini-3.5-flash-lite",
       "gemini-2.5-flash",
       "gemini-2.5-flash-lite",
       "gemini-2.0-flash",
@@ -314,10 +313,18 @@ Deno.serve(async (req: Request) => {
       const roleRaw = String((h as Record<string, unknown>).role || "");
       const textRaw = String((h as Record<string, unknown>).text || (h as Record<string, unknown>).content || "").trim();
       if (!textRaw) continue;
-      contents.push({
-        role: roleRaw === "assistant" || roleRaw === "model" ? "model" : "user",
-        parts: [{ text: textRaw.slice(0, 1200) }],
-      });
+      const role: "user" | "model" = (roleRaw === "assistant" || roleRaw === "model") ? "model" : "user";
+      // Gemini API requires conversation history to start with a "user" turn
+      if (contents.length === 0 && role === "model") continue;
+      const sliced = textRaw.slice(0, 1200);
+      // Merge consecutive turns sharing the same role to keep strict user/model alternation
+      if (contents.length > 0 && contents[contents.length - 1].role === role) {
+        const prevParts = contents[contents.length - 1].parts;
+        const prevText = typeof prevParts[0]?.text === "string" ? prevParts[0].text : "";
+        prevParts[0] = { text: `${prevText}\n${sliced}`.slice(0, 2400) };
+      } else {
+        contents.push({ role, parts: [{ text: sliced }] });
+      }
     }
 
     const userParts: Array<Record<string, unknown>> = [];
@@ -332,7 +339,11 @@ Deno.serve(async (req: Request) => {
         `User message: ${message || (imageBase64 ? "Analyze this meal photo and estimate kcal/macros." : "")}`,
       ].join("\n"),
     });
-    contents.push({ role: "user", parts: userParts });
+    if (contents.length > 0 && contents[contents.length - 1].role === "user") {
+      contents[contents.length - 1].parts.push(...userParts);
+    } else {
+      contents.push({ role: "user", parts: userParts });
+    }
 
     const { text } = await callGeminiWithFallback(apiKey, contents, sys);
     const parsed = safeParseJson<{
