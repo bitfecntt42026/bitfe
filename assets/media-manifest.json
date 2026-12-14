@@ -2,7 +2,20 @@
   "heroVideo": "./assets/bg/hero-bg.mp4",
   "heroPoster": "./assets/bg/hero-poster.webp",
   "heroModel": "",
-  "models": {},
+  "models": {
+    "1": "./assets/models/product-1.glb",
+    "2": "./assets/models/product-2.glb",
+    "3": "./assets/models/product-3.glb",
+    "4": "./assets/models/product-4.glb",
+    "5": "./assets/models/product-5.glb",
+    "6": "./assets/models/product-6.glb",
+    "7": "./assets/models/product-7.glb",
+    "8": "./assets/models/product-8.glb",
+    "9": "./assets/models/product-9.glb",
+    "10": "./assets/models/product-10.glb",
+    "11": "./assets/models/product-11.glb",
+    "12": "./assets/models/product-12.glb"
+  },
   "videos": {},
   "backgrounds": {
     "menu": "./assets/bg/menu.webp",
