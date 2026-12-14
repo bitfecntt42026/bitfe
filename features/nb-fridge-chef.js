@@ -869,6 +869,39 @@
     }
   }
 
+  const DEMO_PRESETS = [
+    {
+      id: "chicken_kale",
+      vi: "Ức gà + cải kale",
+      en: "Chicken + kale",
+      zh: "鸡胸肉 + 羽衣甘蓝",
+      ko: "닭가슴살 + 케일",
+      ja: "鶏むね肉 + ケール",
+      chips: ["chicken", "kale"],
+      text: "ức gà, cải kale"
+    },
+    {
+      id: "avo_egg_bread",
+      vi: "Bơ + trứng + bánh mì",
+      en: "Avocado + egg + bread",
+      zh: "牛油果 + 鸡蛋 + 面包",
+      ko: "아보카도 + 달걀 + 빵",
+      ja: "アボカド + 卵 + パン",
+      chips: ["avocado", "egg"],
+      text: "bánh mì nguyên cám"
+    },
+    {
+      id: "light_dinner",
+      vi: "Bữa tối nhẹ < 450 kcal",
+      en: "Light dinner < 450 kcal",
+      zh: "轻食晚餐 < 450 千卡",
+      ko: "가벼운 저녁 < 450 kcal",
+      ja: "軽め夕食 < 450 kcal",
+      chips: ["salad", "avocado"],
+      text: "bữa tối nhẹ dưới 450 kcal"
+    }
+  ];
+
   function buyMissingProduct(productId, btn) {
     const st = M2.getState();
     const prod = st && Array.isArray(st.products) ? st.products.find(p => Number(p.id) === Number(productId)) : null;
@@ -1054,7 +1087,7 @@
               ${(res.detected_ingredients || []).map(x => `<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900">${M2.escHtml(x)}</span>`).join("")}
             </div>
             <span class="rounded-full ${res.source === "ai" ? "bg-[#234d38] text-white" : "bg-amber-100 text-amber-900"} px-2.5 py-0.5 text-[10px] font-bold">
-              ${res.source === "ai" ? "✨ Gemini AI Live" : t5("⚡ Chế độ thông minh nội bộ", "⚡ Smart Offline Chef", "⚡ 本地智能配菜", "⚡ 스마트 로컬 셰프", "⚡ スマートローカル")}
+              ${res.source === "ai" ? "✨ Gemini AI Live" : t5("⚡ Chế độ dự phòng cục bộ", "⚡ Local fallback mode", "⚡ 本地备用推荐", "⚡ 로컬 대체 추천", "⚡ ローカル予備モード")}
             </span>
           </div>
           ${res.chef_note ? `<p class="rounded-xl bg-[#f4faf4] border border-[#cde3cd] px-3 py-2 text-xs text-[#173727]">👨‍🍳 ${M2.escHtml(res.chef_note)}</p>` : ""}
@@ -1100,16 +1133,20 @@
               <div class="rounded-xl border border-[#dce2d4] bg-[#fafcf7] p-3 space-y-2">
                 <p class="text-xs font-bold text-[#173727]">🛍️ ${t5("Mua bù nhanh nguyên liệu / món chuẩn từ Shop:", "Quick restock from NourishBitfe Shop:", "从本店一键补购所缺食材：", "매장에서 부족한 재료 바로 담기:", "ショップから不足食材を追加購入:")}</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  ${missingProds.map(p => `
+                  ${missingProds.map(p => {
+                    const stQty = Number(p.stock_quantity || 0);
+                    const out = stQty <= 0;
+                    return `
                     <div class="flex items-center justify-between gap-2 rounded-xl border border-[#dce2d4] bg-white px-3 py-2 text-xs">
                       <div class="min-w-0">
                         <p class="font-bold text-[#173727] truncate">${M2.escHtml(M2.prodName(p))}</p>
-                        <p class="text-[11px] font-bold text-[#ea580c] tabular-nums">${M2.fmtMoney(M2.effectivePrice(p))}</p>
+                        <p class="text-[11px] text-[#526348] tabular-nums"><span class="font-bold text-[#ea580c]">${M2.fmtMoney(M2.effectivePrice(p))}</span> · ${out ? t5("Hết hàng", "Out of stock", "售罄", "품절", "在庫切れ") : t5(`Còn ${stQty}`, `${stQty} left`, `剩 ${stQty}`, `재고 ${stQty}`, `残${stQty}`)}</p>
                       </div>
-                      <button type="button" data-fc-buy="${p.id}" class="shrink-0 rounded-lg bg-[#234d38] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#173727] cursor-pointer">
-                        + ${t5("Mua bù vào giỏ", "Add to Bag", "一键补购", "장바구니 담기", "カートへ")}
+                      <button type="button" data-fc-buy="${p.id}" ${out ? "disabled" : ""} class="shrink-0 rounded-lg bg-[#234d38] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#173727] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                        + ${t5("Thêm vào giỏ ngay", "Add to bag now", "立即加入购物车", "장바구니 바로 담기", "今すぐカートへ")}
                       </button>
-                    </div>`).join("")}
+                    </div>`;
+                  }).join("")}
                 </div>
               </div>` : ""}
 
@@ -1153,7 +1190,7 @@
                 : `<span class="text-[11px] text-[#526348]">${t5("Chưa nhận diện được nguyên liệu cụ thể", "No specific ingredients detected yet", "暂未识别到具体食材", "구체적인 식재료를 아직 인식하지 못했습니다", "具体的な食材を検出できませんでした")}</span>`}
             </div>
             <span class="rounded-full ${res.source === "ai" ? "bg-[#234d38] text-white" : "bg-amber-100 text-amber-900"} px-2.5 py-0.5 text-[10px] font-bold">
-              ${res.source === "ai" ? "✨ Gemini AI Live" : t5("⚡ Chế độ thông minh nội bộ", "⚡ Smart Offline Chef", "⚡ 本地智能配菜", "⚡ 스마트 로컬 셰프", "⚡ スマートローカル")}
+              ${res.source === "ai" ? "✨ Gemini AI Live" : t5("⚡ Chế độ dự phòng cục bộ", "⚡ Local fallback mode", "⚡ 本地备用推荐", "⚡ 로컬 대체 추천", "⚡ ローカル予備モード")}
             </span>
           </div>
           <p class="rounded-xl bg-[#f4faf4] border border-[#cde3cd] px-3 py-2 text-xs text-[#173727]">
@@ -1195,6 +1232,10 @@
           </div>
 
           <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-[#234d38] mb-1.5">⚡ ${t5("Gợi ý demo 1 chạm:", "1-tap quick demos:", "一键示例推荐:", "원탭 추천 예시:", "ワンタップ例:")}</p>
+            <div class="flex flex-wrap gap-1.5 mb-3">
+              ${DEMO_PRESETS.map(pr => `<button type="button" data-fc-preset="${pr.id}" class="nb-m2-chip !text-[11px] !py-1 !px-3 !border-emerald-300 !bg-emerald-50 !text-[#173727] hover:!bg-emerald-100">✨ ${M2.escHtml(t5(pr.vi, pr.en, pr.zh, pr.ko, pr.ja))}</button>`).join("")}
+            </div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-[#526348] mb-1.5">${t5("Chọn nhanh nguyên liệu có sẵn:", "Quick-pick ingredients:", "快捷选择现有食材:", "재료 빠른 선택:", "手持ち食材をワンタップ選択:")}</p>
             <div class="flex flex-wrap gap-1.5">${chipsHtml}</div>
           </div>
@@ -1234,6 +1275,17 @@
     if (customInp) {
       customInp.oninput = (e) => { fcState.customText = e.target.value || ""; };
     }
+
+    root.querySelectorAll("[data-fc-preset]").forEach(btn => {
+      btn.onclick = () => {
+        const pid = btn.getAttribute("data-fc-preset");
+        const preset = DEMO_PRESETS.find(x => x.id === pid);
+        if (!preset) return;
+        fcState.selectedChips = new Set(preset.chips || []);
+        fcState.customText = preset.text || "";
+        analyzeFridgeIngredients();
+      };
+    });
 
     root.querySelectorAll("[data-fc-chip]").forEach(btn => {
       btn.onclick = () => {
