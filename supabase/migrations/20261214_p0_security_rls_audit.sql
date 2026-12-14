@@ -170,7 +170,7 @@ CREATE POLICY "nb2_orders_select_own_or_staff"
   FOR SELECT
   TO authenticated
   USING (
-    user_id = auth.uid()
+    buyer_id = auth.uid()
     OR public.nb2_is_staff_or_seller()
   );
 
