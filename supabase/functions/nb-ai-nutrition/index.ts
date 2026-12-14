@@ -61,6 +61,13 @@ function summarizeCatalog(catalog: unknown): string {
     protein_g: item.protein_g ?? null,
     carb_g: item.carbohydrate_g ?? item.carb_g ?? null,
     fat_g: item.fat_g ?? null,
+    fiber_g: item.fiber_g ?? null,
+    sugar_g: item.sugar_g ?? null,
+    sodium_mg: item.sodium_mg ?? null,
+    serving_size_g: item.serving_size_g ?? null,
+    vitamins: item.vitamins_vi || item.vitamins_en || item.vitamins || "",
+    nutrition_notes: item.nutrition_notes_vi || item.nutrition_notes_en || item.nutrition_notes || "",
+    is_organic: Boolean(item.is_organic || /huu co|organic/i.test(String(item.name_vi || "") + " " + String(item.description_vi || ""))),
     price_vnd: item.price_vnd ?? null,
     original_price_vnd: item.original_price_vnd ?? null,
     tag_badge: item.tag_badge || "",
@@ -77,7 +84,7 @@ let lastWorkingModel: string | null = null;
 
 async function callGeminiWithFallback(
   apiKey: string,
-  parts: Array<Record<string, unknown>>,
+  contents: Array<{ role: "user" | "model"; parts: Array<Record<string, unknown>> }>,
   systemInstruction: string,
 ): Promise<{ text: string; model: string }> {
   const envModel = Deno.env.get("GEMINI_MODEL")?.trim();
@@ -104,7 +111,7 @@ async function callGeminiWithFallback(
         signal: ac.signal,
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: "user", parts }],
+          contents,
           generationConfig: {
             temperature: 0.4,
             responseMimeType: "application/json",
@@ -213,7 +220,7 @@ Deno.serve(async (req: Request) => {
         { inlineData: { mimeType, data: imageBase64 } },
         { text: `Catalog: ${catalogJson}\nIdentify the dish/ingredients in the photo and match catalog product IDs.` },
       ];
-      const { text } = await callGeminiWithFallback(apiKey, parts, sys);
+      const { text } = await callGeminiWithFallback(apiKey, [{ role: "user", parts }], sys);
       const parsed = safeParseJson<{ matchedIds?: number[]; detectedFood?: string; summary?: string }>(text);
       return jsonResponse({
         matchedIds: Array.isArray(parsed?.matchedIds) ? parsed.matchedIds.map(Number).filter(Number.isFinite) : [],
@@ -241,7 +248,7 @@ Deno.serve(async (req: Request) => {
         text: `User ingredients text: ${ingredientsText || "(see photo)"}\nUser health & allergens: ${healthJson}\nStore catalog: ${catalogJson}`,
       });
 
-      const { text } = await callGeminiWithFallback(apiKey, parts, sys);
+      const { text } = await callGeminiWithFallback(apiKey, [{ role: "user", parts }], sys);
       const parsed = safeParseJson<Record<string, unknown>>(text);
       if (!parsed) {
         return jsonResponse({ error: "Invalid JSON returned from Gemini.", raw: text }, 502);
@@ -256,10 +263,14 @@ Deno.serve(async (req: Request) => {
     // Default mode: "chat"
     const message = String(body?.message || body?.question || "");
     const history = Array.isArray(body?.history) ? body.history.slice(-8) : [];
+    const diaryTodayJson = JSON.stringify(body?.diary_today || {});
     const sys = [
       "You are the NourishBitfe Organics AI Nutrition Assistant.",
-      "Directly answer the user's actual question and intent first — do NOT steer the conversation to weight maintenance or generic TDEE advice unless the user asks about weight/calories/goals.",
-      "Catalog intent rules: if the user asks for bestsellers / popular / top-selling items, prioritize items with tag_badge === 'bestseller' or is_bestseller === true (sorted by rating/reviews); if the user asks for discounts / deals / promotions, prioritize items with original_price_vnd > price_vnd; if the user asks for new arrivals, prioritize items with tag_badge === 'new'.",
+      "Directly answer the user's actual question and intent first — do NOT steer the conversation to weight maintenance or generic TDEE advice unless the user asks about weight/calories/goals/diary.",
+      "Handle negations strictly: e.g., 'no sugar / không đường' means low/zero sugar (sugar_g <= 5); 'no fish / không cá' excludes fish; 'under 70k / dưới 70k' filters price_vnd <= 70000.",
+      "Handle multi-constraint requests simultaneously (e.g., vegan + fat loss + budget) and follow-up turns ('cheaper / rẻ hơn', 'higher protein / nhiều đạm hơn', 'swap dish / đổi món khác') using the multi-turn conversation history.",
+      "Catalog intent rules: if the user asks for bestsellers / popular / top-selling items, prioritize tag_badge === 'bestseller' or is_bestseller === true; if discounts / deals, prioritize original_price_vnd > price_vnd; if new arrivals, prioritize tag_badge === 'new'.",
+      "Use diary_today (kcal/protein consumed and remaining vs TDEE) when giving daily meal advice, and explain briefly with real nutrition reasoning (macro balance, fiber, sugar, sodium) instead of generic lists.",
       "Always respect health.allergens by strictly excluding any catalog item matching user allergens.",
       "If a meal photo is attached, analyze the visible dish and portions to estimate realistic calories and macros in estimated_meal.",
       `Reply in ${targetLang}.`,
@@ -267,20 +278,33 @@ Deno.serve(async (req: Request) => {
       '{"reply":string,"recommended_ids":[number],"estimated_meal":{"name":string,"kcal":number,"protein_g":number,"carb_g":number,"fat_g":number}|null}',
     ].join(" ");
 
-    const parts: Array<Record<string, unknown>> = [];
-    if (imageBase64) {
-      parts.push({ inlineData: { mimeType, data: imageBase64 } });
+    const contents: Array<{ role: "user" | "model"; parts: Array<Record<string, unknown>> }> = [];
+    for (const h of history) {
+      if (!h || typeof h !== "object") continue;
+      const roleRaw = String((h as Record<string, unknown>).role || "");
+      const textRaw = String((h as Record<string, unknown>).text || (h as Record<string, unknown>).content || "").trim();
+      if (!textRaw) continue;
+      contents.push({
+        role: roleRaw === "assistant" || roleRaw === "model" ? "model" : "user",
+        parts: [{ text: textRaw.slice(0, 1200) }],
+      });
     }
-    parts.push({
+
+    const userParts: Array<Record<string, unknown>> = [];
+    if (imageBase64) {
+      userParts.push({ inlineData: { mimeType, data: imageBase64 } });
+    }
+    userParts.push({
       text: [
         `User health & allergens: ${healthJson}`,
-        `Recent conversation: ${JSON.stringify(history)}`,
+        `Today's food diary summary: ${diaryTodayJson}`,
         `Store catalog: ${catalogJson}`,
         `User message: ${message || (imageBase64 ? "Analyze this meal photo and estimate kcal/macros." : "")}`,
       ].join("\n"),
     });
+    contents.push({ role: "user", parts: userParts });
 
-    const { text } = await callGeminiWithFallback(apiKey, parts, sys);
+    const { text } = await callGeminiWithFallback(apiKey, contents, sys);
     const parsed = safeParseJson<{
       reply?: string;
       recommended_ids?: number[];

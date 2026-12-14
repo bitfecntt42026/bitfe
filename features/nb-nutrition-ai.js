@@ -613,22 +613,28 @@
       </div>`;
   }
 
-  // Enhanced AI Nutrition Reply Engine (5 languages + accent-free VN + live catalog + TDEE gap)
+  // Enhanced AI Nutrition Reply Engine (5 languages + multi-intent + negation + follow-up context)
+  let _lastAiCtx = { ids: [], intents: [], maxPrice: null, maxKcal: null, negations: [] };
+
   function buildSmartAiReply(rawQuestion) {
     const qNorm = M2.stripVN(rawQuestion).trim();
     const qRaw = String(rawQuestion || "").trim().toLowerCase();
+    const qBoth = qNorm + " " + qRaw;
 
-    // Handle casual greetings & polite acknowledgments cleanly without dumping a 3-dish table
-    const isGreetingOnly = /^(?:(?:xin )?chao(?: ban| shop| ad| nhe| a| em| anh| chi)?|alo+|hi+|hello+|hey+|good (?:morning|afternoon|evening)|cam on(?: ban| shop| nhieu)?|thanks?(?: you)?|ok(?:e|i|la)?|tam biet|bye+|你好|您好|谢谢|안녕(?:하세요)?|감사(?:합니다)?|こんにちは|おはよう|こんばんは|ありがとう)$/.test(qNorm) ||
-      /^(?:chao|hi|hello|hey)\b[^a-z0-9]*(?:ban|shop|ad|moi nguoi)?[!?. ]*$/.test(qNorm);
+    // 1. Greeting-only check (must NOT swallow real requests like "Chào shop gợi ý món dưới 300 kcal")
+    const hasRequestKeywords = /(goi y|mon|an gi|tu van|kcal|calo|dam|protein|re|gia|duoi|tren|khong|chay|vegan|keto|giam|tang|mua|combo|thuc don|ban chay|khuyen mai|doi mon|it hon|nhieu hon|re hon|recommend|suggest|meal|under|over|without|no |budget|cheap|cheaper|swap|another|protein|carb|sugar|fat)/i.test(qBoth);
+    const isGreetingOnly = !hasRequestKeywords && (
+      /^(?:(?:xin )?chao(?: ban| shop| ad| nhe| a| em| anh| chi)?|alo+|hi+|hello+|hey+|good (?:morning|afternoon|evening)|cam on(?: ban| shop| nhieu)?|thanks?(?: you)?|ok(?:e|i|la)?|tam biet|bye+|你好|您好|谢谢|안녕(?:하세요)?|감사(?:합니다)?|こんにちは|おはよう|こんばんは|ありがとう)$/.test(qNorm) ||
+      /^(?:chao|hi|hello|hey)\b[^a-z0-9]*(?:ban|shop|ad|moi nguoi)?[!?. ]*$/.test(qNorm)
+    );
     if (isGreetingOnly) {
       const targetKcal = (M2.getHealthMetrics().target || 1800);
       const replyGreeting = {
-        vi: `<p class="font-bold text-[#234d38]">🌿 Xin chào bạn! Mình là Trợ lý Dinh dưỡng NourishBitfe Organics.</p><p class="mt-1 text-xs text-[#526348]">Mình có thể gợi ý thực đơn theo mục tiêu của bạn (hiện tại ~<b>${targetKcal} kcal/ngày</b>): thử hỏi <i>"Gợi ý món giảm cân dưới 300 kcal"</i>, <i>"Món giàu đạm tăng cơ"</i>, hoặc <i>"Lập thực đơn 3 bữa hôm nay"</i> nhé!</p>`,
-        en: `<p class="font-bold text-[#234d38]">🌿 Hello! I'm the NourishBitfe Organics Nutrition Assistant.</p><p class="mt-1 text-xs text-[#526348]">I can recommend meals tailored to your goal (~<b>${targetKcal} kcal/day</b>): try asking <i>"Fat-loss meals under 300 kcal"</i>, <i>"High-protein dishes"</i>, or <i>"Plan 3 meals for today"</i>!</p>`,
-        zh: `<p class="font-bold text-[#234d38]">🌿 您好！我是 NourishBitfe Organics 营养助手。</p><p class="mt-1 text-xs text-[#526348]">可根据您的目标（约 <b>${targetKcal} 千卡/天</b>）推荐餐单，欢迎提问减脂、增肌或纯素搭配！</p>`,
-        ko: `<p class="font-bold text-[#234d38]">🌿 안녕하세요! NourishBitfe Organics 영양 어시스턴트입니다.</p><p class="mt-1 text-xs text-[#526348]">목표(약 <b>${targetKcal} kcal/일</b>)에 맞춰 감량·고단백·비건 식단을 추천해 드릴 수 있어요!</p>`,
-        ja: `<p class="font-bold text-[#234d38]">🌿 こんにちは！NourishBitfe Organics 栄養アシスタントです。</p><p class="mt-1 text-xs text-[#526348]">目標（約 <b>${targetKcal} kcal/日</b>）に合わせて、減量・高タンパク・ヴィーガン食をご提案できます！</p>`
+        vi: `<p class="font-bold text-[#234d38]">🌿 Xin chào bạn! Mình là Trợ lý Dinh dưỡng NourishBitfe Organics.</p><p class="mt-1 text-xs text-[#526348]">Mình có thể gợi ý thực đơn theo mục tiêu của bạn (hiện tại ~<b>${targetKcal} kcal/ngày</b>): thử hỏi <i>"Gợi ý món giảm cân dưới 300 kcal"</i>, <i>"Món thuần chay không đường dưới 70k"</i>, hoặc <i>"Món giàu đạm không cá"</i> nhé!</p>`,
+        en: `<p class="font-bold text-[#234d38]">🌿 Hello! I'm the NourishBitfe Organics Nutrition Assistant.</p><p class="mt-1 text-xs text-[#526348]">I can recommend meals tailored to your goal (~<b>${targetKcal} kcal/day</b>): try asking <i>"Fat-loss meals under 300 kcal"</i>, <i>"Vegan low-sugar under 70k"</i>, or <i>"High-protein no fish"</i>!</p>`,
+        zh: `<p class="font-bold text-[#234d38]">🌿 您好！我是 NourishBitfe Organics 营养助手。</p><p class="mt-1 text-xs text-[#526348]">可根据您的目标（约 <b>${targetKcal} 千卡/天</b>）进行多条件推荐，例如：<i>"低卡无糖低于70k"</i> 或 <i>"纯素高蛋白不含鱼"</i>！</p>`,
+        ko: `<p class="font-bold text-[#234d38]">🌿 안녕하세요! NourishBitfe Organics 영양 어시스턴트입니다.</p><p class="mt-1 text-xs text-[#526348]">목표(약 <b>${targetKcal} kcal/일</b>)에 맞춰 다중 조건 추천이 가능합니다. 예: <i>"300kcal 미만 저당 메뉴"</i>, <i>"생선 없는 고단백"</i>!</p>`,
+        ja: `<p class="font-bold text-[#234d38]">🌿 こんにちは！NourishBitfe Organics 栄養アシスタントです。</p><p class="mt-1 text-xs text-[#526348]">目標（約 <b>${targetKcal} kcal/日</b>）に合わせて、<i>「300kcal以下・低糖質」</i>や<i>「魚なしのヴィーガン高タンパク」</i>などをご提案できます！</p>`
       };
       M2.emit3DEvent("nb:ai:replied", { intent: "greeting", recommendedIds: [], totalKcal: 0, language: M2.lang() });
       return replyGreeting;
@@ -644,64 +650,139 @@
       !M2.productHasUserAllergen(p)
     );
 
-    let intent = "balanced";
-    if (/(ban chay|bestseller|best seller|hot|pho bien|noi bat|thinh hanh|duoc ua chuong|热销|爆款|人气|인기|베스트|人気|売れ筋)/.test(qNorm + " " + qRaw)) {
-      intent = "bestseller";
-    } else if (/(giam gia|khuyen mai|uu dai|sale|deal|discount|sap het han|特惠|折扣|할인|특가|セール|割引)/.test(qNorm + " " + qRaw)) {
-      intent = "deals";
-    } else if (/(mon moi|moi nhat|fresh arrival|new arrival|新品|신메뉴|新着)/.test(qNorm + " " + qRaw)) {
-      intent = "new_arrivals";
-    } else if (/(giam can|giam mo|it calo|an kieng|diet|lose|fat loss|low cal|减脂|减肥|低卡|다이어트|감량|저칼로리|減量|ダイエット|低カロリー)/.test(qNorm + " " + qRaw)) {
-      intent = "lose";
-    } else if (/(tang co|tap gym|tap ta|giau dam|protein|muscle|bulk|workout|增肌|高蛋白|健身|근육|단백질|헬스|筋肉|高タンパク|筋トレ)/.test(qNorm + " " + qRaw)) {
-      intent = "muscle";
-    } else if (/(keto|low carb|it tinh bot|khong duong|tieu duong|sugar free|diabetic|生酮|低碳|无糖|키토|저탄수|무설탕|ケト|低糖質|無糖)/.test(qNorm + " " + qRaw)) {
-      intent = "keto";
-    } else if (/(chay|vegan|plant|detox|chat xo|thanh dam|rau cu|素食|纯素|排毒|비건|채식|디톡스|ヴィーガン|植物性|デトックス)/.test(qNorm + " " + qRaw)) {
-      intent = "vegan";
-    } else if (/(hom nay|tdee|nhat ky|con bao nhieu|bu calo|today|diary|remaining|plan|thuc don|今日|今天|计划|오늘|식단|今日|プラン)/.test(qNorm + " " + qRaw)) {
-      intent = "tdee_plan";
-    } else if (/(re|tiet kiem|budget|cheap|gia tot|便宜|划算|가성비|저렴|コスパ|安い)/.test(qNorm + " " + qRaw)) {
-      intent = "budget";
+    // 2. Parse numeric constraints (e.g. "dưới 70k", "dưới 300 kcal", "under 80000")
+    let maxPrice = null;
+    const priceMatch = qNorm.match(/(?:duoi|<=?|under|below|toi da|max)\s*(\d+(?:[.,]\d+)?)\s*(k|nghin|ngan|vnd|d)?\b/);
+    if (priceMatch) {
+      const rawNum = Number(priceMatch[1].replace(",", "."));
+      const unit = priceMatch[2] || "";
+      if (unit === "k" || unit === "nghin" || unit === "ngan") maxPrice = Math.round(rawNum * 1000);
+      else if (rawNum >= 15000) maxPrice = Math.round(rawNum);
+    }
+    let maxKcal = null;
+    const kcalMatch = qNorm.match(/(?:duoi|<=?|under|below|it hon|toi da|max)\s*(\d{2,4})\s*(?:kcal|calo|cal)\b/);
+    if (kcalMatch) {
+      maxKcal = Number(kcalMatch[1]);
     }
 
-    let picks = [];
-    if (intent === "bestseller") {
-      picks = [...avail].sort((a, b) => {
-        const aBest = a.tag_badge === "bestseller" ? 1 : 0;
-        const bBest = b.tag_badge === "bestseller" ? 1 : 0;
-        if (bBest !== aBest) return bBest - aBest;
-        return ((Number(b.review_count) || 0) * 2 + (Number(b.avg_rating) || 0)) - ((Number(a.review_count) || 0) * 2 + (Number(a.avg_rating) || 0));
-      }).slice(0, 3);
-    } else if (intent === "deals") {
-      const dealItems = avail.filter(p => (p.original_price_vnd && p.original_price_vnd > M2.effectivePrice(p)) || M2.effectivePrice(p) < (Number(p.price_vnd) || 0));
-      picks = (dealItems.length ? dealItems : avail).slice(0, 3);
-    } else if (intent === "new_arrivals") {
-      const newItems = avail.filter(p => p.tag_badge === "new");
-      picks = (newItems.length ? newItems : [...avail].sort((a, b) => Number(b.id) - Number(a.id))).slice(0, 3);
-    } else if (intent === "lose") {
-      picks = [...avail].sort((a, b) => (M2.getProductMacros(a).kcal || 999) - (M2.getProductMacros(b).kcal || 999)).slice(0, 3);
-    } else if (intent === "muscle") {
-      picks = [...avail].sort((a, b) => M2.getProductMacros(b).protein - M2.getProductMacros(a).protein).slice(0, 3);
-    } else if (intent === "keto") {
-      picks = [...avail].sort((a, b) => M2.getProductMacros(a).carbs - M2.getProductMacros(b).carbs).slice(0, 3);
-    } else if (intent === "vegan") {
-      const veg = avail.filter(p => !/(ca hoi|salmon|uc ga|chicken|tom|shrimp|thit|beef|pork|trung|egg)/i.test(M2.stripVN(p.name_vi + " " + p.ingredients_vi)));
-      picks = (veg.length ? veg : avail).slice(0, 3);
-    } else if (intent === "budget") {
-      picks = [...avail].sort((a, b) => M2.effectivePrice(a) - M2.effectivePrice(b)).slice(0, 3);
-    } else if (intent === "tdee_plan") {
-      picks = pickGapFillProducts(diaryStats.remaining || 600, Math.max(20, diaryStats.targetPro - diaryStats.tot.pro));
-      if (picks.length < 2) picks = avail.slice(0, 3);
-    } else {
-      // Try keyword match against catalog first
-      const kwMatches = avail.filter(p => {
-        const idx = M2.stripVN([p.name_vi, p.name_en, p.ingredients_vi, p.ingredients_en].join(" "));
-        const tokens = qNorm.split(" ").filter(w => w.length >= 2);
-        return tokens.some(t => idx.includes(t));
-      });
-      picks = (kwMatches.length ? kwMatches : avail).slice(0, 3);
+    // 3. Parse negation clauses (avoid matching "không đường" as wanting "đường")
+    const negationMap = [
+      { key: "sugar", rx: /(?:khong|ko|k|no|free|without|tranh|it)\s*(?:co\s*)?(?:duong|sugar)/i, test: (p) => (Number(p.sugar_g) || 0) <= 5 },
+      { key: "fish", rx: /(?:khong|ko|k|no|without|tranh)\s*(?:co\s*)?(?:ca hoi|ca\b|fish|salmon|tuna)/i, test: (p) => !/(ca hoi|ca ngu|\bca\b|salmon|tuna|fish)/i.test(M2.stripVN(`${p.name_vi} ${p.name_en} ${p.ingredients_vi}`)) },
+      { key: "shellfish", rx: /(?:khong|ko|k|no|without|tranh)\s*(?:co\s*)?(?:tom|cua|hai san|shrimp|shellfish|seafood)/i, test: (p) => !/(tom|cua|muc|hai san|shrimp|crab|prawn|shellfish)/i.test(M2.stripVN(`${p.name_vi} ${p.name_en} ${p.ingredients_vi}`)) },
+      { key: "dairy", rx: /(?:khong|ko|k|no|without|tranh)\s*(?:co\s*)?(?:sua|pho mai|bo sua|dairy|milk|cheese)/i, test: (p) => !/(sua|pho mai|milk|cheese|whey|dairy)/i.test(M2.stripVN(`${p.name_vi} ${p.name_en} ${p.ingredients_vi}`)) },
+      { key: "nuts", rx: /(?:khong|ko|k|no|without|tranh)\s*(?:co\s*)?(?:hat|hanh nhan|oc cho|nut|almond|walnut|cashew)/i, test: (p) => !/(hanh nhan|oc cho|hat dieu|dau phong|almond|walnut|cashew|peanut)/i.test(M2.stripVN(`${p.name_vi} ${p.name_en} ${p.ingredients_vi}`)) },
+      { key: "egg", rx: /(?:khong|ko|k|no|without|tranh)\s*(?:co\s*)?(?:trung|egg)/i, test: (p) => !/(trung|egg)/i.test(M2.stripVN(`${p.name_vi} ${p.name_en} ${p.ingredients_vi}`)) },
+      { key: "gluten", rx: /(?:khong|ko|k|no|without|tranh)\s*(?:co\s*)?(?:gluten|lua mi|banh mi|wheat)/i, test: (p) => !/(gluten|lua mi|banh mi|wheat|barley)/i.test(M2.stripVN(`${p.name_vi} ${p.name_en} ${p.ingredients_vi}`)) },
+      { key: "soy", rx: /(?:khong|ko|k|no|without|tranh)\s*(?:co\s*)?(?:dau nanh|dau hu|soy|tofu)/i, test: (p) => !/(dau nanh|dau hu|tofu|soy|edamame)/i.test(M2.stripVN(`${p.name_vi} ${p.name_en} ${p.ingredients_vi}`)) }
+    ];
+    const activeNegations = negationMap.filter(n => n.rx.test(qBoth));
+
+    // Strip negated phrases before extracting positive intents/keywords
+    let qPos = qNorm;
+    activeNegations.forEach(n => { qPos = qPos.replace(n.rx, " "); });
+
+    // 4. Multi-intent extraction (supports combinations like "thuần chay + giảm cân + tiết kiệm")
+    const intents = [];
+    if (/(ban chay|bestseller|best seller|hot|pho bien|noi bat|thinh hanh|热销|爆款|人气|인기|베스트|人気|売れ筋)/.test(qBoth)) intents.push("bestseller");
+    if (/(giam gia|khuyen mai|uu dai|sale|deal|discount|sap het han|特惠|折扣|할인|특가|セール|割引)/.test(qBoth)) intents.push("deals");
+    if (/(mon moi|moi nhat|fresh arrival|new arrival|新品|신메뉴|新着)/.test(qBoth)) intents.push("new_arrivals");
+    if (/(giam can|giam mo|it calo|an kieng|diet|lose|fat loss|low cal|减脂|减肥|低卡|다이어트|감량|저칼로리|減量|ダイエット|低カロリー)/.test(qBoth)) intents.push("lose");
+    if (/(tang co|tap gym|tap ta|giau dam|protein|muscle|bulk|workout|nhieu dam|增肌|高蛋白|健身|근육|단백질|헬스|筋肉|高タンパク|筋トレ)/.test(qBoth)) intents.push("muscle");
+    if (/(keto|low carb|it tinh bot|tieu duong|sugar free|diabetic|生酮|低碳|无糖|키토|저탄수|무설탕|ケト|低糖質|無糖)/.test(qBoth) || activeNegations.some(n => n.key === "sugar")) intents.push("keto");
+    if (/(chay|vegan|plant|detox|chat xo|thanh dam|rau cu|素食|纯素|排毒|비건|채식|디톡스|ヴィーガン|植物性|デトックス)/.test(qBoth)) intents.push("vegan");
+    if (/(re|tiet kiem|budget|cheap|cheaper|gia tot|便宜|划算|가성비|저렴|コスパ|安い)/.test(qBoth)) intents.push("budget");
+    if (/(hom nay|tdee|nhat ky|con bao nhieu|bu calo|today|diary|remaining|plan|thuc don|今日|今天|计划|오늘|식단|プラン)/.test(qBoth)) intents.push("tdee_plan");
+
+    // 5. Follow-up detection ("rẻ hơn", "ít calo hơn", "nhiều đạm hơn", "đổi món khác")
+    const isSwap = /(doi mon|mon khac|khac di|another|swap|other dish|换一个|其他|다른 메뉴|別メニュー)/.test(qBoth);
+    const isCheaper = /(re hon|cheaper|lower price|更便宜|더 저렴|もっと安い)/.test(qBoth);
+    const isLowerCal = /(it calo hon|nhe hon|lower cal|fewer cal|更低卡|칼로리 낮은|低カロリー)/.test(qBoth);
+    const isHigherPro = /(nhieu dam hon|giau dam hon|more protein|higher protein|更高蛋白|단백질 높은|高タンパク)/.test(qBoth);
+
+    let pool = avail.slice();
+    // Apply hard negation filters
+    activeNegations.forEach(neg => {
+      const next = pool.filter(neg.test);
+      if (next.length) pool = next;
+    });
+    if (intents.includes("vegan")) {
+      const veg = pool.filter(p => !/(ca hoi|salmon|uc ga|chicken|tom|shrimp|thit|beef|pork|trung|egg)/i.test(M2.stripVN(`${p.name_vi} ${p.ingredients_vi}`)));
+      if (veg.length) pool = veg;
     }
+    if (maxPrice !== null) {
+      const within = pool.filter(p => M2.effectivePrice(p) <= maxPrice);
+      if (within.length) pool = within;
+    }
+    if (maxKcal !== null) {
+      const within = pool.filter(p => {
+        const k = M2.getProductMacros(p).kcal;
+        return k > 0 && k <= maxKcal;
+      });
+      if (within.length) pool = within;
+    }
+    if (isSwap && _lastAiCtx.ids.length) {
+      const fresh = pool.filter(p => !_lastAiCtx.ids.includes(p.id));
+      if (fresh.length) pool = fresh;
+    }
+
+    const activeIntents = intents.length ? intents : (_lastAiCtx.intents.length && (isSwap || isCheaper || isLowerCal || isHigherPro) ? _lastAiCtx.intents : ["balanced"]);
+    const intent = activeIntents[0];
+
+    // Multi-constraint scoring
+    const stopWords = new Set(["cho", "toi", "minh", "shop", "chao", "xin", "goi", "mon", "an", "nao", "co", "khong", "voi", "cua", "va", "la", "duoi", "tren", "mot", "cac", "nhe", "ban", "gi", "the", "for", "with", "and", "under", "no", "not", "please"]);
+    const posTokens = qPos.split(/\s+/).filter(w => w.length >= 3 && !stopWords.has(w) && !/^\d+$/.test(w));
+
+    let picks = [];
+    if (intent === "tdee_plan" && activeIntents.length === 1 && !isSwap && !isCheaper && !isLowerCal && !isHigherPro) {
+      picks = pickGapFillProducts(diaryStats.remaining || 600, Math.max(20, diaryStats.targetPro - diaryStats.tot.pro));
+      if (picks.length < 2) picks = pool.slice(0, 3);
+    } else {
+      const scored = pool.map(p => {
+        const m = M2.getProductMacros(p);
+        const price = M2.effectivePrice(p);
+        let score = 0;
+        if (activeIntents.includes("bestseller")) {
+          if (p.tag_badge === "bestseller") score += 40;
+          score += (Number(p.review_count) || 0) * 2 + (Number(p.avg_rating) || 0) * 3;
+        }
+        if (activeIntents.includes("deals")) {
+          if ((p.original_price_vnd && p.original_price_vnd > price) || price < (Number(p.price_vnd) || 0)) score += 45;
+        }
+        if (activeIntents.includes("new_arrivals")) {
+          if (p.tag_badge === "new") score += 45;
+          score += Number(p.id) * 0.2;
+        }
+        if (activeIntents.includes("lose") || isLowerCal) {
+          score += Math.max(0, 600 - (m.kcal || 500)) * 0.12 + (Number(p.fiber_g) || 0) * 2.5;
+        }
+        if (activeIntents.includes("muscle") || isHigherPro) {
+          score += (m.protein || 0) * 2.2;
+        }
+        if (activeIntents.includes("keto")) {
+          score += Math.max(0, 60 - (m.carbs || 30)) * 1.1 + Math.max(0, 15 - (Number(p.sugar_g) || 0)) * 1.5;
+        }
+        if (activeIntents.includes("budget") || isCheaper) {
+          score += Math.max(0, 200000 - price) / 3000;
+        }
+        // Only boost exact whole-word positive matches from non-negated text
+        const hay = M2.stripVN(`${p.name_vi} ${p.name_en}`);
+        posTokens.forEach(tk => {
+          if (hay.includes(tk)) score += 12;
+        });
+        return { p, score };
+      });
+      scored.sort((a, b) => b.score - a.score);
+      picks = scored.slice(0, 3).map(x => x.p);
+    }
+
+    _lastAiCtx = {
+      ids: picks.map(p => p.id),
+      intents: activeIntents,
+      maxPrice,
+      maxKcal,
+      negations: activeNegations.map(n => n.key)
+    };
 
     const totKcal = picks.reduce((s, p) => s + M2.getProductMacros(p).kcal, 0);
     const totPro = picks.reduce((s, p) => s + M2.getProductMacros(p).protein, 0);
@@ -979,6 +1060,22 @@
   ];
 
   window.nbM2ToggleAccountAllergen = function (key) {
+    const _role = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_role === "seller" || _role === "owner" || _role === "staff") {
+      if (typeof window.showToast === "function") {
+        window.showToast(
+          M2.tr5(
+            "Tài khoản Seller/Staff không sử dụng hồ sơ dị ứng cá nhân.",
+            "Seller/Staff accounts do not use personal allergy profiles.",
+            "商家/员工账号不使用个人过敏原档案。",
+            "판매자/직원 계정은 개인 알레르기 프로필을 사용하지 않습니다.",
+            "店舗/スタッフアカウントは個人アレルギー設定を使用しません。"
+          ),
+          "warn"
+        );
+      }
+      return;
+    }
     const h = M2.getHealthMetrics();
     const cur = typeof M2.getMergedAllergens === "function"
       ? [...M2.getMergedAllergens()]
@@ -1803,7 +1900,20 @@
         );
 
     const fallbackBadge = vs.isFallback
-      ? `<span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">⚡ ${tr5("Gợi ý nổi bật · AI ảnh tạm gián đoạn", "Featured picks · Visual AI paused", "人气推荐 · 识图暂歇", "인기 추천 · 이미지 AI 지연", "人気提案・画像AI一時停止")}</span>`
+      ? `<span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">⚡ ${tr5("AI ảnh đang ngoại tuyến · chọn nhanh nhóm món", "Visual AI offline · pick a quick filter", "识图AI离线 · 快捷筛选", "이미지 AI 오프라인 · 빠른 선택", "画像AIオフライン・クイック選択")}</span>`
+      : "";
+
+    const quickChips = vs.isFallback
+      ? `<div class="mt-2 flex flex-wrap gap-1.5">
+          ${[
+            ["meals", "Món chính", "Meals", "主食", "식사", "主食"],
+            ["snacks", "Ăn nhẹ", "Snacks", "轻食零食", "간식", "スナック"],
+            ["supplements", "Bổ sung", "Supplements", "营养补剂", "보충제", "サプリ"],
+            ["ingredients", "Nguyên liệu", "Ingredients", "有机原料", "식재료", "食材"]
+          ].map(([cat, vi, en, zh, ko, ja]) =>
+            `<button type="button" onclick="nbClearVisualSearch();State.category='${cat}';if(typeof nbRefreshShopGrid==='function')nbRefreshShopGrid();" class="nb-m2-chip !py-0.5 !px-2.5 !text-[10.5px]">${tr5(vi, en, zh, ko, ja)}</button>`
+          ).join("")}
+        </div>`
       : "";
 
     return `
@@ -1821,6 +1931,7 @@
             </div>
             ${vs.summary ? `<p class="mt-1 text-xs text-[#526348] leading-relaxed">${escHtml(vs.summary)}</p>` : ""}
             <p class="mt-0.5 text-[11px] font-semibold text-[#234d38]">${matchCountLabel}</p>
+            ${quickChips}
           </div>
         </div>
         <button type="button" onclick="nbClearVisualSearch()" class="nb-tactile-btn-light shrink-0 inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#dce2d4] bg-white px-4 py-1.5 text-xs font-semibold text-[#234d38] hover:border-[#ea580c] hover:text-[#ea580c] cursor-pointer">
@@ -2275,6 +2386,16 @@
             ...hm,
             allergens: mergedAllergens
           };
+          const ds = computeDiaryStats(getActiveDiaryRows());
+          const diaryToday = {
+            date: (st && st.diaryDate) || todayStr(),
+            consumed_kcal: Math.round(ds.tot.kcal),
+            consumed_protein_g: Math.round(ds.tot.pro * 10) / 10,
+            target_kcal: ds.target,
+            remaining_kcal: ds.remaining,
+            remaining_protein_g: Math.max(0, Math.round((ds.targetPro - ds.tot.pro) * 10) / 10),
+            items_logged: (getActiveDiaryRows() || []).length
+          };
           const { data, error } = await invokeEdgeWithTimeout({
             mode: "chat",
             message,
@@ -2282,6 +2403,7 @@
             mimeType: attached ? attached.mimeType : undefined,
             language: curLang(),
             health: healthPayload,
+            diary_today: diaryToday,
             catalog: activeCatalog,
             history
           });

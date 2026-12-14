@@ -2592,15 +2592,11 @@
           <div class="mt-7 flex flex-wrap items-center gap-3 sm:gap-5">
             <span class="text-sm font-medium text-[#526348]">${tr("Số lượng", "Quantity")}</span>
             <div class="flex items-center rounded-full border border-[#dce2d4] bg-white">
-              <button type="button" onclick="updateDetailQty(-1, ${p.stock_quantity || 1})" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" aria-label="decrease">−</button>
+              <button type="button" onclick="updateDetailQty(-1, ${p.stock_quantity || 0}, ${p.id})" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" aria-label="decrease">−</button>
               <span id="nbDetailQtyVal" class="w-10 text-center text-sm font-semibold text-[#234d38] tabular-nums">${State.detailQuantity}</span>
-              <button type="button" onclick="updateDetailQty(1, ${p.stock_quantity || 1})" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer" aria-label="increase">+</button>
+              <button id="nbDetailQtyIncBtn" type="button" onclick="updateDetailQty(1, ${p.stock_quantity || 0}, ${p.id})" ${((State.cart[p.id] || 0) + (State.detailQuantity || 1)) >= p.stock_quantity ? "disabled" : ""} class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg text-[#234d38] hover:bg-[#edf2e7] disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer" aria-label="increase">+</button>
             </div>
-            <span class="rounded-full bg-[#f4f6f0] border border-[#dce2d4] px-2.5 py-1 text-xs font-semibold text-[#526348] tabular-nums">
-              ${p.stock_quantity > 0
-                ? tr(`Còn ${p.stock_quantity} phần`, `${p.stock_quantity} left`, `仅剩 ${p.stock_quantity} 份`, `남은 수량 ${p.stock_quantity}개`, `残り${p.stock_quantity}点`)
-                : tr("Hết hàng", "Out of stock", "已售罄", "품절", "在庫切れ")}
-            </span>
+            ${nbStockBadgeHtml(p)}
           </div>
 
         <button data-nb-magnetic onclick="nbAddToCartWithFly(this, ${p.id}, State.detailQuantity, '${imgSrc(p, 'card')}')" ${(p.stock_quantity <= 0 || sample || isExpired) ? 'disabled' : ''} class="nb-tactile-btn nb-btn-shine mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-3 rounded-full bg-[#234d38] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#173a29] transition-colors disabled:opacity-40 cursor-pointer">
@@ -3309,7 +3305,7 @@
       return `<div class="mb-6 space-y-3 rounded-2xl border border-[#dce2d4] nb-glass-card nb-specular-edge p-4">
         <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-[#234d38]">${nbSvg('bowl')} ${tr("Chế độ ăn", "Diet")}:</span>${Object.entries(NB_DIETS).map(([k, d]) => chip(State.diet.includes(k), `nbToggle('diet','${k}')`, tr(d.vi, d.en))).join("")}</div>
         <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-[#234d38]">${nbSvg('warn')} ${tr("Tránh dị ứng", "Avoid allergens")}:</span>${Object.entries(NB_ALLERGENS).map(([k, a]) => chip(State.avoid.includes(k), `nbToggle('avoid','${k}')`, tr(a.vi, a.en))).join("")}</div>
-        <div class="flex flex-wrap items-center gap-2">${chip(State.inStock, "State.inStock=!State.inStock;nbRefreshShopGrid()", tr("Còn hàng", "In stock"))}${chip(State.onlyWish, "State.onlyWish=!State.onlyWish;nbRefreshShopGrid()", `${nbSvg("heart", "size-3.5 inline-block mr-1 text-rose-500 fill-rose-500")} ${tr("Yêu thích", "Wishlist")} (${State.wishlist.length})`)}${(State.health && State.health.target) ? chip(State.onlyFit, "State.onlyFit=!State.onlyFit;nbRefreshShopGrid()", `${nbSvg("check", "size-3.5 inline-block mr-1")} ${tr("Hợp TDEE & An toàn của tôi", "Fits my TDEE & Allergens", "符合我的TDEE热量与防敏")}`) : ""}
+        <div class="flex flex-wrap items-center gap-2">${chip(State.inStock, "State.inStock=!State.inStock;nbRefreshShopGrid()", tr("Còn hàng", "In stock"))}${chip(State.onlyWish, "State.onlyWish=!State.onlyWish;nbRefreshShopGrid()", `${nbSvg("heart", "size-3.5 inline-block mr-1 text-rose-500 fill-rose-500")} ${tr("Yêu thích", "Wishlist")} (${State.wishlist.length})`)}${(!nbIsStaffOrSeller() && State.health && State.health.target) ? chip(State.onlyFit, "State.onlyFit=!State.onlyFit;nbRefreshShopGrid()", `${nbSvg("check", "size-3.5 inline-block mr-1")} ${tr("Hợp TDEE & An toàn của tôi", "Fits my TDEE & Allergens", "符合我的TDEE热量与防敏")}`) : ""}
           <label class="w-full sm:w-auto sm:ml-auto flex items-center gap-2 text-xs text-[#526348] pt-1 sm:pt-0">${tr("Sắp xếp", "Sort")}<select onchange="State.sort=this.value;if(this.value!=='default'){if(window.NBValueSorter&&typeof window.NBValueSorter.setMode==='function')window.NBValueSorter.setMode('default',{silent:true});State.m2QuickSort='default';}if(typeof window.nbInvalidateFilterCache==='function')window.nbInvalidateFilterCache();nbRefreshShopGrid()" class="min-h-[44px] rounded-full border border-[#dce2d4] bg-white px-3.5 py-2 text-xs">${sorts.map(o => `<option value="${o[0]}" ${State.sort === o[0] ? "selected" : ""}>${tr(o[1], o[2])}</option>`).join("")}</select></label></div>
         <p class="text-xs leading-5 text-[#526348]">${tr("Nhãn chế độ ăn và dị ứng được ước tính tự động từ dữ liệu dinh dưỡng/thành phần của người bán; luôn đọc kỹ thành phần trước khi mua.", "Diet and allergen labels are estimated automatically from seller-supplied data; always read the ingredients before buying.")}</p></div>`;
     }
@@ -3564,10 +3560,18 @@
       State.avoid = a.filter(k => Object.prototype.hasOwnProperty.call(NB_ALLERGENS, k));
     }
 
+    function nbIsStaffOrSeller() {
+      return NB_AUTH_ROLE === "seller" || NB_AUTH_ROLE === "staff" || State.currentRole === "owner" || State.currentRole === "staff";
+    }
+    window.nbIsStaffOrSeller = nbIsStaffOrSeller;
+
     async function nbLoadAuthState() {
       NB_AUTH_USER = null; NB_AUTH_ROLE = null;
       window.NB_AUTH_USER = null; window.NB_AUTH_ROLE = null;
       State.signedIn = false; State.currentRole = "buyer";
+      // Luôn dọn sạch dữ liệu sức khỏe/dị ứng cá nhân cũ khi chuyển đổi hoặc đăng xuất tài khoản
+      State.health = {}; State.healthForm = null; State.healthResult = null; State.weekPlan = null;
+      State._avoidInit = false; State.avoid = []; State.onlyFit = false;
       if (!NB_SUPABASE_READY) return;
       const { data: { session }, error } = await NB_SUPABASE.auth.getSession();
       if (error) console.error("Could not get session:", error);
@@ -3576,9 +3580,7 @@
       State.signedIn = !!NB_AUTH_USER;
       if (!NB_AUTH_USER) {
         State.profile = { display_name: "", email: "", phone: "", shipping_address_line1: "", shipping_ward: "", shipping_district: "", shipping_city: "", shipping_postal_code: "" };
-        State.health = {}; State.healthForm = null; State.healthResult = null; State.weekPlan = null;
-        State.orders = []; State.diary = []; State.coupon = null; State.couponInfo = null;
-        State._avoidInit = false; State.avoid = [];
+        State.orders = []; State.diary = []; State.diary7Days = []; State.coupon = null; State.couponInfo = null;
         nbLoadUserScopedStorage("guest");
         return;
       }
@@ -3613,9 +3615,18 @@
         shipping_city: data.shipping_city || "",
         shipping_postal_code: data.shipping_postal_code || ""
       };
-      State.health = (data.health && typeof data.health === "object" && !Array.isArray(data.health)) ? data.health : {};
-      State._avoidInit = false;
-      nbApplyHealthToFilters();
+      if (NB_AUTH_ROLE === "seller" || NB_AUTH_ROLE === "staff") {
+        State.health = {};
+        State.healthForm = null;
+        State.healthResult = null;
+        State.weekPlan = null;
+        State.avoid = [];
+        State.onlyFit = false;
+      } else {
+        State.health = (data.health && typeof data.health === "object" && !Array.isArray(data.health)) ? data.health : {};
+        State._avoidInit = false;
+        nbApplyHealthToFilters();
+      }
     }
 
     async function nbReloadAll() {
@@ -3777,6 +3788,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     // V2-B. DANH MỤC SẢN PHẨM: dị ứng, thẻ sản phẩm, so sánh, đánh giá, BMI, thực đơn, trợ lý
     // ============================================================================
     function nbUserAllergens() {
+      if (nbIsStaffOrSeller()) return [];
       return State.health && Array.isArray(State.health.allergens) ? State.health.allergens.filter(k => NB_ALLERGENS[k]) : [];
     }
 
@@ -3807,6 +3819,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     }).join(", "));
 
     function nbFit(p) {
+      if (nbIsStaffOrSeller()) return { kind: "none" };
       const conflicts = nbAllergens(p).filter(k => nbUserAllergens().includes(k));
       if (conflicts.length) return { kind: "warn", conflicts };
       const h = State.health;
@@ -3823,6 +3836,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       return { kind: "none" };
     }
     function nbFitBadge(p) {
+      if (nbIsStaffOrSeller()) return "";
       const f = nbFit(p);
       if (f.kind === "warn") return `<span class="rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-800">${nbSvg('warn')} ${nbT("Có chất bạn dị ứng", "Contains your allergen", "含有您过敏的成分", "알레르기 유발 성분 포함", "アレルゲンを含みます")}: ${nbAllergenNames(f.conflicts)}</span>`;
       if (f.kind === "fit") return `<span class="rounded-full bg-[#dff0d8] px-2 py-0.5 font-semibold text-[#2f6b3f]">✓ ${nbT(f.vi, f.en, f.zh, f.ko, f.ja)}</span>`;
@@ -3834,9 +3848,31 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       return `<span class="text-[12px] font-semibold text-amber-600" title="${p.avg_rating}/5">${nbStars(p.avg_rating)}</span> <span class="text-xs text-[#526348]">${p.avg_rating} (${p.review_count})</span>`;
     }
 
-        // Quick View Modal & Detail Stock Warnings
-        function nbWarnStockCap(maxStock) {
+        // Quick View Modal & Detail Stock Warnings (Check 13)
+        function nbWarnStockCap(maxStock, inCart = 0, requested = 0) {
       const cap = Math.max(0, Number(maxStock) || 0);
+      const cur = Math.max(0, Number(inCart) || 0);
+      const rem = Math.max(0, cap - cur);
+      if (cur > 0 && rem > 0 && requested > rem) {
+        showToast(tr(
+          `Kho còn ${cap} phần (giỏ đã có ${cur}). Bạn chỉ có thể thêm tối đa ${rem} phần nữa.`,
+          `Stock has ${cap} (${cur} already in bag). You can add at most ${rem} more.`,
+          `库存共 ${cap} 份（购物车已有 ${cur} 份）。最多还能添加 ${rem} 份。`,
+          `재고 ${cap}개 (장바구니 ${cur}개). 최대 ${rem}개까지만 추가할 수 있습니다.`,
+          `在庫は${cap}点（カートに${cur}点）です。あと最大${rem}点まで追加できます。`
+        ), "warn");
+        return;
+      }
+      if (cur > 0 && rem === 0) {
+        showToast(tr(
+          `Bạn đã đạt tối đa tồn kho (${cur}/${cap} phần trong giỏ).`,
+          `You already have the maximum stock in your bag (${cur}/${cap}).`,
+          `已达库存上限（购物车 ${cur}/${cap} 份）。`,
+          `장바구니에 재고 최대 수량(${cur}/${cap}개)이 담겼습니다.`,
+          `カート内の数量が在庫上限（${cur}/${cap}点）に達しています。`
+        ), "warn");
+        return;
+      }
       showToast(tr(
         `Món này chỉ còn ${cap} phần trong kho.`,
         `Only ${cap} left in stock.`,
@@ -3845,27 +3881,63 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         `こちらの商品は残り${cap}点です。`
       ), "warn");
     }
-        function updateDetailQty(delta, maxStock) {
-      const cap = Math.max(1, Number(maxStock) || 1);
+        function nbStockBadgeHtml(p) {
+      if (!p || isSample(p) || State.demo) return "";
+      const stock = Math.max(0, Number(p.stock_quantity) || 0);
+      const inCart = Math.max(0, Number((State.cart && State.cart[p.id]) || 0));
+      if (stock <= 0) {
+        return `<p class="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">⛔ ${tr("Hết hàng", "Out of stock", "已售罄", "품절", "在庫切れ")}</p>`;
+      }
+      if (inCart >= stock) {
+        return `<p class="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">⚠️ ${tr(`Đã đạt tối đa trong giỏ (${inCart}/${stock})`, `Max in bag (${inCart}/${stock})`, `已达上限 (${inCart}/${stock})`, `최대 수량 담김 (${inCart}/${stock})`, `上限到達 (${inCart}/${stock})`)}</p>`;
+      }
+      if (stock <= 5) {
+        return `<div class="mt-1.5">
+          <div class="flex items-center justify-between gap-1 text-[11px] font-semibold text-amber-800 mb-0.5">
+            <span>🔥 ${tr(`Sắp hết · còn ${stock} phần`, `Low stock · ${stock} left`, `仅剩 ${stock} 份`, `품절 임박 · ${stock}개`, `残りわずか · ${stock}点`)}${inCart > 0 ? ` · ${tr(`giỏ ${inCart}`, `bag ${inCart}`, `已加 ${inCart}`, `담김 ${inCart}`, `カート${inCart}`)}` : ""}</span>
+          </div>
+          <div class="h-1.5 w-full overflow-hidden rounded-full bg-amber-100">
+            <div class="h-full rounded-full bg-amber-500" style="width:${Math.min(100, stock * 18)}%"></div>
+          </div>
+        </div>`;
+      }
+      return `<p class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#2f5b42] tabular-nums">📦 ${tr(`Còn ${stock} phần`, `${stock} left`, `剩余 ${stock} 份`, `재고 ${stock}개`, `残り${stock}点`)}${inCart > 0 ? ` · ${tr(`trong giỏ: ${inCart}`, `in bag: ${inCart}`, `购物车: ${inCart}`, `장바구니: ${inCart}`, `カート: ${inCart}`)}` : ""}</p>`;
+    }
+        function updateDetailQty(delta, maxStock, productId) {
+      const pid = Number(productId || State.detailId || 0);
+      const inCart = pid ? Math.max(0, Number((State.cart && State.cart[pid]) || 0)) : 0;
+      const cap = Math.max(0, Number(maxStock) || 0);
+      const rem = Math.max(0, cap - inCart);
       const cur = Number(State.detailQuantity) || 1;
-      if (delta > 0 && cur >= cap) {
-        nbWarnStockCap(cap);
+      if (delta > 0 && cur >= rem) {
+        nbWarnStockCap(cap, inCart, cur + delta);
+        const incBtn = document.getElementById("nbDetailQtyIncBtn");
+        if (incBtn) incBtn.disabled = true;
         return;
       }
-      State.detailQuantity = Math.max(1, Math.min(cap, cur + delta));
+      State.detailQuantity = rem > 0 ? Math.max(1, Math.min(rem, cur + delta)) : 0;
       const q = document.getElementById("nbDetailQtyVal");
       if (q) q.textContent = State.detailQuantity;
+      const incBtn = document.getElementById("nbDetailQtyIncBtn");
+      if (incBtn) incBtn.disabled = rem <= 0 || State.detailQuantity >= rem;
     }
-        function updateQuickViewQty(delta, maxStock) {
-      const cap = Math.max(1, Number(maxStock) || 1);
+        function updateQuickViewQty(delta, maxStock, productId) {
+      const pid = Number(productId || State.quickViewId || 0);
+      const inCart = pid ? Math.max(0, Number((State.cart && State.cart[pid]) || 0)) : 0;
+      const cap = Math.max(0, Number(maxStock) || 0);
+      const rem = Math.max(0, cap - inCart);
       const cur = Number(State.quickViewQty) || 1;
-      if (delta > 0 && cur >= cap) {
-        nbWarnStockCap(cap);
+      if (delta > 0 && cur >= rem) {
+        nbWarnStockCap(cap, inCart, cur + delta);
+        const incBtn = document.getElementById("qvQtyIncBtn");
+        if (incBtn) incBtn.disabled = true;
         return;
       }
-      State.quickViewQty = Math.max(1, Math.min(cap, cur + delta));
+      State.quickViewQty = rem > 0 ? Math.max(1, Math.min(rem, cur + delta)) : 0;
       const el = document.getElementById("qvQtyValue");
       if (el) el.textContent = State.quickViewQty;
+      const incBtn = document.getElementById("qvQtyIncBtn");
+      if (incBtn) incBtn.disabled = rem <= 0 || State.quickViewQty >= rem;
     }
 
         function renderMacroSplitBar(p) {
@@ -4140,15 +4212,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                 <div class="mt-5 pt-3.5 border-t border-[#e3e7db] flex flex-wrap items-center gap-2.5">
                   <!-- Bộ chọn số lượng -->
                   <div class="inline-flex items-center rounded-xl border border-[#dce2d4] bg-[#f4f6f0] p-1 shadow-2xs">
-                    <button type="button" onclick="updateQuickViewQty(-1, ${p.stock_quantity || 1})" class="flex size-8 items-center justify-center rounded-lg bg-white text-[#234d38] font-bold shadow-2xs hover:bg-[#e8f5e9] cursor-pointer" aria-label="Decrease">−</button>
-                    <span id="qvQtyValue" class="w-8 text-center text-xs font-bold text-[#234d38]">${State.quickViewQty || 1}</span>
-                    <button type="button" onclick="updateQuickViewQty(1, ${p.stock_quantity || 1})" class="flex size-8 items-center justify-center rounded-lg bg-white text-[#234d38] font-bold shadow-2xs hover:bg-[#e8f5e9] cursor-pointer" aria-label="Increase">+</button>
+                    <button type="button" onclick="updateQuickViewQty(-1, ${p.stock_quantity || 0}, ${p.id})" class="flex size-8 items-center justify-center rounded-lg bg-white text-[#234d38] font-bold shadow-2xs hover:bg-[#e8f5e9] cursor-pointer" aria-label="Decrease">−</button>
+                    <span id="qvQtyValue" class="w-8 text-center text-xs font-bold text-[#234d38] tabular-nums">${State.quickViewQty || 1}</span>
+                    <button id="qvQtyIncBtn" type="button" onclick="updateQuickViewQty(1, ${p.stock_quantity || 0}, ${p.id})" ${((State.cart[p.id] || 0) + (State.quickViewQty || 1)) >= p.stock_quantity ? "disabled" : ""} class="flex size-8 items-center justify-center rounded-lg bg-white text-[#234d38] font-bold shadow-2xs hover:bg-[#e8f5e9] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer" aria-label="Increase">+</button>
                   </div>
-                  <span class="rounded-full bg-[#f4f6f0] border border-[#dce2d4] px-2.5 py-1 text-[11px] font-semibold text-[#526348] tabular-nums">
-                    ${p.stock_quantity > 0
-                      ? tr(`Còn ${p.stock_quantity} phần`, `${p.stock_quantity} left`, `仅剩 ${p.stock_quantity} 份`, `남은 수량 ${p.stock_quantity}개`, `残り${p.stock_quantity}点`)
-                      : tr("Hết hàng", "Out of stock", "已售罄", "품절", "在庫切れ")}
-                  </span>
+                  ${nbStockBadgeHtml(p)}
 
                   <!-- Nút thêm vào giỏ -->
                   <button data-nb-magnetic onclick="nbAddToCartWithFly(this, ${p.id}, State.quickViewQty || 1, '${imgSrc(p, 'card')}', true)" ${unavailable ? 'disabled' : ''} 
@@ -4562,16 +4630,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                 <span>${tr("Thêm", "Add", "加入")}</span>
               </button>
             </div>
-            ${unavailable ? `<p class="mt-1.5 text-xs text-red-700">${sample ? nbT("Mẫu minh họa · không thể mua", "Sample only · not for sale", "仅供样品展示") : (p.stock_quantity <= 0 ? nbT("Hết hàng", "Out of stock", "已售罄") : nbT("Chế độ xem thử", "Preview mode", "预览模式"))}</p>` : (low ? `
-              <div class="mt-2">
-                <div class="flex items-center justify-between text-[11px] font-semibold text-amber-700 mb-0.5">
-                  <span>${nbT("Sắp hết · còn " + p.stock_quantity + " phần", "Low stock · " + p.stock_quantity + " left", "仅剩 " + p.stock_quantity + " 份")}</span>
-                </div>
-                <div class="h-1.5 w-full overflow-hidden rounded-full bg-amber-100">
-                  <div class="h-full rounded-full bg-amber-500" style="width:${Math.min(100, p.stock_quantity * 18)}%"></div>
-                </div>
-              </div>
-            ` : "")}
+            ${unavailable ? `<p class="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">${sample ? nbT("Mẫu minh họa · không thể mua", "Sample only · not for sale", "仅供样品展示") : (p.stock_quantity <= 0 ? nbT("⛔ Hết hàng", "⛔ Out of stock", "⛔ 已售罄", "⛔ 품절", "⛔ 在庫切れ") : nbT("Chế độ xem thử", "Preview mode", "预览模式"))}</p>` : nbStockBadgeHtml(p)}
           </div>
         </article>`;
     }
@@ -5229,7 +5288,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               <div class="nb-metric-card-3d rounded-2xl p-5"><p class="text-xs text-[#526348]">${nbSvg("droplet", "size-3.5 inline-block align-middle")} ${nbT("Nước gợi ý / ngày", "Water / day")}</p><p class="mt-2 text-xl font-semibold text-[#234d38] tabular-nums"><span data-nb-animate-num="${res.waterL}" data-nb-decimals="1">${res.waterL}</span> L</p></div>
             </div>
             <div class="mt-4 flex flex-wrap items-center gap-2.5">
-              ${NB_AUTH_USER && NB_AUTH_ROLE !== "seller" ? `<button onclick="saveHealthProfile()" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#234d38] bg-white px-5 py-2.5 text-xs font-semibold text-[#234d38] hover:bg-[#edf2e7] transition-colors">${nbSvg("check", "size-4 inline-block align-middle")} ${nbT("Lưu vào hồ sơ (dùng để cảnh báo dị ứng & gợi ý món)", "Save to profile (used for allergen warnings & suggestions)")}</button>` : ""}
+              ${NB_AUTH_USER && !nbIsStaffOrSeller() ? `<button onclick="saveHealthProfile()" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#234d38] bg-white px-5 py-2.5 text-xs font-semibold text-[#234d38] hover:bg-[#edf2e7] transition-colors">${nbSvg("check", "size-4 inline-block align-middle")} ${nbT("Lưu vào hồ sơ (dùng để cảnh báo dị ứng & gợi ý món)", "Save to profile (used for allergen warnings & suggestions)")}</button>` : ""}
               <button type="button" onclick="printHealthPlan()" class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#234d38] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#193a2a] transition-colors shadow-xs">
                 ${nbSvg("printer", "size-4")} ${tr("In / Lưu PDF Thực đơn & Chỉ số", "Print / Save PDF Health Plan", "打印 / 保存健康档案PDF", "PDF 저장 / 인쇄", "PDF保存・印刷")}
               </button>
@@ -5243,6 +5302,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     function calculateHealthMetrics(e) {
       e.preventDefault();
+      if (nbIsStaffOrSeller()) {
+        showToast(tr("Tài khoản Seller/Staff không sử dụng hồ sơ sức khỏe cá nhân của người mua.", "Seller/Staff accounts do not use personal buyer health profiles.", "商家/员工账号不使用个人健康档案。", "판매자/직원 계정은 개인 건강 프로필을 사용하지 않습니다.", "店舗/スタッフアカウントは個人健康プロフィールを使用しません。"), "warn");
+        return;
+      }
       const num = id => Number(document.getElementById(id).value);
       const age = num("h_age"), hCm = num("h_height"), wKg = num("h_weight"), act = num("h_act");
       const sex = document.getElementById("h_sex").value;
@@ -7183,10 +7246,15 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         showNotice("Sản phẩm này không thể đặt mua (mẫu, hết hạn hoặc hết hàng).", "This item cannot be purchased (sample, expired or out of stock).", true);
         return false;
       }
-      const cur = State.cart[id] || 0;
-      if (cur >= p.stock_quantity) { showNotice("Bạn đã chọn hết số lượng còn trong kho.", "You already have all remaining stock in your bag.", true); return false; }
+      const cur = Math.max(0, Number(State.cart[id]) || 0);
+      const reqQty = Math.max(1, Math.round(Number(qty) || 1));
+      const remainingCanAdd = Math.max(0, p.stock_quantity - cur);
+      if (remainingCanAdd <= 0 || reqQty > remainingCanAdd) {
+        nbWarnStockCap(p.stock_quantity, cur, reqQty);
+        return false;
+      }
       const isNewInCart = !(id in State.cart) || !State.cart[id];
-      State.cart[id] = Math.min(p.stock_quantity, cur + qty);
+      State.cart[id] = cur + reqQty;
       if (isNewInCart || State.cartSelection[id] === undefined) State.cartSelection[id] = true;
       saveStorage();
       if (State.route === "shop" || State.route === "detail") {
@@ -7211,8 +7279,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     function updateCartQty(id, delta) {
       const p = State.products.find(x => x.id === Number(id));
       const cur = State.cart[id] || 0;
-      if (delta > 0 && p && cur >= p.stock_quantity) {
-        nbWarnStockCap(p.stock_quantity);
+      if (delta > 0 && p && (cur + delta) > p.stock_quantity) {
+        nbWarnStockCap(p.stock_quantity, cur, delta);
         return;
       }
       let next = cur + delta;

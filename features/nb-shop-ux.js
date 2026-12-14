@@ -2270,6 +2270,13 @@
   }
 
   window.nbToggleQuickAllergen = function (key) {
+    const _role = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_role === "seller" || _role === "owner" || _role === "staff") {
+      if (typeof window.showToast === "function") {
+        window.showToast(tr5("Tài khoản Seller/Staff không sử dụng hồ sơ dị ứng cá nhân.", "Seller/Staff accounts do not use personal allergy profiles.", "商家/员工账号不使用个人过敏原档案。", "판매자/직원 계정은 개인 알레르기 프로필을 사용하지 않습니다.", "店舗/スタッフアカウントは個人アレルギー設定を使用しません。"), "warn");
+      }
+      return;
+    }
     const curMerged = getMergedAllergens();
     const wasActive = curMerged.includes(key);
     _quickAllergens = loadQuickAllergens();
@@ -2516,6 +2523,8 @@
       const prevShop = window.renderShop;
       const wrappedShop = function () {
         let html = prevShop.apply(this, arguments) || "";
+        const _r = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+        if (_r === "seller" || _r === "owner" || _r === "staff") return html;
         // Compact 2-button USP quick-access pill bar right before #nbPromoBannerBox (aligned cleanly inside #catalog)
         if (html.indexOf("nbUspQuickBar") === -1 && typeof window.nbBuildUspQuickBarHtml === "function") {
           const promoAnchor = '<div id="nbPromoBannerBox"';
@@ -2652,6 +2661,8 @@
   };
 
   window.nbBuildPersonalizationDockHtml = function () {
+    const _r = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_r === "seller" || _r === "owner" || _r === "staff") return "";
     const M2 = window.NBM2;
     const t5 = M2 ? M2.tr5 : (vi, en) => en || vi;
     const hm = M2 && typeof M2.getHealthMetrics === "function" ? M2.getHealthMetrics() : { hasProfile: false };
@@ -2747,6 +2758,8 @@
   }
 
   window.nbBuildUspQuickBarHtml = function () {
+    const _r = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_r === "seller" || _r === "owner" || _r === "staff") return "";
     const M2 = window.NBM2;
     const t5 = M2 ? M2.tr5 : (vi, en) => en || vi;
     return `

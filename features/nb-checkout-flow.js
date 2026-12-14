@@ -1187,23 +1187,35 @@
 
         <!-- Item List -->
         <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3">
-          ${s.items.length ? s.items.map(it => `
+          ${s.items.length ? s.items.map(it => {
+            const stock = Math.max(0, Number(it.stock_quantity) || 0);
+            const atCap = it.quantity >= stock;
+            const stockLbl = stock <= 0
+              ? t5("⛔ Hết hàng", "⛔ Out of stock", "⛔ 已售罄", "⛔ 품절", "⛔ 在庫切れ")
+              : atCap
+                ? t5(`⚠️ Tối đa (${it.quantity}/${stock})`, `⚠️ Max (${it.quantity}/${stock})`, `⚠️ 上限 (${it.quantity}/${stock})`, `⚠️ 최대 (${it.quantity}/${stock})`, `⚠️ 上限 (${it.quantity}/${stock})`)
+                : stock <= 5
+                  ? t5(`🔥 Sắp hết · còn ${stock}`, `🔥 Low · ${stock} left`, `🔥 仅剩 ${stock}`, `🔥 품절 임박 · ${stock}`, `🔥 残り ${stock}`)
+                  : t5(`📦 Còn ${stock} phần`, `📦 ${stock} left`, `📦 剩余 ${stock} 份`, `📦 재고 ${stock}개`, `📦 残り${stock}点`);
+            return `
             <div class="flex items-center gap-3 rounded-2xl border border-[#dce2d4] bg-white p-3">
               <img src="${escHtml(prodImg(it))}" alt="${escHtml(prodName(it))}" loading="lazy" decoding="async"
                 onclick="nbCloseQuickBagDrawer();navigate('detail', ${it.id})" class="size-14 shrink-0 rounded-xl object-cover cursor-pointer">
               <div class="min-w-0 flex-1">
                 <p class="truncate text-xs sm:text-sm font-bold text-[#173727]">${escHtml(prodName(it))}</p>
-                <p class="text-[11px] text-[#526348] tabular-nums">${Math.round((Number(it.calories_kcal) || 0) * it.quantity)} kcal · ${Math.round((Number(it.protein_g) || 0) * it.quantity * 10) / 10}g P · ${t5(`Còn ${it.stock_quantity} phần`, `${it.stock_quantity} left`, `仅剩 ${it.stock_quantity} 份`, `재고 ${it.stock_quantity}개`, `残り${it.stock_quantity}点`)}</p>
+                <p class="text-[11px] text-[#526348] tabular-nums">${Math.round((Number(it.calories_kcal) || 0) * it.quantity)} kcal · ${Math.round((Number(it.protein_g) || 0) * it.quantity * 10) / 10}g P</p>
+                <p class="text-[10.5px] font-semibold ${atCap || stock <= 5 ? "text-amber-800" : "text-[#2f5b42]"} tabular-nums">${stockLbl}</p>
                 <p class="text-xs font-extrabold text-[#ea580c] mt-0.5 tabular-nums">${fmtMoney(it.price_vnd * it.quantity)}</p>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" onclick="nbQuickBagAdjust(${it.id}, -1)" aria-label="Decrease"
                   class="inline-flex size-9 items-center justify-center rounded-full border border-[#dce2d4] bg-[#fafaf5] text-sm font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">−</button>
                 <span class="w-6 text-center text-xs font-extrabold text-[#173727] tabular-nums">${it.quantity}</span>
-                <button type="button" onclick="nbQuickBagAdjust(${it.id}, 1)" aria-label="Increase"
-                  class="inline-flex size-9 items-center justify-center rounded-full border border-[#dce2d4] bg-[#fafaf5] text-sm font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">+</button>
+                <button type="button" onclick="nbQuickBagAdjust(${it.id}, 1)" aria-label="Increase" ${atCap ? "disabled" : ""}
+                  class="inline-flex size-9 items-center justify-center rounded-full border border-[#dce2d4] bg-[#fafaf5] text-sm font-bold text-[#234d38] hover:bg-[#e8f5e9] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">+</button>
               </div>
-            </div>`).join("") : `
+            </div>`;
+          }).join("") : `
             <div class="rounded-2xl border border-dashed border-[#cfd9c7] bg-white p-8 text-center text-sm text-[#526348]">
               ${t5("Giỏ hàng của bạn đang trống.", "Your bag is currently empty.", "您的购物袋为空。", "장바구니가 비어 있습니다.", "バッグは空です。")}
             </div>`}

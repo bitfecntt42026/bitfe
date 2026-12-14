@@ -1712,12 +1712,9 @@
                         </div>
                       </div>
                       
-                      <!-- Đánh giá sao & nút xóa bình luận -->
-                      <div class="flex items-center gap-3 shrink-0">
+                      <!-- Đánh giá sao -->
+                      <div class="flex items-center gap-2 shrink-0">
                         <span class="font-bold text-amber-600 text-sm">${nbStars(r.rating)} (${Number(r.rating)}/5)</span>
-                        <button type="button" onclick="sellerDeleteCustomerReview('${esc(String(r.id))}', ${r.product_id}, ${r.order_id || 'null'})" class="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-red-200 bg-red-50/60 px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-100 transition-colors cursor-pointer" title="${tr("Xóa bình luận này của khách", "Delete customer review", "删除该客户评价")}">
-                          ${nbSvg('trash', 'size-3')} ${tr("Xóa bình luận", "Delete review", "删除评价", "후기 삭제", "レビュー削除")}
-                        </button>
                       </div>
                     </div>
 
@@ -1727,6 +1724,13 @@
                         <p class="leading-relaxed">${esc(r.comment)}</p>
                       </div>
                     ` : `<p class="mt-2 text-xs italic text-[#8c9488]">${tr("(Khách không để lại nhận xét chữ)", "(No written comment)", "(无文字评价)")}</p>`}
+
+                    <!-- Vùng kiểm duyệt tách biệt (Xóa đánh giá khách) -->
+                    <div class="mt-2.5 flex justify-end">
+                      <button type="button" onclick="sellerDeleteCustomerReview('${esc(String(r.id))}', ${r.product_id}, ${r.order_id || 'null'})" class="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 transition-colors cursor-pointer" title="${tr("Xóa đánh giá khách", "Delete customer review", "删除客户评价", "고객 후기 삭제", "顧客レビュー削除")}">
+                        ${nbSvg('trash', 'size-3.5')} ${tr("Xóa đánh giá khách", "Delete customer review", "删除客户评价", "고객 후기 삭제", "顧客レビュー削除")}
+                      </button>
+                    </div>
 
                     <!-- Phản hồi của Shop -->
                     ${r.seller_reply ? `
@@ -1910,9 +1914,10 @@
             </div>
           </div>
           <fieldset class="rounded-xl border border-[#ecd9b0] bg-[#fbf5e4] p-4">
-            <legend class="px-2 text-sm font-semibold text-[#6b5320]">${nbSvg('warn')} ${nbT("Chất gây dị ứng", "Allergens")}</legend>
+            <legend class="px-2 text-sm font-semibold text-[#6b5320]">${nbSvg('warn')} ${nbT("Khai báo chất gây dị ứng của sản phẩm (hiển thị cho khách mua)", "Product Allergen Declaration (shown to buyers)", "商品过敏原声明（向买家展示）", "상품 알레르기 유발 성분 표시 (구매자 노출)", "商品のアレルゲン表示（購入者向け）")}</legend>
+            <p class="mb-2 text-xs text-[#6b5320]/90">${nbT("Lưu ý: Đây là thông tin thành phần dị ứng của món ăn đang bán, KHÔNG phải hồ sơ dị ứng cá nhân của bạn.", "Note: This declares allergens in the dish being sold, NOT your personal allergy profile.", "提示：此处用于声明在售餐品的致敏成分，而非您的个人过敏档案。", "참고: 판매 중인 메뉴의 알레르기 성분 표시이며 개인 알레르기 프로필이 아닙니다.", "注意：これは販売商品のアレルゲン情報であり、ご自身の個人設定ではありません。")}</p>
             <label class="mb-3 inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-[#6b5320]"><input id="ed_al_declared" type="checkbox" ${declared ? "checked" : ""} class="size-4"> ${nbT("Tôi đã kiểm tra thành phần và XÁC NHẬN danh sách bên dưới (không tick: hệ thống chỉ đoán tự động từ chữ trong thành phần, có thể sai)", "I checked the recipe and CONFIRM the list below (unchecked: the system only guesses from the ingredient text and may be wrong)")}</label>
-            <div class="flex flex-wrap gap-2">${Object.entries(NB_ALLERGENS).map(([k, a]) => `<label class="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#dccb97] bg-white px-3.5 py-2 text-xs"><input type="checkbox" class="ed_allergen size-4" value="${k}" ${(declared ? e.allergens_declared : nbAllergens(e)).includes(k) ? "checked" : ""}> ${esc(tr(a.vi, a.en))}</label>`).join("")}</div>
+            <div class="flex flex-wrap gap-2">${Object.entries(NB_ALLERGENS).map(([k, a]) => `<label class="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-[#dccb97] bg-white px-3.5 py-2 text-xs"><input type="checkbox" class="ed_allergen size-4" value="${k}" ${(declared ? e.allergens_declared : nbAllergens(e)).includes(k) ? "checked" : ""}> ${esc(tr(a.vi, a.en, a.zh, a.ko, a.ja))}</label>`).join("")}</div>
           </fieldset>
           <label class="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm"><input id="ed_active" type="checkbox" class="size-4" ${e.is_active !== false ? "checked" : ""}> ${nbT("Đang bán (hiện trên cửa hàng)", "Active (visible in the shop)")}</label>
           <button type="submit" class="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#234d38] px-6 py-3 text-sm font-semibold text-white hover:bg-[#173a29] transition-colors">${nbT("Lưu sản phẩm", "Save product")}</button>
