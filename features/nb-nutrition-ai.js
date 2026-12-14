@@ -3470,8 +3470,8 @@
     });
 
     return `
-      <section id="nbPolicyQuickFaq" class="mb-10 rounded-3xl border border-[#dce2d4] bg-white p-5 sm:p-6 shadow-2xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section id="nbPolicyQuickFaq" class="nb-faq-bg-section mb-10 rounded-3xl border border-[#dce2d4] p-5 sm:p-6 shadow-2xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white/75 backdrop-blur-sm p-3.5 sm:p-4 border border-white/60">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-[#173727]">❓ ${t5("Hỏi đáp nhanh (FAQ)", "Quick FAQ Search", "常见问题速查", "자주 묻는 질문 (FAQ)", "よくある質問 (FAQ)")}</h2>
             <p class="text-xs text-[#526348]">${t5("Gõ từ khóa như 'VietQR', 'bảo quản', 'dị ứng', 'định kỳ' để lọc ngay", "Type keywords like 'VietQR', 'fresh', 'allergy', 'weekly' to filter", "输入关键词快速筛选解答", "키워드로 빠르게 검색하세요", "キーワードで素早く検索")}</p>

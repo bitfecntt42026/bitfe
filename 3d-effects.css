@@ -1948,3 +1948,38 @@ html.nb-eco-mode .nb-hero-bg-video {
     opacity: 1 !important;
   }
 }
+
+/* ============================================================================
+   CHẶNG 5: Vivid faq.webp Background for #nbPolicyQuickFaq Section
+   ============================================================================ */
+.nb-faq-bg-section {
+  position: relative;
+  overflow: hidden;
+  background-color: #f4f7f0;
+  background-image: url('./assets/bg/faq.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.nb-faq-bg-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    rgba(250, 250, 245, 0.56) 0%,
+    rgba(244, 247, 240, 0.42) 50%,
+    rgba(232, 245, 233, 0.48) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+.nb-faq-bg-section > * {
+  position: relative;
+  z-index: 1;
+}
+.nb-faq-bg-section #nbPolicyFaqList {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
