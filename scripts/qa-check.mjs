@@ -203,5 +203,35 @@ try {
   report(false, "Media manifest asset integrity", err.message);
 }
 
+// 8. Verify intro video #nbHeroBgVideo is play-once (no loop attribute)
+const appCoreText = readText("app-core.js");
+const heroVideoTagMatch = appCoreText.match(/<video[^>]*id="nbHeroBgVideo"[^>]*>/);
+const heroVideoHasLoop = heroVideoTagMatch ? /\bloop\b/i.test(heroVideoTagMatch[0]) : true;
+const viewerText = readText("food-3d-viewer.js");
+const viewerSetsLoopTrue = /vid\.loop\s*=\s*true\b/.test(viewerText);
+report(
+  Boolean(heroVideoTagMatch) && !heroVideoHasLoop && !viewerSetsLoopTrue,
+  "Intro video play-once invariant (no loop on #nbHeroBgVideo)",
+  !heroVideoTagMatch
+    ? "#nbHeroBgVideo tag not found"
+    : (heroVideoHasLoop
+        ? "found loop attr in app-core.js"
+        : (viewerSetsLoopTrue ? "vid.loop=true in food-3d-viewer.js" : ""))
+);
+
+// 9. Verify critical Tailwind arbitrary color classes exist in compiled CSS
+const cssBundle = readText("assets/tailwind.min.css") + "\n" + readText("3d-effects.css");
+const requiredArbitrary = [
+  ["from-[#16a34a]", "from-\\[\\#16a34a\\]"],
+  ["to-[#ea580c]", "to-\\[\\#ea580c\\]"],
+  ["text-[#3c4d35]", "text-\\[\\#3c4d35\\]"],
+];
+const missingCss = requiredArbitrary.filter(([, esc]) => !cssBundle.includes(esc)).map(([raw]) => raw);
+report(
+  missingCss.length === 0,
+  "Tailwind arbitrary color classes compiled (rescue badge & text)",
+  missingCss.length ? `missing: ${missingCss.join(", ")}` : ""
+);
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
 process.exit(failed > 0 ? 1 : 0);
