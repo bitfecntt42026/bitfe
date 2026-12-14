@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215b");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215d");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215b");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215d");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215b")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215d")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215b")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215d")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -95,6 +95,37 @@
       return _nb3dViewerPromise;
     }
     window.nbEnsure3dViewer = nbEnsure3dViewer;
+
+    let _nbTraceQrLoaded = false;
+    let _nbTraceQrPromise = null;
+    function nbEnsureTraceQr() {
+      if (_nbTraceQrLoaded || window.__nbTraceQrLoaded) {
+        _nbTraceQrLoaded = true;
+        return Promise.resolve(true);
+      }
+      if (_nbTraceQrPromise) return _nbTraceQrPromise;
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215d")
+        .then(() => {
+          _nbTraceQrLoaded = true;
+          return true;
+        })
+        .catch((err) => {
+          _nbTraceQrPromise = null;
+          throw err;
+        });
+      return _nbTraceQrPromise;
+    }
+    window.nbOpenTracePassportLazy = function (productId) {
+      nbEnsureTraceQr().then(() => {
+        if (typeof window.nbOpenTracePassport === "function") {
+          window.nbOpenTracePassport(productId);
+        }
+      }).catch(() => {
+        if (typeof window.showToast === "function") {
+          window.showToast(tr("Không thể mở Hộ chiếu QR lúc này.", "Could not open QR Passport right now.", "暂无法打开溯源二维码。", "QR 패스포트를 열 수 없습니다.", "QRパスポートを開けませんでした。"), "error");
+        }
+      });
+    };
 
     // ============================================================================
     // 1. DỮ LIỆU SẢN PHẨM
@@ -711,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215b`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215d`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -852,6 +883,8 @@
     const pnotes = p => esc(trf(p && p.nutrition_notes_vi, p && p.nutrition_notes_en, p && p.nutrition_notes_zh, p && p.nutrition_notes_ko, p && p.nutrition_notes_ja));
     const porigin = p => esc(trf(p && p.origin_vi, p && p.origin_en, p && p.origin_zh, p && p.origin_ko, p && p.origin_ja));
     const pstorage = p => esc(trf(p && p.storage_vi, p && p.storage_en, p && p.storage_zh, p && p.storage_ko, p && p.storage_ja));
+    window.porigin = porigin;
+    window.pstorage = pstorage;
     Object.assign(window, {
       tr, trf, money, isSample, fmtNum, esc, nbT,
       safeImgUrl, safeUrl, imgSrc, pname, pdesc, pingr, pvit, pnotes, porigin, pstorage
@@ -3849,6 +3882,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (["diary", "advice", "account", "policy", "cart"].includes(initialHash.route) || rawHash.includes("nb_plan=")) {
         nbEnsureNutritionAi().catch(() => {});
       }
+      if (initialHash.route === "detail" && initialHash.param && /[?&]passport=1\b/.test(rawHash)) {
+        setTimeout(() => window.nbOpenTracePassportLazy(Number(initialHash.param)), 320);
+      }
       if (initialHash.route && initialHash.route !== "shop") {
         navigate(initialHash.route, initialHash.param);
       } else {
@@ -3889,6 +3925,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const a = NB_ALLERGENS[k];
       return a ? tr(a.vi, a.en, a.zh, a.ko, a.ja) : k;
     }).join(", "));
+    window.nbAllergens = nbAllergens;
+    window.nbAllergenNames = nbAllergenNames;
 
     function nbFit(p) {
       if (nbIsStaffOrSeller()) return { kind: "none" };
@@ -4885,6 +4923,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           <button type="button" data-nb-detail-cmp="${p.id}" onclick="toggleCompare(${p.id})" class="nb-tactile-btn-light inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#dce2d4] bg-white/95 px-4 py-2 font-medium text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer">${nbSvg('scale')} ${State.compare.includes(p.id) ? nbT("Bỏ khỏi so sánh", "Remove from compare") : nbT("So sánh", "Compare")}</button>
           <button type="button" onclick="shareProduct(${p.id})" class="nb-tactile-btn-light inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#dce2d4] bg-white/95 px-4 py-2 font-medium text-[#234d38] hover:bg-[#edf2e7] transition-colors cursor-pointer">
             ${nbSvg("share", "size-4")} ${tr("Chia sẻ", "Share", "分享", "공유", "共有")}
+          </button>
+          <button type="button" id="nbDetailTraceQrBtn" onclick="nbOpenTracePassportLazy(${p.id})" class="nb-tactile-btn-light inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#234d38]/30 bg-[#f4f7ef] px-4 py-2 font-semibold text-[#234d38] hover:bg-[#e8f5e9] transition-colors cursor-pointer">
+            🔍 ${tr("Quét QR Truy xuất nguồn gốc", "Scan QR Traceability", "扫码溯源查询", "QR 원산지 조회", "QRトレーサビリティ")}
           </button>
         </div>
         ${mine.length ? `<p class="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-800">${nbSvg('warn')} ${nbT("Cảnh báo: sản phẩm này có chất bạn đã khai báo dị ứng", "Warning: this product contains an allergen you listed")}: ${nbAllergenNames(mine)}</p>` : ""}
@@ -6847,11 +6888,15 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     function nbSyncHashRoute() {
       const { route, param } = nbRouteFromHash();
-      if ((window.location.hash || "").includes("nb_plan=")) {
+      const rawHash = window.location.hash || "";
+      if (rawHash.includes("nb_plan=")) {
         nbEnsureNutritionAi().catch(() => {});
       }
       if (route && (route !== State.route || (route === "detail" && param && Number(param) !== Number(State.selectedProductId)))) {
         navigate(route, param);
+      }
+      if (route === "detail" && param && /[?&]passport=1\b/.test(rawHash)) {
+        setTimeout(() => window.nbOpenTracePassportLazy(Number(param)), 220);
       }
     }
     if (typeof window !== "undefined" && window.addEventListener) {
