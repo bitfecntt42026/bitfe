@@ -1149,13 +1149,15 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(35, 77, 56, 0.2);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(35, 77, 56, 0.28);
   color: #173727;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 3px 8px -3px rgba(23, 55, 39, 0.18);
@@ -1750,4 +1752,53 @@ html.nb-eco-mode .nb-hero-bg-video {
     -webkit-backdrop-filter: none !important;
     background: rgba(255, 255, 255, 0.96);
   }
+}
+
+/* Stage 3 (P2-P3): WCAG 2.2 AA/AAA Touch Targets, 8pt Header Grid & Reduced Transparency */
+@media (min-width: 640px) {
+  #headerSearch,
+  #langSelector,
+  #authButton,
+  #headerCartButton {
+    height: 40px;
+    min-height: 40px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  .nb-qv-spin-btn,
+  .nb-qv-reset-btn,
+  .nb-hero-video-toggle,
+  .nb-m2-chip {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  input[type="checkbox"] {
+    min-width: 24px;
+    min-height: 24px;
+  }
+  .nb-card-3d-pill {
+    min-height: 36px;
+    min-width: 44px;
+    padding: 0.3rem 0.65rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nb-glass-card,
+  .nb-m2-panel,
+  #nbSearchDropdown,
+  header {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: #ffffff !important;
+    border-color: #b7c4ae !important;
+  }
+}
+
+/* Ensure crisp touch vertical scrolling over Hero & Combo 3D stages on Mobile */
+#nbHero3d,
+#nbHeroFoodStage,
+#nbCombo3dStage {
+  touch-action: pan-y;
 }

@@ -16,10 +16,46 @@
     (typeof document !== "undefined" && document.documentElement && document.documentElement.classList.contains("nb-eco-mode")) ||
     (typeof localStorage !== "undefined" && localStorage.getItem("nb_eco_mode_v1") === "1");
 
+  const nbIsMobile3D = () =>
+    typeof window !== "undefined" && window.innerWidth < 768;
+
   const nbCapPixelRatio = () => {
     const low = typeof window !== "undefined" && (window.innerWidth < 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
     return low ? 1 : Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 1.25);
   };
+
+  // FPS Watchdog: notifies user once if sustained FPS drops < 25 so they can switch to Eco Mode
+  let _nbLowFpsAccumMs = 0;
+  let _nbLowFpsFrames = 0;
+  let _nbLowFpsWarned = false;
+  function nbRecordFrameTime(dtMs) {
+    if (_nbLowFpsWarned || nbIsEcoMode() || typeof document === "undefined" || document.hidden) return;
+    if (!Number.isFinite(dtMs) || dtMs <= 0 || dtMs > 400) return;
+    if (dtMs > 40) {
+      _nbLowFpsAccumMs += dtMs;
+      _nbLowFpsFrames++;
+      if (_nbLowFpsAccumMs >= 3000 && _nbLowFpsFrames >= 12) {
+        _nbLowFpsWarned = true;
+        try {
+          window.dispatchEvent(new CustomEvent("nb:3d-low-fps", { detail: { avgFps: Math.round((_nbLowFpsFrames * 1000) / _nbLowFpsAccumMs) } }));
+        } catch (_) {}
+        if (typeof window.showToast === "function") {
+          const lang = (window.State && window.State.language) || "vi";
+          const msgMap = {
+            vi: "Thiết bị hơi nặng hiệu ứng 3D — bạn có thể bật Chế độ Nhẹ (Eco) ở cuối trang để cuộn mượt hơn.",
+            en: "3D effects seem heavy on this device — toggle Eco Mode in the footer for smoother scrolling.",
+            zh: "当前设备运行 3D 较吃力 — 可在页脚开启轻量模式（Eco Mode）提升流畅度。",
+            ko: "기기에서 3D 효과가 다소 무겁습니다 — 하단에서 절전(Eco) 모드를 켜면 더 부드럽습니다.",
+            ja: "3D表示が重く感じられる場合は、フッターのエコモードを有効にすると快適になります。"
+          };
+          window.showToast(msgMap[lang] || msgMap.vi, "info");
+        }
+      }
+    } else {
+      _nbLowFpsAccumMs = Math.max(0, _nbLowFpsAccumMs - dtMs * 0.5);
+      _nbLowFpsFrames = Math.max(0, _nbLowFpsFrames - 1);
+    }
+  }
 
   const prefersReducedMotion = () =>
     nbIsEcoMode() ||
@@ -6001,7 +6037,8 @@
         renderer.setPixelRatio(nbCapPixelRatio());
         renderer.setSize(width, height, false);
         renderer.setClearColor(0x000000, 0);
-        renderer.shadowMap.enabled = true;
+        // Disable real-time shadow map pass on Mobile / weak devices (keep crisp soft contact shadow disc)
+        renderer.shadowMap.enabled = !isWeakDevice();
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.12;
@@ -6221,7 +6258,7 @@
         );
         }
 
-        const instancedFX = createInstancedAmbientFX(THREE, 24, 5, 2.4);
+        const instancedFX = createInstancedAmbientFX(THREE, nbIsMobile3D() ? 10 : 24, nbIsMobile3D() ? 2 : 5, 2.4);
         showcaseGroup.add(instancedFX.group);
 
         // Passive Scroll Storytelling tracker (rAF-throttled) + cached stage rect
@@ -6364,7 +6401,9 @@
           }
           session.lastRenderAt = now;
 
-          const dt = Math.min(0.06, (now - lastTime) / 1000);
+          const rawFrameMs = now - lastTime;
+          if (isInteracting) nbRecordFrameTime(rawFrameMs);
+          const dt = Math.min(0.06, rawFrameMs / 1000);
           lastTime = now;
           elapsed += dt;
 
@@ -6721,7 +6760,8 @@
         renderer.setPixelRatio(nbCapPixelRatio());
         renderer.setSize(width, height, false);
         renderer.setClearColor(0x000000, 0);
-        renderer.shadowMap.enabled = true;
+        // Disable real-time shadow map pass on Mobile / weak devices (keep crisp soft contact shadow disc)
+        renderer.shadowMap.enabled = !isWeakDevice();
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.12;
@@ -6780,7 +6820,7 @@
         // Subtle atmospheric greenhouse dew motes & floating botanical leaves (InstancedMesh, 0 extra contexts)
         const comboAmbient = prefersReducedMotion()
           ? null
-          : createInstancedAmbientFX(THREE, 14, 4, 2.55, 0.028);
+          : createInstancedAmbientFX(THREE, nbIsMobile3D() ? 6 : 14, nbIsMobile3D() ? 2 : 4, 2.55, 0.028);
         if (comboAmbient) {
           comboAmbient.group.position.y = 0.25;
           scene.add(comboAmbient.group);
@@ -6871,7 +6911,9 @@
           }
           session.lastRenderAt = now;
 
-          const dt = Math.min(0.06, (now - lastTime) / 1000);
+          const rawFrameMs = now - lastTime;
+          if (isInteracting) nbRecordFrameTime(rawFrameMs);
+          const dt = Math.min(0.06, rawFrameMs / 1000);
           lastTime = now;
           elapsed += dt;
 
@@ -7258,11 +7300,11 @@
         _qvRendererCreations++;
         _qvRenderer = new THREE.WebGLRenderer({
           alpha: true,
-          antialias: true,
+          antialias: !isWeakDevice(),
           powerPreference: "low-power"
         });
         _qvRenderer.setClearColor(0x000000, 0);
-        _qvRenderer.shadowMap.enabled = true;
+        _qvRenderer.shadowMap.enabled = !isWeakDevice();
         _qvRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
         _qvRenderer.toneMapping = THREE.ACESFilmicToneMapping;
         _qvRenderer.toneMappingExposure = 1.12;

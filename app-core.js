@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261209n");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261214a");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261209n");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261214a");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261209n")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261214a")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -690,7 +690,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261209n`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261214a`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -7844,9 +7844,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                           <span class="block text-xs text-[#526348]">${Math.round(Number(r.kcal) * Number(r.quantity))} kcal · ${Math.round(Number(r.protein_g) * Number(r.quantity))}g ${nbT("đạm", "protein")} · ${Math.round(Number(r.carb_g) * Number(r.quantity))}g carb · ${Math.round(Number(r.fat_g) * Number(r.quantity))}g ${nbT("béo", "fat")}</span>
                         </div>
                         <div class="flex items-center gap-1.5">
-                          <button type="button" onclick="updateDiaryEntryQty(${esc(JSON.stringify(String(r.id)))}, -0.5)" class="inline-flex size-8 items-center justify-center rounded-lg border border-[#dce2d4] bg-[#f4f6f0] text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer" title="-0.5">−0.5</button>
-                          <button type="button" onclick="updateDiaryEntryQty(${esc(JSON.stringify(String(r.id)))}, 0.5)" class="inline-flex size-8 items-center justify-center rounded-lg border border-[#dce2d4] bg-[#f4f6f0] text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer" title="+0.5">+0.5</button>
-                          <button type="button" onclick="deleteDiary(${esc(JSON.stringify(String(r.id)))})" class="inline-flex min-h-[36px] items-center px-2.5 text-xs text-red-700 hover:underline cursor-pointer">${nbSvg('trash')} ${nbT("Xóa", "Remove")}</button>
+                          <button type="button" onclick="updateDiaryEntryQty(${esc(JSON.stringify(String(r.id)))}, -0.5)" class="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-lg border border-[#dce2d4] bg-[#f4f6f0] text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer" title="-0.5">−0.5</button>
+                          <button type="button" onclick="updateDiaryEntryQty(${esc(JSON.stringify(String(r.id)))}, 0.5)" class="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-lg border border-[#dce2d4] bg-[#f4f6f0] text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer" title="+0.5">+0.5</button>
+                          <button type="button" onclick="deleteDiary(${esc(JSON.stringify(String(r.id)))})" class="inline-flex min-h-[44px] sm:min-h-[36px] items-center px-2.5 text-xs text-red-700 hover:underline cursor-pointer">${nbSvg('trash')} ${nbT("Xóa", "Remove")}</button>
                         </div>
                       </li>
                     `).join("")}
