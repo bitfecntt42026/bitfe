@@ -2369,6 +2369,26 @@
         const history = extractPlainHistory(st.adviceMessages);
         if (inp) inp.value = "";
         _pendingAdviceImg = null;
+
+        // Short pure greeting fast-path (friendly live response without yellow fallback badge)
+        const normGreet = message.toLowerCase().replace(/[!?.,~]+/g, "").trim();
+        if (!attached && /^(hi|hello|hey|alo|chao|xin chao|chào|xin chào|chào bạn|hello shop|hi shop|你好|안녕|안녕하세요|こんにちは)$/.test(normGreet)) {
+          st.adviceMessages.push({ role: "user", ...buildMultimodalBubbleObj(escHtml(message)) });
+          st.adviceMessages.push({
+            role: "assistant",
+            ...buildMultimodalBubbleObj(tr5(
+              "Chào bạn! 🌿 Mình là Trợ lý Dinh dưỡng AI của NourishBitfe Organics. Bạn muốn tìm món ăn theo mục tiêu (giảm cân, tăng cơ, dưới 100k), tính calo bữa ăn, hay gửi ảnh món ăn để mình phân tích ngay?",
+              "Hi there! 🌿 I'm NourishBitfe Organics' AI Nutrition Assistant. Would you like meal picks for your goal, calorie estimates, or to analyze a meal photo?",
+              "你好！🌿 我是 NourishBitfe 有机营养助手。想按目标挑选健康餐、估算热量，还是上传餐品照片分析营养？",
+              "안녕하세요! 🌿 NourishBitfe AI 영양 어시스턴트입니다. 목표별 메뉴 추천, 칼로리 계산, 식사 사진 분석 중 무엇을 도와드릴까요?",
+              "こんにちは！🌿 NourishBitfe AI栄養アシスタントです。目標別メニュー提案、カロリー計算、食事写真の分析など何でも聞いてください！"
+            ))
+          });
+          if (typeof window.renderAll === "function") window.renderAll();
+          scrollAdviceChatBottom();
+          return;
+        }
+
         _adviceBusy = true;
 
         // 1. Append user message bubble (with thumbnail if photo attached)
@@ -3351,7 +3371,7 @@
             <h2 class="text-base sm:text-lg font-extrabold text-[#173727]">🚚 ${t5("Ước tính Phí giao & Ca nhận hàng sớm nhất", "Delivery Fee & Earliest Slot Estimator", "运费与最早配送时段估算", "배송비 및 최단 배송 시간 계산", "配送料・最短お届け枠シミュレーター")}</h2>
             <p class="text-xs text-[#526348]">${t5(`Tự động tính theo giờ Việt Nam (UTC+7) · Miễn phí ship từ ${fmtMoney(est.freeMin)}`, `Calculated in Vietnam Time (UTC+7) · Free delivery from ${fmtMoney(est.freeMin)}`, `按越南时间实时计算 · 满 ${fmtMoney(est.freeMin)} 包邮`, `베트남 현지 시간 기준 · ${fmtMoney(est.freeMin)} 이상 무료배송`, `ベトナム時間基準・${fmtMoney(est.freeMin)}以上で送料無料`)}</p>
           </div>
-          <button type="button" onclick="nbEstimatorUseCartSubtotal()" class="inline-flex min-h-[40px] items-center rounded-full border border-[#234d38]/30 bg-white px-3.5 text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">
+          <button type="button" onclick="nbEstimatorUseCartSubtotal()" class="inline-flex min-h-[40px] items-center rounded-full bg-[#d4f259] px-4 text-xs font-extrabold text-[#173727] hover:brightness-95 shadow-xs cursor-pointer">
             🛍️ ${t5("Lấy từ giỏ hàng", "Use My Cart Total", "使用购物车金额", "내 장바구니 금액 적용", "カート金額を反映")}
           </button>
         </div>
@@ -3380,21 +3400,21 @@
           </div>
         </div>
 
-        <div id="nbEstResultBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-2xl border border-[#dce2d4] bg-white p-4 text-xs tabular-nums">
+        <div id="nbEstResultBox" class="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-2xl bg-[#1b4d2e] p-4 text-xs text-white tabular-nums shadow-sm">
           <div>
-            <p class="text-[#526348] font-semibold">${t5("Phí giao hàng dự kiến", "Estimated Fee", "预计运费", "예상 배송비", "予想配送料")}</p>
-            <p id="nbEstFeeVal" class="mt-1 text-base font-extrabold ${est.isFree ? "text-[#234d38]" : "text-[#ea580c]"}">
+            <p class="text-white/80 font-semibold">${t5("Phí giao hàng dự kiến", "Estimated Fee", "预计运费", "예상 배송비", "予想配送料")}</p>
+            <p id="nbEstFeeVal" class="mt-1 text-base font-extrabold text-[#d4f259]">
               ${est.isFree ? t5("0 ₫ (Miễn phí)", "0 ₫ (Free!)", "0 ₫（包邮）", "0 ₫ (무료)", "0 ₫（無料）") : fmtMoney(est.fee)}
             </p>
-            ${est.gap > 0 ? `<p class="text-[11px] text-[#526348] mt-0.5">${t5(`Thêm ${fmtMoney(est.gap)} để Freeship`, `Add ${fmtMoney(est.gap)} for Free`, `再加 ${fmtMoney(est.gap)} 免运费`, `${fmtMoney(est.gap)} 추가 시 무료`, `あと${fmtMoney(est.gap)}で無料`)}</p>` : ""}
+            ${est.gap > 0 ? `<p class="text-[11px] text-white/80 mt-0.5">${t5(`Thêm ${fmtMoney(est.gap)} để Freeship`, `Add ${fmtMoney(est.gap)} for Free`, `再加 ${fmtMoney(est.gap)} 免运费`, `${fmtMoney(est.gap)} 추가 시 무료`, `あと${fmtMoney(est.gap)}で無料`)}</p>` : ""}
           </div>
           <div>
-            <p class="text-[#526348] font-semibold">${t5("Ca nhận sớm nhất", "Earliest Slot", "最早送达时段", "가장 빠른 배송", "最短お届け枠")}</p>
-            <p id="nbEstSlotVal" class="mt-1 text-sm font-extrabold text-[#173727]">${escHtml(est.nextSlot)}</p>
+            <p class="text-white/80 font-semibold">${t5("Ca nhận sớm nhất", "Earliest Slot", "最早送达时段", "가장 빠른 배송", "最短お届け枠")}</p>
+            <p id="nbEstSlotVal" class="mt-1 text-sm font-extrabold text-white">${escHtml(est.nextSlot)}</p>
           </div>
           <div>
-            <p class="text-[#526348] font-semibold">${t5("Thời gian vận chuyển", "Transit Time", "配送时效", "배송 소요", "配送目安")}</p>
-            <p class="mt-1 text-xs font-bold text-[#234d38]">${escHtml(est.eta)}</p>
+            <p class="text-white/80 font-semibold">${t5("Thời gian vận chuyển", "Transit Time", "配送时效", "배송 소요", "配送目安")}</p>
+            <p class="mt-1 text-xs font-bold text-[#d4f259]">${escHtml(est.eta)}</p>
           </div>
         </div>
       </section>`;

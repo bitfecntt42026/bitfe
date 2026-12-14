@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215p");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215q");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215p");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215q");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215p")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215q")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215p")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215q")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215p")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215q")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215p`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215q`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -3307,17 +3307,17 @@
 
         <div class="nb-glass-card nb-specular-edge nb-reveal-3d lg:col-span-8 flex flex-col rounded-3xl border border-[#dce2d4] bg-white/90 p-5 sm:p-6">
           <div class="flex-1 space-y-4 max-h-[420px] overflow-y-auto pr-2">
-            ${State.adviceMessages.map(m => `
+            ${State.adviceMessages.map((m, idx) => `
               <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
-                <div class="max-w-xl rounded-2xl px-4 py-3 text-sm leading-6 ${m.role === 'user' ? 'bg-[#234d38] text-white shadow-md' : 'nb-metric-card-3d text-[#30382e]'}">
+                <div class="max-w-xl rounded-2xl px-4 py-3 text-sm leading-6 ${m.role === 'user' ? 'bg-[#1b4d2e] text-white shadow-md' : (idx === 0 ? 'bg-[#1b4d2e] text-white shadow-md' : 'nb-metric-card-3d bg-white/95 text-[#30382e]')}">
                   ${tr(m.vi, m.en, m.zh, m.ko, m.ja)}
                 </div>
               </div>
             `).join("")}
           </div>
           <form onsubmit="submitAdviceChat(event)" class="mt-4 flex gap-3 border-t border-[#dce2d4] pt-4">
-            <input id="adviceInput" required placeholder="${tr("Nhập mục tiêu dinh dưỡng hoặc câu hỏi của bạn...", "Ask about meals, calories, protein, or exercise...", "输入您的营养目标或问题...", "영양 목표나 궁금한 점을 입력해 주세요...", "栄養目標やご質問を入力してください...")}" class="min-h-[44px] flex-1 rounded-full border border-[#dce2d4] bg-white/95 px-5 py-3 text-sm focus:border-[#234d38] focus:outline-none">
-            <button data-nb-magnetic type="submit" class="nb-tactile-btn nb-btn-shine inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#234d38] px-6 py-3 text-sm font-semibold text-white hover:bg-[#173a29] cursor-pointer">${tr("Gửi", "Send", "发送", "전송", "送信")}</button>
+            <input id="adviceInput" required placeholder="${tr("Nhập mục tiêu dinh dưỡng hoặc câu hỏi của bạn...", "Ask about meals, calories, protein, or exercise...", "输入您的营养目标或问题...", "영양 목표나 궁금한 점을 입력해 주세요...", "栄養目標やご質問を入力してください...")}" class="min-h-[44px] flex-1 rounded-full border border-[#dce2d4] bg-white/95 px-5 py-3 text-sm focus:border-[#1b4d2e] focus:outline-none">
+            <button data-nb-magnetic type="submit" class="nb-tactile-btn nb-btn-shine inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#d4f259] px-6 py-3 text-sm font-extrabold text-[#173727] hover:brightness-95 shadow-xs cursor-pointer">${tr("Gửi", "Send", "发送", "전송", "送信")}</button>
           </form>
         </div>
       </div>
@@ -5521,7 +5521,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
         <div class="lg:col-span-7">
           ${res ? `
-            <div class="nb-glass-card nb-specular-edge nb-reveal-3d rounded-3xl border border-[#234d38]/10 bg-[#fafaf5] p-5 sm:p-6">
+            <div class="nb-glass-card nb-specular-edge nb-reveal-3d rounded-3xl border border-white/80 bg-white/95 p-5 sm:p-6 shadow-md">
+              <div class="mb-4 flex items-center justify-between gap-2 rounded-2xl bg-[#1b4d2e] px-4 py-3 text-white">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#d4f259]">${nbT("KẾT QUẢ CỦA BẠN", "YOUR RESULTS", "您的评估结果", "나의 분석 결과", "あなたの分析結果")}</span>
+                <span class="text-xs font-semibold text-white/90">BMI · BMR · TDEE</span>
+              </div>
               ${(() => {
                 const bmiVal = Number(res.bmi) || 21;
                 const bmiPct = Math.min(100, Math.round((bmiVal / 35) * 100));

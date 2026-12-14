@@ -25,6 +25,7 @@
     "macro": "./assets/bg/macro.webp",
     "ai": "./assets/bg/ai.webp",
     "faq": "./assets/bg/faq.webp",
-    "policy": "./assets/bg/policy.webp"
+    "policy": "./assets/bg/policy.webp",
+    "farmMeadow": "./assets/bg/farm-meadow-bg.webp"
   }
 }
