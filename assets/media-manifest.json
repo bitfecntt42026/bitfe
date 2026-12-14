@@ -1,7 +1,17 @@
 {
-  "heroVideo": "",
-  "heroPoster": "",
+  "heroVideo": "./assets/bg/hero-bg.mp4",
+  "heroPoster": "./assets/bg/hero-poster.webp",
   "heroModel": "",
   "models": {},
-  "videos": {}
+  "videos": {},
+  "backgrounds": {
+    "menu": "./assets/bg/menu.webp",
+    "orders": "./assets/bg/orders.webp",
+    "diary": "./assets/bg/diary.webp",
+    "health": "./assets/bg/health.webp",
+    "macro": "./assets/bg/macro.webp",
+    "ai": "./assets/bg/ai.webp",
+    "faq": "./assets/bg/faq.webp",
+    "policy": "./assets/bg/policy.webp"
+  }
 }
