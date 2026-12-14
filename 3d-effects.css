@@ -1804,18 +1804,25 @@ html.nb-eco-mode .nb-hero-bg-video {
 }
 
 /* ============================================================================
-   CHẶNG 10: Full-Page Sunrise Farm Meadow Background, Pastel Lime Orb,
-   Clean White Cards, #1b4d2e Forest Accents & #d4f259 Lime Highlights
+   CHẶNG 11: Full-Page Sunrise Farm Meadow Background (transparent body),
+   Pastel Lime Orb, Clean White Cards, #1b4d2e Forest Accents & #d4f259 Lime
    ============================================================================ */
+html {
+  background-color: #eef3ea;
+}
+body {
+  background-color: transparent !important;
+  background-image: none !important;
+}
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -2;
   pointer-events: none;
-  background-color: #fafaf5;
+  background-color: #eef3ea;
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.22) 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.14) 100%),
     url('./assets/bg/farm-meadow-bg.webp');
   background-size: cover;
   background-position: center;
@@ -1978,10 +1985,10 @@ body::after {
   --nb-morph: 1;
   position: relative;
   z-index: 2;
-  background: linear-gradient(180deg, rgba(252, 253, 249, 0.94) 0%, rgba(250, 250, 245, 0.88) 100%);
+  background: rgba(255, 255, 255, 0.18);
   border-radius: 28px 28px 0 0;
   padding-top: 14px;
-  box-shadow: 0 -18px 42px -24px rgba(23, 55, 39, 0.18);
+  box-shadow: 0 -14px 36px -24px rgba(23, 55, 39, 0.14);
   transform-origin: center top;
   transform: translateY(calc((1 - var(--nb-morph, 1)) * 16px)) scale(calc(0.96 + var(--nb-morph, 1) * 0.04));
   will-change: transform;

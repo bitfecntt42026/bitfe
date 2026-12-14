@@ -2791,7 +2791,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261215q";
+      s.src = "./features/nb-fridge-chef.js?v=20261215r";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2804,17 +2804,20 @@
   };
 
   window.nbOpenFridgeChef = function () {
-    const btn = document.getElementById("nbOpenFridgeChefBtn");
-    if (btn) btn.setAttribute("aria-busy", "true");
+    const btns = [document.getElementById("nbTopFridgeChefBtn"), document.getElementById("nbOpenFridgeChefBtn")].filter(Boolean);
+    btns.forEach((b) => b.setAttribute("aria-busy", "true"));
     window.nbEnsureFridgeChef()
       .then(() => {
-        if (btn) btn.removeAttribute("aria-busy");
+        btns.forEach((b) => b.removeAttribute("aria-busy"));
         if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
           window.NBM2.openFridgeChef();
+        } else {
+          console.warn("[nbOpenFridgeChef] NBM2.openFridgeChef unavailable after script load");
         }
       })
-      .catch(() => {
-        if (btn) btn.removeAttribute("aria-busy");
+      .catch((err) => {
+        console.warn("[nbOpenFridgeChef]", err);
+        btns.forEach((b) => b.removeAttribute("aria-busy"));
         if (typeof window.showToast === "function") {
           const M2 = window.NBM2;
           const msg = M2 ? M2.tr5("Không thể tải Đầu bếp AI.", "Could not load AI Fridge Chef.", "无法加载 AI 冰箱大厨。", "AI 냉장고 셰프를 불러올 수 없습니다.", "AI冷蔵庫シェフを読み込めません。") : "Could not load AI Fridge Chef.";
@@ -2831,7 +2834,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261215q";
+      s.src = "./features/nb-cheat-rescue.js?v=20261215r";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
