@@ -75,6 +75,26 @@
 
   function markSharedTex(tex) {
     if (!tex) return tex;
+    // Cap procedural CanvasTexture resolution to <= 512px on Mobile (< 768px) to save GPU RAM & upload time
+    if (nbIsMobile3D() && tex.image && typeof tex.image.getContext === "function") {
+      const w = tex.image.width || 0;
+      const h = tex.image.height || 0;
+      const maxDim = Math.max(w, h);
+      if (maxDim > 512) {
+        const scale = 512 / maxDim;
+        const small = document.createElement("canvas");
+        small.width = Math.max(1, Math.round(w * scale));
+        small.height = Math.max(1, Math.round(h * scale));
+        const sctx = small.getContext("2d");
+        if (sctx) {
+          sctx.imageSmoothingEnabled = true;
+          sctx.imageSmoothingQuality = "high";
+          sctx.drawImage(tex.image, 0, 0, small.width, small.height);
+          tex.image = small;
+          tex.needsUpdate = true;
+        }
+      }
+    }
     if (!tex.userData) tex.userData = {};
     tex.userData._shared = true;
     return tex;
@@ -226,7 +246,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261209k")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261214a")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
