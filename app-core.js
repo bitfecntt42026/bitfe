@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215h");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215i");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215h");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215i");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215h")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215i")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215h")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215i")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215h")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215i")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215h`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215i`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -8285,10 +8285,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
       <!-- 5 Khối chính sách dạng Accordion (<details>) & Khối FAQ -->
       <section class="space-y-4 mb-10">
-        <div class="text-center mb-6">
-          <h2 class="text-xl sm:text-2xl font-bold text-[#234d38] font-heading">${tr("Chính sách & Cam kết dịch vụ", "Store Policies & Commitments", "服务条款与保障承诺", "스토어 정책 및 서비스 약속", "ご利用規約・サービス保証")}</h2>
-          <p class="mt-1 text-xs sm:text-sm text-[#526348]">${tr("Bấm vào từng mục để xem quy định chi tiết và quyền lợi của bạn", "Click each policy to view full details and customer guarantees", "点击展开各项详细政策与客户权益说明", "각 항목을 눌러 상세 정책과 혜택을 확인하세요", "各項目をクリックして詳細な保証内容をご覧ください")}</p>
-        </div>
+        ${nbPageBannerHtml("faq.webp", `<div class="text-center">
+          <h2 class="text-xl sm:text-2xl font-bold text-[#173727] font-heading">${tr("Chính sách & Cam kết dịch vụ (FAQ)", "Store Policies & FAQ", "服务条款与常见问题 (FAQ)", "스토어 정책 및 FAQ", "ご利用規約・よくある質問 (FAQ)")}</h2>
+          <p class="mt-1 text-xs sm:text-sm text-[#3c4d35]">${tr("Bấm vào từng mục để xem quy định chi tiết và quyền lợi của bạn", "Click each policy to view full details and customer guarantees", "点击展开各项详细政策与客户权益说明", "각 항목을 눌러 상세 정책과 혜택을 확인하세요", "各項目をクリックして詳細な保証内容をご覧ください")}</p>
+        </div>`, "mb-6 p-5 sm:p-6")}
 
         <!-- Accordion 1: Giao hàng -->
         <details class="group rounded-2xl border border-[#dce2d4] nb-glass-card nb-specular-edge p-5 transition-all open:ring-1 open:ring-[#234d38]/20" open>
