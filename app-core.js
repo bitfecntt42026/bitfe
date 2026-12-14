@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261214a");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261214b");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261214a");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261214b");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261214a")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261214b")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -74,6 +74,27 @@
       return _nbNutritionAiPromise;
     }
     window.nbEnsureNutritionAi = nbEnsureNutritionAi;
+
+    let _nb3dViewerLoaded = false;
+    let _nb3dViewerPromise = null;
+    function nbEnsure3dViewer() {
+      if (_nb3dViewerLoaded || window.NBFood3D) {
+        _nb3dViewerLoaded = true;
+        return Promise.resolve(window.NBFood3D || true);
+      }
+      if (_nb3dViewerPromise) return _nb3dViewerPromise;
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261214b")
+        .then(() => {
+          _nb3dViewerLoaded = true;
+          return window.NBFood3D || true;
+        })
+        .catch((err) => {
+          _nb3dViewerPromise = null;
+          throw err;
+        });
+      return _nb3dViewerPromise;
+    }
+    window.nbEnsure3dViewer = nbEnsure3dViewer;
 
     // ============================================================================
     // 1. DỮ LIỆU SẢN PHẨM
@@ -690,7 +711,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261214a`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261214b`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -922,7 +943,7 @@
       toast.innerHTML = `
         ${toastIcon}
         <span class="leading-snug pr-2">${esc(message)}</span>
-        <div class="absolute bottom-0 left-0 h-1 ${barColor}" style="width: 100%; animation: nbToastProgress 3.2s linear forwards;"></div>
+        <div class="absolute bottom-0 left-0 h-1 ${esc(barColor)}" style="width: 100%; animation: nbToastProgress 3.2s linear forwards;"></div>
       `;
       container.appendChild(toast);
       requestAnimationFrame(() => {
@@ -4403,12 +4424,27 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         if (paneVideo) paneVideo.classList.add("hidden");
         pane3d.classList.remove("hidden");
         const viewport = document.getElementById("nbQv3dViewport");
-        if (viewport && window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {
-          window.NBFood3D.mountQuickView3D(viewport, p, (ok) => {
-            if (!ok && viewport.isConnected) {
-              viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Thiết bị chưa hỗ trợ WebGL — đang dùng chế độ Ảnh 2D.", "WebGL unavailable — please use 2D Photo view.", "设备暂不支持 WebGL，请使用 2D 图片预览。", "WebGL을 지원하지 않는 기기입니다. 2D 보기를 이용해 주세요.", "WebGL非対応端末です。2D表示をご利用ください。")}</div>`;
-            }
-          });
+        const mountQv3d = () => {
+          if (!viewport || !viewport.isConnected || State.quickViewMode !== "3d") return;
+          if (window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {
+            window.NBFood3D.mountQuickView3D(viewport, p, (ok) => {
+              if (!ok && viewport.isConnected) {
+                viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Thiết bị chưa hỗ trợ WebGL — đang dùng chế độ Ảnh 2D.", "WebGL unavailable — please use 2D Photo view.", "设备暂不支持 WebGL，请使用 2D 图片预览。", "WebGL을 지원하지 않는 기기입니다. 2D 보기를 이용해 주세요.", "WebGL非対応端末です。2D表示をご利用ください。")}</div>`;
+              }
+            });
+          }
+        };
+        if (viewport) {
+          if (window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {
+            mountQv3d();
+          } else {
+            viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Đang tải mô hình 3D...", "Loading 3D viewer...", "正在加载 3D 视图...", "3D 뷰어 로딩 중...", "3Dビューアーを読み込み中...")}</div>`;
+            nbEnsure3dViewer().then(mountQv3d).catch(() => {
+              if (viewport.isConnected) {
+                viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Không thể tải trình xem 3D — vui lòng dùng chế độ Ảnh 2D.", "Could not load 3D viewer — please use 2D Photo view.", "无法加载 3D 视图，请使用 2D 图片预览。", "3D 뷰어를 불러올 수 없습니다. 2D 보기를 이용해 주세요.", "3Dビューアーを読み込めませんでした。2D表示をご利用ください。")}</div>`;
+              }
+            });
+          }
         }
       } else {
         if (window.NBFood3D && typeof window.NBFood3D.unmountQuickView3D === "function") {
@@ -4471,17 +4507,32 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         const viewport = document.getElementById("nbDetail3dViewport");
         const panelEl = document.getElementById("nbDetail3dPanel");
         const hotspotLayerEl = document.getElementById("nbDetailHotspotsLayer");
-        if (viewport && p && window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {
-          window.NBFood3D.mountQuickView3D(
-            viewport,
-            p,
-            (ok) => {
-              if (!ok && viewport.isConnected) {
-                viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Thiết bị chưa hỗ trợ WebGL — đang dùng chế độ Ảnh 2D.", "WebGL unavailable — please use 2D Photo view.", "设备暂不支持 WebGL，请使用 2D 图片预览。", "WebGL을 지원하지 않는 기기입니다. 2D 보기를 이용해 주세요.", "WebGL非対応端末です。2D表示をご利用ください。")}</div>`;
+        const mountDetail3d = () => {
+          if (!viewport || !viewport.isConnected || !p || State.detailViewMode !== "3d") return;
+          if (window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {
+            window.NBFood3D.mountQuickView3D(
+              viewport,
+              p,
+              (ok) => {
+                if (!ok && viewport.isConnected) {
+                  viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Thiết bị chưa hỗ trợ WebGL — đang dùng chế độ Ảnh 2D.", "WebGL unavailable — please use 2D Photo view.", "设备暂不支持 WebGL，请使用 2D 图片预览。", "WebGL을 지원하지 않는 기기입니다. 2D 보기를 이용해 주세요.", "WebGL非対応端末です。2D表示をご利用ください。")}</div>`;
+                }
+              },
+              { panelEl, hotspotLayerEl }
+            );
+          }
+        };
+        if (viewport && p) {
+          if (window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {
+            mountDetail3d();
+          } else {
+            viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Đang tải mô hình 3D...", "Loading 3D viewer...", "正在加载 3D 视图...", "3D 뷰어 로딩 중...", "3Dビューアーを読み込み中...")}</div>`;
+            nbEnsure3dViewer().then(mountDetail3d).catch(() => {
+              if (viewport.isConnected) {
+                viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Không thể tải trình xem 3D — vui lòng dùng chế độ Ảnh 2D.", "Could not load 3D viewer — please use 2D Photo view.", "无法加载 3D 视图，请使用 2D 图片预览。", "3D 뷰어를 불러올 수 없습니다. 2D 보기를 이용해 주세요.", "3Dビューアーを読み込めませんでした。2D表示をご利用ください。")}</div>`;
               }
-            },
-            { panelEl, hotspotLayerEl }
-          );
+            });
+          }
         }
       } else {
         if (window.NBFood3D && typeof window.NBFood3D.unmountQuickView3D === "function") {
@@ -8252,14 +8303,16 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (!box) return;
       const isOpen = !!State.supportOpen;
       const hasCompareBar = State.compare && State.compare.length > 0 && !["compare", "cart", "checkout"].includes(State.route);
+      const hasStickyActionBar = State.route === "cart" || State.route === "checkout";
+      const hasBottomBar = hasCompareBar || hasStickyActionBar;
       const hotline = (State.settings && State.settings.store_phone) || "1900 6868";
       const ecoOn = !!(window.NBM2 && typeof window.NBM2.isEcoMode === "function" && window.NBM2.isEcoMode());
-      const sig = `${isOpen}|${hasCompareBar}|${State.language || "vi"}|${hotline}|${ecoOn}`;
+      const sig = `${isOpen}|${hasBottomBar}|${State.language || "vi"}|${hotline}|${ecoOn}`;
       if (sig === _nbFloatSig && box.childElementCount > 0) return;
       _nbFloatSig = sig;
-      const popupBottom = hasCompareBar ? "bottom-[204px] sm:bottom-24" : "bottom-[140px] sm:bottom-24";
-      const btnBottom = hasCompareBar ? "bottom-36 sm:bottom-6" : "bottom-20 sm:bottom-6";
-      const bttBottom = hasCompareBar ? "bottom-52 sm:bottom-24" : "bottom-36 sm:bottom-24";
+      const popupBottom = hasBottomBar ? "bottom-[204px] sm:bottom-24" : "bottom-[140px] sm:bottom-24";
+      const btnBottom = hasBottomBar ? "bottom-36 sm:bottom-6" : "bottom-20 sm:bottom-6";
+      const bttBottom = hasBottomBar ? "bottom-52 sm:bottom-24" : "bottom-36 sm:bottom-24";
       const showBttNow = (window.scrollY || window.pageYOffset || 0) > 450;
       box.innerHTML = `
         ${isOpen ? `<div onclick="toggleSupportMenu()" class="fixed inset-0 z-30 bg-black/15 backdrop-blur-[1px]"></div>` : ""}

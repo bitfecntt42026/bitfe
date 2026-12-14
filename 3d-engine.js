@@ -1070,6 +1070,21 @@
         window.NBFood3D.unmountHeroShowcase();
       }
       mountHero();
+      if (hasHeroFoodStage && !window.NBFood3D && typeof window.nbEnsure3dViewer === "function") {
+        const heroStageEl = document.getElementById("nbHeroFoodStage");
+        if (heroStageEl && !heroStageEl.dataset.nbLazy3dBound) {
+          heroStageEl.dataset.nbLazy3dBound = "1";
+          const loadHero3d = () => {
+            window.nbEnsure3dViewer().then(() => {
+              if (window.State && window.State.route === "shop" && window.NBFood3D && typeof window.NBFood3D.mountHeroShowcase === "function") {
+                unmountHero();
+                window.NBFood3D.mountHeroShowcase();
+              }
+            }).catch(() => {});
+          };
+          heroStageEl.addEventListener("pointerdown", loadHero3d, { once: true, passive: true });
+        }
+      }
     } else {
       unmountHero();
       if (window.NBFood3D && typeof window.NBFood3D.unmountHeroShowcase === "function") {
@@ -1077,11 +1092,35 @@
       }
     }
 
-    // Sync Smart Combo Interactive 3D Tray lifecycle
+    // Sync Smart Combo Interactive 3D Tray lifecycle (lazy-load food-3d-viewer.js on scroll)
     const hasComboStage = route === "shop" && !!document.getElementById("nbCombo3dStage");
     if (hasComboStage && window.NBFood3D && typeof window.NBFood3D.mountComboTray === "function") {
       const def = window._nbActiveComboPayload || null;
       window.NBFood3D.mountComboTray(def ? def.id : "", def ? def.items : []);
+    } else if (hasComboStage && !window.NBFood3D && typeof window.nbEnsure3dViewer === "function") {
+      const comboStageEl = document.getElementById("nbCombo3dStage");
+      if (comboStageEl && !comboStageEl.dataset.nbLazy3dBound) {
+        comboStageEl.dataset.nbLazy3dBound = "1";
+        const triggerCombo3d = () => {
+          window.nbEnsure3dViewer().then(() => {
+            if (window.State && window.State.route === "shop" && window.NBFood3D && typeof window.NBFood3D.mountComboTray === "function") {
+              const def = window._nbActiveComboPayload || null;
+              window.NBFood3D.mountComboTray(def ? def.id : "", def ? def.items : []);
+            }
+          }).catch(() => {});
+        };
+        if ("IntersectionObserver" in window) {
+          const io = new IntersectionObserver((entries) => {
+            if (entries.some(en => en.isIntersecting)) {
+              io.disconnect();
+              triggerCombo3d();
+            }
+          }, { rootMargin: "120px 0px" });
+          io.observe(comboStageEl);
+        } else {
+          comboStageEl.addEventListener("pointerdown", triggerCombo3d, { once: true, passive: true });
+        }
+      }
     } else if (window.NBFood3D && typeof window.NBFood3D.unmountComboTray === "function") {
       window.NBFood3D.unmountComboTray();
     }
