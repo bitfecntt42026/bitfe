@@ -167,9 +167,14 @@
     const cPct = macroKcal > 0 ? Math.round((cKcal / macroKcal) * 100) : 0;
     const fPct = macroKcal > 0 ? Math.max(0, 100 - pPct - cPct) : 0;
 
+    const stObj = (typeof State !== "undefined" && State) ? State : (window.State || {});
+    const rawHealth = (stObj.health && (stObj.health.target || stObj.health.tdee || stObj.health.weight || stObj.health.weight_kg))
+      ? stObj.health
+      : ((stObj.healthResult && (stObj.healthResult.target || stObj.healthResult.tdee || stObj.healthResult.weight || stObj.healthResult.weight_kg)) ? stObj.healthResult : null);
     const health = M2.getHealthMetrics();
-    const target = health.target || 1800;
-    const goal = health.goal || "keep";
+    const mergedWeight = Number((rawHealth && (rawHealth.weight || rawHealth.weight_kg)) || (health && (health.weight || health.weight_kg)) || (stObj.profile && stObj.profile.weight_kg) || 0) || 0;
+    const target = Number((rawHealth && rawHealth.target) || health.target) || 1800;
+    const goal = (rawHealth && rawHealth.goal) || health.goal || "keep";
     const idealSplit = goal === "lose"
       ? { p: 35, c: 35, f: 30 }
       : goal === "gain"
@@ -177,7 +182,7 @@
         : { p: 25, c: 45, f: 30 };
 
     const sharedTargets = typeof window.nbComputeDailyTargets === "function"
-      ? window.nbComputeDailyTargets({ target, goal, weight: health.weight })
+      ? window.nbComputeDailyTargets({ target, goal, weight: mergedWeight })
       : null;
     const targetPro = sharedTargets ? sharedTargets.proTarget : Math.round((target * (idealSplit.p / 100)) / 4);
     const targetCarb = Math.round((target * (idealSplit.c / 100)) / 4);
@@ -1398,7 +1403,7 @@
   if (window.NBAIVision && window.NBAIVision.__loaded) return;
 
   const EDGE_FN = "nb-ai-nutrition";
-  const TIMEOUT_MS = 20000;
+  const TIMEOUT_MS = 25000;
   const _estimatedMealRegistry = Object.create(null);
   let _mealCounter = 0;
 
@@ -3211,20 +3216,34 @@
     return vn.getUTCHours();
   }
 
-  // ---- 1. Daily Hydration Tracker (weight * 35 ml) --------------------------
+  // ---- 1. Daily Hydration Tracker (100% synced with #/health nbComputeDailyTargets) ----
   function getHydrationGoalMl() {
-    try {
-      const raw = localStorage.getItem(TDEE_KEY);
-      if (raw) {
-        const p = JSON.parse(raw);
-        const w = Number(p && p.weight);
-        if (w >= 35 && w <= 180) return Math.round((w * 35) / 50) * 50;
-      }
-    } catch (_) {}
-    const st = getState();
-    const profW = Number(st && st.profile && st.profile.weight_kg);
-    if (profW >= 35 && profW <= 180) return Math.round((profW * 35) / 50) * 50;
-    return 2000;
+    const st = getState() || {};
+    const h = (st.health && (st.health.target || st.health.weight || st.health.weight_kg))
+      ? st.health
+      : (st.healthResult && (st.healthResult.target || st.healthResult.weight || st.healthResult.weight_kg) ? st.healthResult : null);
+    let w = Number((h && (h.weight || h.weight_kg)) || (st.profile && st.profile.weight_kg) || 0) || 0;
+    let goal = (h && h.goal) || "keep";
+    let target = Number(h && h.target) || 1800;
+    if (!w) {
+      try {
+        const raw = localStorage.getItem(TDEE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          const qw = Number(p && (p.weight || p.weight_kg));
+          if (qw >= 30 && qw <= 220) {
+            w = qw;
+            if (!h && p.goal) goal = p.goal;
+            if (!h && p.target) target = Number(p.target) || target;
+          }
+        }
+      } catch (_) {}
+    }
+    if (typeof window.nbComputeDailyTargets === "function") {
+      return window.nbComputeDailyTargets({ weight: w, goal, target }).waterMl;
+    }
+    const rawWater = (w >= 30 && w <= 220 ? w : 60) * 33;
+    return Math.max(1500, Math.min(3500, Math.round(rawWater / 50) * 50));
   }
 
   function getTodayWaterMl() {

@@ -110,10 +110,10 @@ async function callGeminiWithFallback(
     new Set([
       ...(lastWorkingModel ? [lastWorkingModel] : []),
       ...(envModel ? [envModel] : []),
-      "gemini-3.5-flash-lite",
-      "gemini-3.8-flash",
-      "gemini-2.5-flash",
       "gemini-2.5-flash-lite",
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-3.8-flash",
     ]),
   );
 
@@ -121,7 +121,14 @@ async function callGeminiWithFallback(
   for (const model of candidates) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 9000);
+    const timer = setTimeout(() => ac.abort(), 15000);
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.4,
+      responseMimeType: "application/json",
+    };
+    if (model === "gemini-2.5-flash") {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
     try {
       const res = await fetch(url, {
         method: "POST",
@@ -130,16 +137,14 @@ async function callGeminiWithFallback(
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemInstruction }] },
           contents,
-          generationConfig: {
-            temperature: 0.4,
-            responseMimeType: "application/json",
-          },
+          generationConfig,
         }),
       });
 
       if (!res.ok) {
         const errBody = await res.text();
         lastError = `Model ${model} HTTP ${res.status}: ${errBody.slice(0, 240)}`;
+        console.error(`[nb-ai-nutrition] ${lastError}`);
         if (res.status === 404 || res.status === 400 || res.status === 503 || res.status === 429) {
           continue;
         }
