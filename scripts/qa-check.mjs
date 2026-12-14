@@ -173,5 +173,35 @@ report(
   consoleLogHits.join(", ")
 );
 
+// 7. Verify assets/media-manifest.json entries exist on disk (.glb, .webp, .mp4)
+try {
+  const manifestRaw = readText("assets/media-manifest.json");
+  const manifest = JSON.parse(manifestRaw);
+  const refs = [];
+  if (manifest.heroVideo) refs.push(manifest.heroVideo);
+  if (manifest.heroPoster) refs.push(manifest.heroPoster);
+  if (manifest.heroModel) refs.push(manifest.heroModel);
+  if (manifest.models && typeof manifest.models === "object") {
+    Object.values(manifest.models).forEach(v => { if (v) refs.push(v); });
+  }
+  if (manifest.backgrounds && typeof manifest.backgrounds === "object") {
+    Object.values(manifest.backgrounds).forEach(v => { if (v) refs.push(v); });
+  }
+  const missingAssets = [];
+  for (const r of refs) {
+    if (typeof r === "string" && r.startsWith("./")) {
+      const abs = path.join(ROOT, r.slice(2));
+      if (!fs.existsSync(abs)) missingAssets.push(r);
+    }
+  }
+  report(
+    refs.length > 0 && missingAssets.length === 0,
+    `Media manifest asset integrity (${refs.length} files verified)`,
+    missingAssets.length ? `missing: ${missingAssets.join(", ")}` : (refs.length === 0 ? "manifest is empty" : "")
+  );
+} catch (err) {
+  report(false, "Media manifest asset integrity", err.message);
+}
+
 console.log(`\nSummary: ${passed} passed, ${failed} failed.`);
 process.exit(failed > 0 ? 1 : 0);
