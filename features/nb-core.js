@@ -351,14 +351,27 @@
           ? src.allergens
           : (st.health && Array.isArray(st.health.allergens) ? st.health.allergens : [])
       );
+      const resolvedWeight = Number(
+        src.weight || src.weight_kg ||
+        (h && (h.weight || h.weight_kg)) ||
+        (st.health && (st.health.weight || st.health.weight_kg)) ||
+        (q && (q.weight || q.weight_kg)) ||
+        (st.profile && st.profile.weight_kg)
+      ) || null;
+      const resolvedHeight = Number(
+        src.height || src.height_cm ||
+        (h && (h.height || h.height_cm)) ||
+        (st.health && (st.health.height || st.health.height_cm)) ||
+        (q && (q.height || q.height_cm))
+      ) || null;
       return {
         hasProfile: !!(bmi || tdee || target),
         bmi,
         tdee: tdee || target,
         target,
         goal,
-        weight: Number(src.weight) || null,
-        height: Number(src.height) || null,
+        weight: resolvedWeight,
+        height: resolvedHeight,
         allergens
       };
     }

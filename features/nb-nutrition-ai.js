@@ -1370,6 +1370,8 @@
   }
 
   M2.buildSmartAiReply = buildSmartAiReply;
+  M2.getActiveDiaryRows = getActiveDiaryRows;
+  M2.computeDiaryStats = computeDiaryStats;
   M2.generateDayPlan = window.nbM2GenerateDayPlan;
   M2.generateBudgetPlan = window.nbM2GenerateBudgetPlan;
 
@@ -2411,15 +2413,18 @@
             ...hm,
             allergens: mergedAllergens
           };
-          const ds = computeDiaryStats(getActiveDiaryRows());
+          const activeDiaryRows = (M2 && typeof M2.getActiveDiaryRows === "function") ? M2.getActiveDiaryRows() : [];
+          const ds = (M2 && typeof M2.computeDiaryStats === "function")
+            ? M2.computeDiaryStats(activeDiaryRows)
+            : { tot: { kcal: 0, pro: 0 }, target: Number(hm.target) || 1800, remaining: Number(hm.target) || 1800, targetPro: 98 };
           const diaryToday = {
-            date: (st && st.diaryDate) || todayStr(),
+            date: (st && st.diaryDate) || new Date().toISOString().slice(0, 10),
             consumed_kcal: Math.round(ds.tot.kcal),
             consumed_protein_g: Math.round(ds.tot.pro * 10) / 10,
             target_kcal: ds.target,
             remaining_kcal: ds.remaining,
             remaining_protein_g: Math.max(0, Math.round((ds.targetPro - ds.tot.pro) * 10) / 10),
-            items_logged: (getActiveDiaryRows() || []).length
+            items_logged: (activeDiaryRows || []).length
           };
           const { data, error } = await invokeEdgeWithTimeout({
             mode: "chat",
@@ -2458,12 +2463,15 @@
                 ...buildMultimodalBubbleObj(richHtml)
               };
             } else {
+              console.warn("[nb-ai-nutrition fallback] empty parsed reply", parsed);
               st.adviceMessages[loadingIdx] = buildLocalFallbackMessage(message, !!attached);
             }
           } else {
+            console.warn("[nb-ai-nutrition fallback]", error || parsed);
             st.adviceMessages[loadingIdx] = buildLocalFallbackMessage(message, !!attached);
           }
-        } catch (_) {
+        } catch (err) {
+          console.warn("[nb-ai-nutrition fallback] exception", err);
           st.adviceMessages[loadingIdx] = buildLocalFallbackMessage(message, !!attached);
         } finally {
           _adviceBusy = false;
