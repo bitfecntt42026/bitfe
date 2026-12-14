@@ -853,7 +853,10 @@
     try { rows = JSON.parse(localStorage.getItem(GUEST_DIARY_KEY) || "[]") || []; } catch (_) { rows = []; }
     rows.push(Object.assign({ id: "fc_" + Date.now(), log_date: date, _local: true }, entry));
     try { localStorage.setItem(GUEST_DIARY_KEY, JSON.stringify(rows.slice(-200))); } catch (_) {}
-    if (st) st.diary = rows.filter(r => r.log_date === date);
+    if (st) {
+      st.diary7Days = rows;
+      st.diary = rows.filter(r => r.log_date === date);
+    }
     if (st && st.route === "diary" && typeof window.renderAll === "function") {
       window.renderAll();
     }

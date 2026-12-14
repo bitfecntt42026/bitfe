@@ -13,7 +13,15 @@
     async function saveIngredientForm(e) {
       e.preventDefault();
       const v = id => (document.getElementById(id).value || "").trim();
-      const n = id => Number(v(id) || 0);
+      const n = id => {
+        const val = Number(v(id) || 0);
+        return Number.isFinite(val) && val >= 0 ? val : 0;
+      };
+      const numIds = ["ing_kcal", "ing_pro", "ing_fat", "ing_carb", "ing_fib", "ing_sug", "ing_sod"];
+      if (numIds.some(id => { const raw = v(id); return raw !== "" && (!Number.isFinite(Number(raw)) || Number(raw) < 0); })) {
+        showNotice("Các chỉ số dinh dưỡng không được là số âm.", "Nutrition values cannot be negative.", true);
+        return;
+      }
       try {
         await nbRpc("nb2_save_ingredient", {
           p: {
@@ -808,20 +816,20 @@
 
         <!-- Thống kê theo ca giao hàng -->
         ${prepOrders.length ? `
-          <div class="mt-3.5 flex flex-wrap items-center gap-2 text-xs border-t border-[#f0f3eb] pt-3">
-            <span class="text-[#526348] font-semibold">${tr("Theo ca giao:", "By delivery shift:", "按配送时段：", "배송 시간대별:", "配達時間帯別:")}</span>
-            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 font-semibold text-amber-800">
-              ${nbSvg('clock', 'size-3.5 inline-block mr-1')} ${tr("Sáng (08:00–10:00)", "Morning (08:00–10:00)", "早间 (08:00–10:00)", "오전 (08:00–10:00)", "午前 (08:00–10:00)")}: <b>${slotMorning}</b> ${tr("đơn", "orders", "单", "건", "件")}
+          <div class="mt-3.5 flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs border-t border-[#f0f3eb] pt-3">
+            <span class="text-[#526348] font-semibold shrink-0">${tr("Theo ca giao:", "By delivery shift:", "按配送时段：", "배송 시간대별:", "配達時間帯別:")}</span>
+            <span class="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 font-semibold text-amber-800 leading-snug">
+              ${nbSvg('clock', 'size-3.5 inline-block shrink-0')} <span>${tr("Sáng (08:00–10:00)", "Morning (08:00–10:00)", "早间 (08:00–10:00)", "오전 (08:00–10:00)", "午前 (08:00–10:00)")}: <b>${slotMorning}</b> ${tr("đơn", "orders", "单", "건", "件")}</span>
             </span>
-            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-semibold text-emerald-800">
-              ${nbSvg('clock', 'size-3.5 inline-block mr-1')} ${tr("Trưa (11:00–13:00)", "Lunch (11:00–13:00)", "午间 (11:00–13:00)", "점심 (11:00–13:00)", "昼 (11:00–13:00)")}: <b>${slotLunch}</b> ${tr("đơn", "orders", "单", "건", "件")}
+            <span class="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 font-semibold text-emerald-800 leading-snug">
+              ${nbSvg('clock', 'size-3.5 inline-block shrink-0')} <span>${tr("Trưa (11:00–13:00)", "Lunch (11:00–13:00)", "午间 (11:00–13:00)", "점심 (11:00–13:00)", "昼 (11:00–13:00)")}: <b>${slotLunch}</b> ${tr("đơn", "orders", "单", "건", "件")}</span>
             </span>
-            <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 font-semibold text-indigo-800">
-              ${nbSvg('clock', 'size-3.5 inline-block mr-1')} ${tr("Chiều tối (17:00–19:00)", "Evening (17:00–19:00)", "晚间 (17:00–19:00)", "저녁 (17:00–19:00)", "夕方・夜 (17:00–19:00)")}: <b>${slotEvening}</b> ${tr("đơn", "orders", "单", "건", "件")}
+            <span class="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 font-semibold text-indigo-800 leading-snug">
+              ${nbSvg('clock', 'size-3.5 inline-block shrink-0')} <span>${tr("Chiều tối (17:00–19:00)", "Evening (17:00–19:00)", "晚间 (17:00–19:00)", "저녁 (17:00–19:00)", "夕方・夜 (17:00–19:00)")}: <b>${slotEvening}</b> ${tr("đơn", "orders", "单", "건", "件")}</span>
             </span>
             ${slotOther > 0 ? `
-              <span class="inline-flex items-center gap-1 rounded-full bg-gray-50 border border-gray-200 px-3 py-1 font-semibold text-gray-700">
-                ${nbSvg('box', 'size-3.5 inline-block mr-1')} ${tr("Khác", "Other", "其他", "기타", "その他")}: <b>${slotOther}</b> ${tr("đơn", "orders", "单", "건", "件")}
+              <span class="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-gray-50 border border-gray-200 px-3 py-1 font-semibold text-gray-700 leading-snug">
+                ${nbSvg('box', 'size-3.5 inline-block shrink-0')} <span>${tr("Khác", "Other", "其他", "기타", "その他")}: <b>${slotOther}</b> ${tr("đơn", "orders", "单", "건", "件")}</span>
               </span>
             ` : ""}
           </div>
@@ -891,7 +899,7 @@
         <div class="flex flex-wrap items-end gap-3 rounded-2xl border border-[#dce2d4] bg-[#f4f7ef] p-4 sm:p-5">
           <div>
             <label class="mb-1 block text-xs font-medium text-[#234d38]">${nbT("Số đơn tối thiểu", "Min orders")}</label>
-            <input type="number" min="1" max="999" value="${Number(State.custMinOrders)}" onchange="nbLoadCustomers(this.value)" class="min-h-[42px] w-28 rounded-xl border border-[#d8dfcf] bg-white px-3 py-1.5 text-sm">
+            <input type="number" min="1" max="999" step="1" inputmode="numeric" data-nb-pos-num="1" value="${Number(State.custMinOrders)}" onchange="nbLoadCustomers(this.value)" class="min-h-[42px] w-28 rounded-xl border border-[#d8dfcf] bg-white px-3 py-1.5 text-sm">
           </div>
           <div class="flex gap-2">
             <button onclick="nbLoadCustomers(1)" class="min-h-[42px] rounded-full border px-4 py-1.5 text-xs font-semibold ${State.custMinOrders === 1 ? "border-[#234d38] bg-[#234d38] text-white" : "border-[#dce2d4] bg-white text-[#234d38]"}">${nbT("Tất cả (≥1 đơn)", "All (≥1)")}</button>
@@ -1140,16 +1148,21 @@
     async function saveStoreSettings(e) {
       e.preventDefault();
       const v = id => (document.getElementById(id).value || "").trim();
+      const fee = Number(v("st_fee")), freeMin = Number(v("st_free")), comm = Number(v("st_comm")), expRaw = Number(v("st_expire_min"));
+      if (!Number.isFinite(fee) || fee < 0 || !Number.isFinite(freeMin) || freeMin < 0 || !Number.isFinite(comm) || comm < 0 || comm > 100 || !Number.isFinite(expRaw) || expRaw < 1) {
+        showNotice("Vui lòng nhập phí giao, miễn phí giao, hoa hồng (0–100%) và hạn chuyển khoản hợp lệ (không âm).", "Please enter valid non-negative store settings.", true);
+        return;
+      }
       try {
         await nbRpc("nb2_update_settings", {
           p: {
-            shipping_fee: v("st_fee"), free_shipping_min: v("st_free"),
-            commission_bps: String(Math.round(Number(v("st_comm") || 0) * 100)),
+            shipping_fee: String(Math.round(fee)), free_shipping_min: String(Math.round(freeMin)),
+            commission_bps: String(Math.round(comm * 100)),
             store_phone: v("st_phone"), store_email: v("st_email"), store_address: v("st_addr"),
             bank_name: v("st_bank"), bank_account_no: v("st_acc"), bank_account_holder: v("st_holder")
           }
         });
-        const expMin = Math.max(1, Math.round(Number(v("st_expire_min") || 1440)));
+        const expMin = Math.max(1, Math.min(43200, Math.round(expRaw || 1440)));
         await nbRpc("nb2_save_expire_minutes", { p_minutes: expMin });
         await nbLoadSettings();
         renderAll();
@@ -1161,11 +1174,19 @@
       e.preventDefault();
       const v = id => (document.getElementById(id).value || "").trim();
       const code = v("cpn_code").toUpperCase();
+      const valNum = Number(v("cpn_value") || 0);
+      const minNum = Number(v("cpn_min") || 0);
+      const maxStr = v("cpn_max");
+      const maxNum = maxStr === "" ? null : Number(maxStr);
+      if (!Number.isFinite(valNum) || valNum < 0 || !Number.isFinite(minNum) || minNum < 0 || (maxNum !== null && (!Number.isFinite(maxNum) || maxNum < 0))) {
+        showNotice("Giá trị mã giảm giá, đơn tối thiểu và số lượt tối đa không được là số âm.", "Coupon value, min order and max uses cannot be negative.", true);
+        return;
+      }
       try {
         await nbRpc("nb2_save_coupon", {
           p: {
-            code: code, kind: v("cpn_kind"), value: v("cpn_value") || "0", min_subtotal: v("cpn_min") || "0",
-            max_uses: v("cpn_max"), first_order_only: document.getElementById("cpn_first").checked, active: true
+            code: code, kind: v("cpn_kind"), value: String(valNum), min_subtotal: String(minNum),
+            max_uses: maxStr === "" ? "" : String(Math.round(maxNum)), first_order_only: document.getElementById("cpn_first").checked, active: true
           }
         });
         if (State.deletedCoupons && State.deletedCoupons.includes(code)) {
@@ -1275,11 +1296,11 @@
       <form onsubmit="saveStoreSettings(event)" class="mt-6 space-y-6 rounded-2xl border border-[#dce2d4] bg-white p-6 sm:p-8">
         <h2 class="text-lg font-semibold text-[#234d38]">${nbSvg('truck')} ${nbT("Giao hàng & hoa hồng", "Delivery & commission")}</h2>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
-          ${inp("st_fee", nbT("Phí giao hàng (₫)", "Delivery fee (₫)"), s.shipping_fee, 'type="number" min="0" required')}
-          ${inp("st_free", nbT("Miễn phí giao từ (₫)", "Free delivery from (₫)"), s.free_shipping_min, 'type="number" min="0" required')}
-          ${inp("st_comm", nbT("Hoa hồng sàn (%) cho đơn mới", "Commission (%) for new orders"), (Number(s.commission_bps) / 100).toFixed(2), 'type="number" min="0" max="100" step="0.01" required')}
+          ${inp("st_fee", nbT("Phí giao hàng (₫)", "Delivery fee (₫)"), s.shipping_fee, 'type="number" min="0" step="1000" inputmode="numeric" data-nb-pos-num="1" required')}
+          ${inp("st_free", nbT("Miễn phí giao từ (₫)", "Free delivery from (₫)"), s.free_shipping_min, 'type="number" min="0" step="1000" inputmode="numeric" data-nb-pos-num="1" required')}
+          ${inp("st_comm", nbT("Hoa hồng sàn (%) cho đơn mới", "Commission (%) for new orders"), (Number(s.commission_bps) / 100).toFixed(2), 'type="number" min="0" max="100" step="0.01" inputmode="decimal" data-nb-pos-num="1" required')}
           <div>
-            ${inp("st_expire_min", nbT("Hạn chuyển khoản (phút, mặc định 1440 = 24h)", "Transfer timeout (mins, default 1440 = 24h)"), s.bank_transfer_expire_minutes ?? 1440, 'type="number" min="1" max="43200" required')}
+            ${inp("st_expire_min", nbT("Hạn chuyển khoản (phút, mặc định 1440 = 24h)", "Transfer timeout (mins, default 1440 = 24h)"), s.bank_transfer_expire_minutes ?? 1440, 'type="number" min="1" max="43200" step="1" inputmode="numeric" data-nb-pos-num="1" required')}
             <div class="mt-1.5 flex gap-2 text-xs">
               <button type="button" onclick="document.getElementById('st_expire_min').value=1440" class="underline text-[#234d38]">24h (1440p)</button>
               <button type="button" onclick="document.getElementById('st_expire_min').value=60" class="underline text-[#234d38]">1h (60p)</button>
@@ -1305,9 +1326,9 @@
         <form onsubmit="saveCoupon(event)" class="mt-5 grid grid-cols-2 items-end gap-3 sm:grid-cols-6">
           <div><label class="mb-1 block text-xs font-medium">${nbT("Mã", "Code")}</label><input id="cpn_code" required maxlength="30" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm uppercase"></div>
           <div><label class="mb-1 block text-xs font-medium">${nbT("Loại", "Type")}</label><select id="cpn_kind" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"><option value="percent">${nbT("Giảm %", "Percent off")}</option><option value="fixed">${nbT("Giảm tiền", "Fixed amount")}</option><option value="freeship">${nbT("Miễn phí giao", "Free delivery")}</option></select></div>
-          <div><label class="mb-1 block text-xs font-medium">${nbT("Giá trị", "Value")}</label><input id="cpn_value" type="number" min="0" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"></div>
-          <div><label class="mb-1 block text-xs font-medium">${nbT("Đơn tối thiểu", "Min order")}</label><input id="cpn_min" type="number" min="0" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"></div>
-          <div><label class="mb-1 block text-xs font-medium">${nbT("Số lượt tối đa", "Max uses")}</label><input id="cpn_max" type="number" min="0" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"></div>
+          <div><label class="mb-1 block text-xs font-medium">${nbT("Giá trị", "Value")}</label><input id="cpn_value" type="number" min="0" step="any" inputmode="decimal" data-nb-pos-num="1" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"></div>
+          <div><label class="mb-1 block text-xs font-medium">${nbT("Đơn tối thiểu", "Min order")}</label><input id="cpn_min" type="number" min="0" step="1000" inputmode="numeric" data-nb-pos-num="1" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"></div>
+          <div><label class="mb-1 block text-xs font-medium">${nbT("Số lượt tối đa", "Max uses")}</label><input id="cpn_max" type="number" min="0" step="1" inputmode="numeric" data-nb-pos-num="1" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"></div>
           <label class="inline-flex min-h-[44px] items-center gap-2 text-xs cursor-pointer"><input id="cpn_first" type="checkbox" class="size-4"> ${nbT("Chỉ đơn đầu", "First order only")}</label>
           <button class="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#234d38] px-5 py-2.5 text-xs font-semibold text-white sm:col-span-6 sm:w-fit hover:bg-[#173a29] transition-colors">${nbT("Lưu mã", "Save coupon")}</button>
         </form>
@@ -1355,6 +1376,10 @@
       const kind = document.getElementById("stk_kind").value;
       const qty = Number(document.getElementById("stk_qty").value);
       const reason = (document.getElementById("stk_reason").value || "").trim();
+      if (!Number.isFinite(qty) || qty < 0) {
+        showNotice("Số lượng tồn kho không được là số âm.", "Stock quantity cannot be negative.", true);
+        return;
+      }
       try {
         const after = await nbRpc("nb2_adjust_stock", {
           p_product_id: pid, p_kind: kind, p_qty: Math.round(qty), p_reason: reason
@@ -1395,7 +1420,7 @@
             </div>
             <div>
               <label class="mb-1 block text-xs font-medium">${nbT("Số lượng *", "Quantity *")}</label>
-              <input id="stk_qty" type="number" min="0" step="1" required value="1" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm">
+              <input id="stk_qty" type="number" min="0" step="1" inputmode="numeric" data-nb-pos-num="1" required value="1" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm">
             </div>
             <div class="sm:col-span-3">
               <label class="mb-1 block text-xs font-medium">${nbT("Lý do (bắt buộc) *", "Reason (required) *")}</label>
@@ -1477,13 +1502,13 @@
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div class="col-span-2">${fInp("ing_name_vi", nbT("Tên tiếng Việt *", "Name (VI) *"), ie.name_vi, "required")}</div>
               <div class="col-span-2">${fInp("ing_name_en", nbT("Tên tiếng Anh", "Name (EN)"), ie.name_en)}</div>
-              ${fInp("ing_kcal", "Kcal / 100g", ie.kcal_100g ?? 0, 'type="number" step="any" min="0"')}
-              ${fInp("ing_pro", nbT("Đạm (g)", "Protein (g)"), ie.protein_100g ?? 0, 'type="number" step="any" min="0"')}
-              ${fInp("ing_fat", nbT("Béo (g)", "Fat (g)"), ie.fat_100g ?? 0, 'type="number" step="any" min="0"')}
-              ${fInp("ing_carb", nbT("Tinh bột (g)", "Carbs (g)"), ie.carb_100g ?? 0, 'type="number" step="any" min="0"')}
-              ${fInp("ing_fib", nbT("Xơ (g)", "Fiber (g)"), ie.fiber_100g ?? 0, 'type="number" step="any" min="0"')}
-              ${fInp("ing_sug", nbT("Đường (g)", "Sugar (g)"), ie.sugar_100g ?? 0, 'type="number" step="any" min="0"')}
-              ${fInp("ing_sod", nbT("Natri (mg)", "Sodium (mg)"), ie.sodium_100g ?? 0, 'type="number" step="any" min="0"')}
+              ${fInp("ing_kcal", "Kcal / 100g", ie.kcal_100g ?? 0, 'type="number" step="any" min="0" inputmode="decimal" data-nb-pos-num="1"')}
+              ${fInp("ing_pro", nbT("Đạm (g)", "Protein (g)"), ie.protein_100g ?? 0, 'type="number" step="any" min="0" inputmode="decimal" data-nb-pos-num="1"')}
+              ${fInp("ing_fat", nbT("Béo (g)", "Fat (g)"), ie.fat_100g ?? 0, 'type="number" step="any" min="0" inputmode="decimal" data-nb-pos-num="1"')}
+              ${fInp("ing_carb", nbT("Tinh bột (g)", "Carbs (g)"), ie.carb_100g ?? 0, 'type="number" step="any" min="0" inputmode="decimal" data-nb-pos-num="1"')}
+              ${fInp("ing_fib", nbT("Xơ (g)", "Fiber (g)"), ie.fiber_100g ?? 0, 'type="number" step="any" min="0" inputmode="decimal" data-nb-pos-num="1"')}
+              ${fInp("ing_sug", nbT("Đường (g)", "Sugar (g)"), ie.sugar_100g ?? 0, 'type="number" step="any" min="0" inputmode="decimal" data-nb-pos-num="1"')}
+              ${fInp("ing_sod", nbT("Natri (mg)", "Sodium (mg)"), ie.sodium_100g ?? 0, 'type="number" step="any" min="0" inputmode="decimal" data-nb-pos-num="1"')}
               <div>${fInp("ing_source", nbT("Nguồn dữ liệu", "Data source"), ie.source, `placeholder="${nbT("VD: Bảng TPTPVN", "e.g. Manufacturer label")}"`)}</div>
             </div>
             <label class="inline-flex items-center gap-2 text-xs cursor-pointer"><input id="ing_verified" type="checkbox" ${ie.is_verified ? "checked" : ""} class="size-4"> ✓ ${nbT("Đã kiểm chứng (phải có nguồn dữ liệu đi kèm)", "Verified (requires data source)")}</label>
@@ -1533,7 +1558,7 @@
               <select onchange="State.recipeRows[${idx}].ingredient_id=Number(this.value);renderAll()" class="min-h-[44px] flex-1 rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm">
                 ${State.ingredients.map(i => `<option value="${i.id}" ${Number(r.ingredient_id) === i.id ? "selected" : ""}>${esc(trf(i.name_vi, i.name_en))} (${i.is_verified && i.source ? "✓" : "⚠"})</option>`).join("")}
               </select>
-              <input type="number" min="0.1" step="any" value="${Number(r.grams)}" oninput="State.recipeRows[${idx}].grams=Number(this.value)" class="min-h-[44px] w-28 rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm" placeholder="gram">
+              <input type="number" min="0.1" step="any" inputmode="decimal" data-nb-pos-num="1" value="${Number(r.grams)}" oninput="if(this.value===''||Number(this.value)>=0)State.recipeRows[${idx}].grams=this.value===''?0:Number(this.value)" class="min-h-[44px] w-28 rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm" placeholder="gram">
               <span class="text-xs text-[#526348]">g</span>
               <button type="button" onclick="State.recipeRows.splice(${idx},1);renderAll()" class="min-h-[44px] px-3 text-xs text-red-700">${nbSvg('trash')}</button>
             </div>`).join("")}
@@ -1759,7 +1784,7 @@
       const blank = { id: 0, name_vi: "", name_en: "", category: "meals", image_url: "", price_vnd: "", original_price_vnd: null, stock_quantity: 0, is_active: true, allergens_declared: null, manufactured_at: "", expires_at: "", near_expiry_days: 2, near_expiry_discount_pct: 20, near_expiry_discount_enabled: true };
       const e = State.editorId ? (State.products.find(x => x.id === State.editorId) || blank) : blank;
       const text = (id, label, val, extra = "", span = "") => `<div class="${span}"><label class="mb-1 block text-xs font-medium">${label}</label><input id="${id}" value="${esc(val ?? "")}" ${extra} class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"></div>`;
-      const num = (id, label, val, step = "any") => text(id, label, val === null || val === undefined ? "" : val, `type="number" step="${step}" min="0"`);
+      const num = (id, label, val, step = "any", extra = "") => text(id, label, val === null || val === undefined ? "" : val, `type="number" step="${step}" min="0" inputmode="${step === "1" ? "numeric" : "decimal"}" data-nb-pos-num="1" ${extra}`);
       const area = (id, label, val) => `<div class="sm:col-span-3"><label class="mb-1 block text-xs font-medium">${label}</label><textarea id="${id}" rows="2" class="w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm">${esc(val ?? "")}</textarea></div>`;
       const declared = Array.isArray(e.allergens_declared);
       const expAlerts = State.products.filter(p => { const s = nbExpiryInfo(p).status; return s === "expired" || s === "near"; });
@@ -1862,7 +1887,7 @@
           </div>
           <div>
             <h3 class="mb-2 text-sm font-semibold text-[#234d38]">${nbT("Dinh dưỡng mỗi khẩu phần (để trống nếu CHƯA có số liệu đã kiểm chứng)", "Nutrition per serving (leave blank if NOT verified)")}</h3>
-            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
               ${num("ed_serv", nbT("Khẩu phần (g)", "Serving (g)"), e.serving_size_g)}${num("ed_kcal", "Kcal", e.calories_kcal)}${num("ed_pro", nbT("Đạm (g)", "Protein (g)"), e.protein_g)}${num("ed_carb", nbT("Tinh bột (g)", "Carbs (g)"), e.carbohydrate_g)}
               ${num("ed_fat", nbT("Béo (g)", "Fat (g)"), e.fat_g)}${num("ed_fib", nbT("Xơ (g)", "Fiber (g)"), e.fiber_g)}${num("ed_sug", nbT("Đường (g)", "Sugar (g)"), e.sugar_g)}${num("ed_sod", nbT("Natri (mg)", "Sodium (mg)"), e.sodium_mg)}
             </div>
@@ -1872,12 +1897,14 @@
           </div>
          <div>
             <h3 class="mb-2 text-sm font-semibold text-[#234d38]">${nbT("Xuất xứ, hạn dùng, bảo quản", "Origin, shelf life, storage")}</h3>
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              ${text("ed_origin_vi", nbT("Xuất xứ / nguồn nguyên liệu (VI)", "Origin (VI)"), e.origin_vi)}${text("ed_origin_en", nbT("Xuất xứ (EN)", "Origin (EN)"), e.origin_en === e.origin_vi ? "" : e.origin_en)}${num("ed_shelf", nbT("Hạn dùng (ngày)", "Shelf life (days)"), e.shelf_life_days, '1" oninput="nbSyncExpiryDate()')}
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              ${text("ed_origin_vi", nbT("Xuất xứ / nguồn nguyên liệu (VI)", "Origin (VI)"), e.origin_vi)}
+              ${text("ed_origin_en", nbT("Xuất xứ (EN)", "Origin (EN)"), e.origin_en === e.origin_vi ? "" : e.origin_en)}
+              ${num("ed_shelf", nbT("Hạn dùng (ngày)", "Shelf life (days)"), e.shelf_life_days, "1", 'oninput="nbSyncExpiryDate()"')}
               ${text("ed_mfg_date", nbT("Ngày sản xuất", "Manufactured date"), e.manufactured_at || "", 'type="date" onchange="nbSyncExpiryDate()"')}
               ${text("ed_exp_date", nbT("Ngày hết hạn (để trống nếu không có)", "Expiry date (optional)"), e.expires_at || "", 'type="date"')}
               ${num("ed_near_days", nbT("Ngưỡng sắp hết hạn (ngày)", "Near-expiry threshold (days)"), e.near_expiry_days ?? 2, "1")}
-              ${num("ed_near_pct", nbT("% giảm giá khi sắp hết hạn", "Near-expiry discount (%)"), e.near_expiry_discount_pct ?? 20, "1")}
+              ${num("ed_near_pct", nbT("% giảm giá khi sắp hết hạn", "Near-expiry discount (%)"), e.near_expiry_discount_pct ?? 20, "1", 'max="100"')}
               <label class="sm:col-span-2 inline-flex min-h-[44px] items-center gap-2 text-xs cursor-pointer"><input id="ed_near_enabled" type="checkbox" class="size-4" ${e.near_expiry_discount_enabled !== false ? "checked" : ""}> ${nbT("Tự động giảm giá khi sắp hết hạn", "Enable automatic near-expiry discount")}</label>
               ${text("ed_stor_vi", nbT("Hướng dẫn bảo quản (VI)", "Storage (VI)"), e.storage_vi, "", "sm:col-span-2")}${text("ed_stor_en", nbT("Bảo quản (EN)", "Storage (EN)"), e.storage_en === e.storage_vi ? "" : e.storage_en)}
             </div>
@@ -1928,8 +1955,9 @@
           }
           if (!prods.length) return `<div class="rounded-2xl border border-[#dce2d4] bg-white p-8 text-center text-sm text-[#526348]">${nbT("Không tìm thấy sản phẩm nào khớp bộ lọc.", "No products match your filter criteria.", "未找到符合条件的商品。")}</div>`;
           return prods.map(p => `
-          <article class="flex flex-col flex-wrap justify-between gap-4 rounded-2xl border ${State.lastUpdatedProductId === p.id ? 'nb-flash-updated ring-2 ring-emerald-500/50' : 'border-[#dce2d4]'} bg-white p-5 sm:flex-row sm:items-center transition-all">
-            <div class="flex items-center gap-4">
+          <article class="flex flex-col gap-4 rounded-2xl border ${State.lastUpdatedProductId === p.id ? 'nb-flash-updated ring-2 ring-emerald-500/50' : 'border-[#dce2d4]'} bg-white p-5 transition-all min-w-0">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between min-w-0">
+            <div class="flex items-center gap-4 min-w-0">
               <img src="${imgSrc(p, 'thumb')}" alt="" loading="lazy" decoding="async" class="size-16 rounded-xl object-cover">
               <div>
                 <h3 class="text-base font-semibold text-[#234d38]">${pname(p)}</h3>
@@ -1973,15 +2001,16 @@
               <button onclick="State.editorId=${p.id};State.editorOpen=true;renderAll();window.scrollTo({top:0,behavior:'smooth'})" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#d8dfcf] px-4 py-2 text-xs font-medium text-[#234d38] hover:bg-[#edf2e7] transition-colors">${nbT("Chỉnh sửa", "Edit")}</button>
               <button onclick="toggleArchiveProduct(${p.id})" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#d8dfcf] px-4 py-2 text-xs font-medium text-[#234d38] hover:bg-[#edf2e7] transition-colors">${p.is_active ? nbT("Ẩn", "Hide") : nbT("Hiện lại", "Show")}</button>
             </div>
+            </div>
             ${State.quickPriceEditId === p.id && NB_AUTH_ROLE === "seller" ? `
-              <form onsubmit="saveQuickProductPrice(event, ${p.id})" class="w-full mt-3.5 rounded-2xl border border-[#ea580c]/30 bg-[#fffaf5] p-3.5 flex flex-wrap items-end gap-3">
+              <form onsubmit="saveQuickProductPrice(event, ${p.id})" class="w-full rounded-2xl border border-[#ea580c]/30 bg-[#fffaf5] p-3.5 flex flex-wrap items-end gap-3">
                 <div class="flex-1 min-w-[130px]">
                   <label class="block text-[11px] font-semibold text-[#526348] mb-1">${tr("Giá bán (₫) *", "Sale price (₫) *", "售价 (₫) *", "판매가 (₫) *", "販売価格 (₫) *")}</label>
-                  <input id="qp_price_${p.id}" type="number" min="0" step="1000" value="${p.price_vnd}" required class="min-h-[40px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 py-1.5 text-xs font-bold text-[#ea580c]">
+                  <input id="qp_price_${p.id}" type="number" min="0" step="1000" inputmode="numeric" data-nb-pos-num="1" value="${p.price_vnd}" required class="min-h-[40px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 py-1.5 text-xs font-bold text-[#ea580c]">
                 </div>
                 <div class="flex-1 min-w-[130px]">
                   <label class="block text-[11px] font-semibold text-[#526348] mb-1">${tr("Giá vốn (₫) *", "Cost price (₫) *", "成本价 (₫) *", "원가 (₫) *", "原価 (₫) *")}</label>
-                  <input id="qp_cost_${p.id}" type="number" min="0" step="1000" value="${State.productCosts[String(p.id)] || 0}" required class="min-h-[40px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 py-1.5 text-xs font-bold text-[#234d38]">
+                  <input id="qp_cost_${p.id}" type="number" min="0" step="1000" inputmode="numeric" data-nb-pos-num="1" value="${State.productCosts[String(p.id)] || 0}" required class="min-h-[40px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 py-1.5 text-xs font-bold text-[#234d38]">
                 </div>
                 <div class="flex items-center gap-2">
                   <button type="submit" class="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#234d38] px-4 py-2 text-xs font-bold text-white hover:bg-[#173a29] transition-colors shadow-xs">
@@ -2006,8 +2035,8 @@
       if (!p) return;
       const newPrice = Number((document.getElementById(`qp_price_${productId}`) || {}).value);
       const newCost = Number((document.getElementById(`qp_cost_${productId}`) || {}).value);
-      if (isNaN(newPrice) || newPrice < 0) {
-        showNotice("Giá bán không hợp lệ", "Invalid price", true);
+      if (!Number.isFinite(newPrice) || newPrice < 0 || !Number.isFinite(newCost) || newCost < 0) {
+        showNotice("Giá bán và giá vốn không được là số âm.", "Sale price and cost price cannot be negative.", true);
         return;
       }
       try {
@@ -2119,8 +2148,13 @@
 
     async function saveManagedProduct(e) {
       e.preventDefault();
-      const val = id => (document.getElementById(id).value || "").trim();
+      const val = id => ((document.getElementById(id) || {}).value || "").trim();
       const num = id => val(id) !== "" ? Number(val(id)) : null;
+      const nonNegIds = ["ed_price", "ed_orig", "ed_stock", "ed_cost", "ed_serv", "ed_kcal", "ed_pro", "ed_carb", "ed_fat", "ed_fib", "ed_sug", "ed_sod", "ed_shelf", "ed_near_days", "ed_near_pct"];
+      if (nonNegIds.some(id => { const raw = val(id); return raw !== "" && (!Number.isFinite(Number(raw)) || Number(raw) < 0); })) {
+        showNotice("Giá, tồn kho, dinh dưỡng và hạn dùng không được là số âm.", "Price, stock, nutrition and shelf-life values cannot be negative.", true);
+        return;
+      }
       const base = State.editorId ? (State.products.find(x => x.id === State.editorId) || {}) : {};
       const COLS = ["id", "name_vi", "name_en", "category", "price_vnd", "original_price_vnd", "stock_quantity", "is_active", "image_url", "avg_rating", "review_count"];
       const data = {};

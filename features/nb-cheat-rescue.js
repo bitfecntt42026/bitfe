@@ -648,7 +648,10 @@
             try {
               localStorage.setItem(key, JSON.stringify(rows.slice(-200)));
             } catch (_) {}
-            if (st) st.diary = rows.filter((r) => r.log_date === date);
+            if (st) {
+              st.diary7Days = rows;
+              st.diary = rows.filter((r) => r.log_date === date);
+            }
             if (st && st.route === "diary" && typeof window.renderAll === "function") {
               window.renderAll();
             }
@@ -729,10 +732,10 @@
             <input id="nbCrCustomName" type="text" value="${esc(state.customName)}"
               placeholder="${esc(t5("VD: Bánh kem 1 lát", "e.g. 1 slice of cake", "例如：蛋糕1块", "예: 케이크 1조각", "例: ケーキ1切れ"))}"
               class="sm:col-span-5 rounded-xl border border-[#dce2d4] bg-white px-3 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-            <input id="nbCrCustomKcal" type="number" min="50" max="4000" value="${esc(state.customKcal)}"
+            <input id="nbCrCustomKcal" type="number" min="50" max="4000" step="1" inputmode="numeric" data-nb-pos-num="1" value="${esc(state.customKcal)}"
               placeholder="${esc(t5("Kcal (VD: 450)", "Kcal (e.g. 450)", "热量 (如 450)", "Kcal (예: 450)", "Kcal (例: 450)"))}"
-              class="sm:col-span-3 rounded-xl border border-[#dce2d4] bg-white px-3 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-            <input id="nbCrCustomSugar" type="number" min="0" max="300" value="${esc(state.customSugar)}"
+              class="sm:col-span-3 w-full min-w-0 rounded-xl border border-[#dce2d4] bg-white px-3 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
+            <input id="nbCrCustomSugar" type="number" min="0" max="300" step="1" inputmode="numeric" data-nb-pos-num="1" value="${esc(state.customSugar)}"
               placeholder="${esc(t5("Đường (g)", "Sugar (g)", "糖 (g)", "당 (g)", "糖 (g)"))}"
               class="sm:col-span-2 w-full min-w-0 rounded-xl border border-[#dce2d4] bg-white px-2.5 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
             <button id="nbCrApplyCustomBtn" type="button"

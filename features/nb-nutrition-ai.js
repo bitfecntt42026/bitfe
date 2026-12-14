@@ -199,15 +199,33 @@
 
   // Quick log product to diary (works for both Signed-in Supabase nb2_food_log AND guest draft)
   window.nbM2QuickLogProduct = async function (productId) {
-    const p = (State.products || []).find(x => Number(x.id) === Number(productId));
-    if (!p) return;
-    const m = M2.getProductMacros(p);
-    const date = State.diaryDate || todayStr();
-    const mealType = typeof window.nbDefaultMealByHour === "function" ? window.nbDefaultMealByHour() : "lunch";
-    const name = typeof window.pname === "function" ? window.pname(p) : p.name_vi;
+    try {
+      const p = (State.products || []).find(x => Number(x.id) === Number(productId));
+      if (!p) return;
+      const m = M2.getProductMacros(p);
+      const date = State.diaryDate || todayStr();
+      const mealType = typeof window.nbDefaultMealByHour === "function" ? window.nbDefaultMealByHour() : "lunch";
+      const name = typeof window.pname === "function" ? window.pname(p) : p.name_vi;
 
-    if (isSignedIn() && typeof window.nbAddDiary === "function") {
-      await window.nbAddDiary({
+      if (isSignedIn() && typeof window.nbAddDiary === "function") {
+        await window.nbAddDiary({
+          meal_type: mealType,
+          name,
+          product_id: p.id,
+          quantity: 1,
+          kcal: m.kcal,
+          protein_g: m.protein,
+          carb_g: m.carbs,
+          fat_g: m.fat
+        });
+        return;
+      }
+
+      // Guest local draft (zero Supabase write, 100% RLS compliant)
+      const all = loadGuestDiary();
+      const item = {
+        id: "local_" + Date.now() + "_" + Math.floor(Math.random() * 999),
+        log_date: date,
         meal_type: mealType,
         name,
         product_id: p.id,
@@ -215,48 +233,48 @@
         kcal: m.kcal,
         protein_g: m.protein,
         carb_g: m.carbs,
-        fat_g: m.fat
-      });
-      return;
+        fat_g: m.fat,
+        _local: true
+      };
+      all.push(item);
+      saveGuestDiary(all);
+      State.diary7Days = all;
+      State.diary = all.filter(r => r.log_date === date);
+      if (typeof window.showToast === "function") {
+        window.showToast(
+          M2.tr5(
+            `Đã ghi "${name}" vào nhật ký hôm nay (${m.kcal} kcal)!`,
+            `Logged "${name}" to today's diary (${m.kcal} kcal)!`,
+            `已将“${name}”记录到今日饮食日记（${m.kcal} 千卡）！`,
+            `"${name}" (${m.kcal} kcal) 식단 일기에 기록되었습니다!`,
+            `「${name}」（${m.kcal} kcal）を食事記録に追加しました！`
+          ),
+          "success"
+        );
+      }
+      if (typeof window.renderAll === "function") window.renderAll();
+    } catch (err) {
+      console.warn("nbM2QuickLogProduct error:", err);
+      if (typeof window.showToast === "function") {
+        window.showToast(
+          M2.tr5(
+            "Không thể ghi món vào nhật ký lúc này.",
+            "Could not log this item right now.",
+            "暂时无法记录该餐品。",
+            "현재 식단을 기록할 수 없습니다.",
+            "現在この品目を記録できません。"
+          ),
+          "error"
+        );
+      }
     }
-
-    // Guest local draft (zero Supabase write, 100% RLS compliant)
-    const all = loadGuestDiary();
-    const item = {
-      id: "local_" + Date.now() + "_" + Math.floor(Math.random() * 999),
-      log_date: date,
-      meal_type: mealType,
-      name,
-      product_id: p.id,
-      quantity: 1,
-      kcal: m.kcal,
-      protein_g: m.protein,
-      carb_g: m.carbs,
-      fat_g: m.fat,
-      _local: true
-    };
-    all.push(item);
-    saveGuestDiary(all);
-    State.diary = all.filter(r => r.log_date === date);
-    if (typeof window.showToast === "function") {
-      window.showToast(
-        M2.tr5(
-          `Đã ghi "${name}" vào nhật ký hôm nay (${m.kcal} kcal)!`,
-          `Logged "${name}" to today's diary (${m.kcal} kcal)!`,
-          `已将“${name}”记录到今日饮食日记（${m.kcal} 千卡）！`,
-          `"${name}" (${m.kcal} kcal) 식단 일기에 기록되었습니다!`,
-          `「${name}」（${m.kcal} kcal）を食事記録に追加しました！`
-        ),
-        "success"
-      );
-    }
-    if (typeof window.renderAll === "function") window.renderAll();
   };
 
   window.nbM2DeleteLocalDiary = function (id) {
     const date = State.diaryDate || todayStr();
     const next = loadGuestDiary().filter(r => String(r.id) !== String(id));
     saveGuestDiary(next);
+    State.diary7Days = next;
     State.diary = next.filter(r => r.log_date === date);
     if (typeof window.renderAll === "function") window.renderAll();
   };
@@ -2644,8 +2662,8 @@
     const remainBudget = Math.max(0, _prefs.budget - plan.totalCost);
 
     return `
-      <section id="nbBudgetPlannerCard" class="nb-m2-panel nb-specular-edge mb-5 p-3.5 sm:p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <section id="nbBudgetPlannerCard" class="nb-m2-panel nb-specular-edge mb-5 p-3.5 sm:p-4 w-full min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 min-w-0">
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#e8f5e9] text-base">🍱</span>
             <div class="min-w-0">
@@ -2679,28 +2697,28 @@
         ${isOpen ? `
           <div id="nbBudgetPlannerBody" class="mt-4 space-y-3.5 border-t border-dashed border-[#dce2d4] pt-4">
             <!-- Controls row -->
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 min-w-0">
+              <div class="min-w-0">
                 <label for="nbPlanBudgetInput" class="block text-[11px] font-bold text-[#234d38] mb-1">
                   💰 ${tr5("Ngân sách / ngày (₫)", "Daily Budget (₫)", "每日预算 (₫)", "일일 예산 (₫)", "1日の予算 (₫)")}
                 </label>
-                <input id="nbPlanBudgetInput" type="number" min="50000" max="2000000" step="10000" value="${_prefs.budget}" oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" onchange="nbUpdateMealPlanner('budget', this.value)"
-                  class="min-h-[40px] w-full rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-sm font-semibold text-[#173727] tabular-nums focus:border-[#234d38] focus:outline-none">
+                <input id="nbPlanBudgetInput" type="number" min="50000" max="2000000" step="10000" inputmode="numeric" data-nb-pos-num="1" value="${_prefs.budget}" onchange="nbUpdateMealPlanner('budget', this.value)"
+                  class="min-h-[40px] w-full min-w-0 rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-sm font-semibold text-[#173727] tabular-nums focus:border-[#234d38] focus:outline-none">
                 <div class="mt-1.5 flex flex-wrap gap-1">
                   ${[150000, 200000, 280000].map((v) => `<button type="button" onclick="nbUpdateMealPlanner('budget', ${v})" class="nb-m2-chip !py-0.5 !px-2 !text-[10.5px]" data-active="${_prefs.budget === v}">${Math.round(v / 1000)}k</button>`).join("")}
                 </div>
               </div>
-              <div>
+              <div class="min-w-0">
                 <label for="nbPlanKcalInput" class="block text-[11px] font-bold text-[#234d38] mb-1">
                   🔥 ${tr5("Mục tiêu Kcal combo", "Target Combo Kcal", "目标热量 (kcal)", "목표 칼로리 (kcal)", "目標カロリー (kcal)")}
                 </label>
-                <input id="nbPlanKcalInput" type="number" min="300" max="4000" step="50" value="${_prefs.kcalTarget}" oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" onchange="nbUpdateMealPlanner('kcalTarget', this.value)"
-                  class="min-h-[40px] w-full rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-sm font-semibold text-[#173727] tabular-nums focus:border-[#234d38] focus:outline-none">
+                <input id="nbPlanKcalInput" type="number" min="300" max="4000" step="50" inputmode="numeric" data-nb-pos-num="1" value="${_prefs.kcalTarget}" onchange="nbUpdateMealPlanner('kcalTarget', this.value)"
+                  class="min-h-[40px] w-full min-w-0 rounded-xl border border-[#dce2d4] bg-white px-3 py-1.5 text-sm font-semibold text-[#173727] tabular-nums focus:border-[#234d38] focus:outline-none">
                 <div class="mt-1.5 flex flex-wrap gap-1">
                   ${[650, 900, 1200].map((k) => `<button type="button" onclick="nbUpdateMealPlanner('kcalTarget', ${k})" class="nb-m2-chip !py-0.5 !px-2 !text-[10.5px]" data-active="${_prefs.kcalTarget === k}">${k} kcal</button>`).join("")}
                 </div>
               </div>
-              <div>
+              <div class="min-w-0">
                 <span class="block text-[11px] font-bold text-[#234d38] mb-1">
                   🎯 ${tr5("Mục tiêu dinh dưỡng", "Nutrition Goal", "营养目标", "영양 목표", "栄養目標")}
                 </span>
@@ -3068,22 +3086,27 @@
   }
 
   function getTodayWaterMl() {
+    const date = (window.State && window.State.diaryDate) || vnDateStr();
     try {
       const map = JSON.parse(localStorage.getItem("nb_m2_water_v1") || "{}") || {};
-      const date = (window.State && window.State.diaryDate) || vnDateStr();
       const val = Number(map[date]);
-      if (Number.isFinite(val) && val >= 0) return val;
+      if (map[date] !== undefined && Number.isFinite(val) && val >= 0) return val;
+      // Di trú đọc 1 lần từ khóa cũ nếu có
+      const legacy = Number(localStorage.getItem(HYDRATION_PREFIX + date));
+      if (Number.isFinite(legacy) && legacy > 0) {
+        const migrated = Math.max(0, Math.min(5000, Math.round(legacy)));
+        map[date] = migrated;
+        localStorage.setItem("nb_m2_water_v1", JSON.stringify(map));
+        return migrated;
+      }
     } catch (_) {}
-    try {
-      const val = Number(localStorage.getItem(HYDRATION_PREFIX + vnDateStr()));
-      return Number.isFinite(val) && val >= 0 ? val : 0;
-    } catch (_) {
-      return 0;
-    }
+    return 0;
   }
 
   function writeTodayWaterFallback(ml) {
-    const clamped = Math.max(0, Math.min(5000, Math.round(ml)));
+    const num = Number(ml);
+    if (!Number.isFinite(num)) return getTodayWaterMl();
+    const clamped = Math.max(0, Math.min(5000, Math.round(num)));
     try {
       const map = JSON.parse(localStorage.getItem("nb_m2_water_v1") || "{}") || {};
       const date = (window.State && window.State.diaryDate) || vnDateStr();

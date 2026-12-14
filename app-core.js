@@ -2263,7 +2263,7 @@
             </div>
             <div>
               <label for="max-calories" class="mb-1 block text-xs font-medium text-[#434f3d]">${tr("Kcal tối đa / khẩu phần", "Maximum kcal / serving", "最高热量 / 每份 (Kcal)")}</label>
-              <input id="max-calories" type="number" min="0" value="${esc(State.maxCalories)}" oninput="if(this.value.includes('-')||Number(this.value)<0)this.value=this.value.replace(/-/g,'');const v=this.value;nbDebounceShopFilter(()=>{State.maxCalories=v;nbRefreshShopGrid();})" placeholder="${tr("Không giới hạn (VD: 260)", "No limit (e.g. 260)", "不限 (如: 260)")}" class="min-h-[42px] w-full rounded-xl border border-[#dce2d4] bg-white px-4 py-2 text-sm text-[#30382e]">
+              <input id="max-calories" type="number" min="0" step="1" inputmode="numeric" data-nb-pos-num="1" value="${esc(State.maxCalories)}" oninput="const v=this.value;nbDebounceShopFilter(()=>{State.maxCalories=v;nbRefreshShopGrid();})" placeholder="${tr("Không giới hạn (VD: 260)", "No limit (e.g. 260)", "不限 (如: 260)")}" class="min-h-[42px] w-full rounded-xl border border-[#dce2d4] bg-white px-4 py-2 text-sm text-[#30382e]">
             </div>
           </div>
           <div id="nbHealthyFiltersBox">${renderHealthyFilters()}</div>
@@ -5160,10 +5160,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <form onsubmit="calculateHealthMetrics(event)" class="nb-glass-card nb-specular-edge lg:col-span-5 rounded-3xl border border-[#dce2d4] bg-white/90 p-6 space-y-4">
           <div class="grid grid-cols-2 gap-4">
-            <div><label class="block text-xs font-medium mb-1">${nbT("Tuổi", "Age")}</label><input id="h_age" type="number" min="18" max="100" value="${Number(age)}" required oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
+            <div><label class="block text-xs font-medium mb-1">${nbT("Tuổi", "Age")}</label><input id="h_age" type="number" min="18" max="100" step="1" inputmode="numeric" data-nb-pos-num="1" value="${Number(age)}" required class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
             <div><label class="block text-xs font-medium mb-1">${nbT("Giới tính", "Sex")}</label><select id="h_sex" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm">${opt("female", sex, tr("Nữ", "Female"))}${opt("male", sex, tr("Nam", "Male"))}</select></div>
-            <div><label class="block text-xs font-medium mb-1">${nbT("Chiều cao (cm)", "Height (cm)")}</label><input id="h_height" type="number" min="120" max="230" value="${Number(height)}" required oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
-            <div><label class="block text-xs font-medium mb-1">${nbT("Cân nặng (kg)", "Weight (kg)")}</label><input id="h_weight" type="number" min="30" max="220" step="0.1" value="${Number(weight)}" required oninput="if(this.value.includes('-'))this.value=this.value.replace(/-/g,'');" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
+            <div><label class="block text-xs font-medium mb-1">${nbT("Chiều cao (cm)", "Height (cm)")}</label><input id="h_height" type="number" min="120" max="230" step="1" inputmode="numeric" data-nb-pos-num="1" value="${Number(height)}" required class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
+            <div><label class="block text-xs font-medium mb-1">${nbT("Cân nặng (kg)", "Weight (kg)")}</label><input id="h_weight" type="number" min="30" max="220" step="0.1" inputmode="decimal" data-nb-pos-num="1" value="${Number(weight)}" required class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2.5 text-sm"></div>
           </div>
           <div>
             <label class="block text-xs font-medium mb-1">${nbT("Mức độ vận động", "Activity level")}</label>
@@ -5899,9 +5899,12 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           }
           await nbLoadDiary();
         } else {
-          rows.forEach(r => {
-            State.diary.push({ id: Date.now() + Math.random(), ...r });
+          const allLocal = nbLoadGuestDiaryRows();
+          rows.forEach((r, idx) => {
+            allLocal.push({ id: "local_" + Date.now() + "_" + idx + "_" + Math.floor(Math.random() * 999), _local: true, ...r });
           });
+          nbSaveGuestDiaryRows(allLocal);
+          nbSyncDiaryState(allLocal);
           saveStorage();
         }
         const count = rows.length;
@@ -7240,10 +7243,139 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       }
     }
 
+    // ---- Bộ chuẩn hóa số dương dùng chung (Check 12) --------------------------
+    function nbIsPositiveNumberInput(el) {
+      return !!(el && el.tagName === "INPUT" && el.type === "number" && (
+        el.hasAttribute("data-nb-pos-num") ||
+        (el.getAttribute("min") !== null && Number(el.getAttribute("min")) >= 0)
+      ));
+    }
+    function nbSanitizePosNumString(raw, allowDecimal) {
+      let s = String(raw ?? "").replace(/[-+eE\s]/g, "");
+      if (allowDecimal) {
+        s = s.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+        const dotIdx = s.indexOf(".");
+        if (dotIdx !== -1) s = s.slice(0, dotIdx + 1) + s.slice(dotIdx + 1).replace(/\./g, "");
+      } else {
+        s = s.replace(/[^0-9]/g, "");
+      }
+      return s;
+    }
+    function nbParseNonNeg(val, fallback = 0) {
+      const n = Number(val);
+      return Number.isFinite(n) && n >= 0 ? n : fallback;
+    }
+    window.nbParseNonNeg = nbParseNonNeg;
+    window.nbSanitizePosNumString = nbSanitizePosNumString;
+    if (typeof document !== "undefined" && !window.__nbPosNumGuardInstalled) {
+      window.__nbPosNumGuardInstalled = true;
+      document.addEventListener("keydown", function (ev) {
+        const el = ev.target;
+        if (!nbIsPositiveNumberInput(el)) return;
+        if (ev.key === "-" || ev.key === "+" || ev.key === "e" || ev.key === "E") {
+          ev.preventDefault();
+          return;
+        }
+        const step = el.getAttribute("step");
+        const allowDecimal = !step || step === "any" || step.includes(".");
+        if (!allowDecimal && (ev.key === "." || ev.key === ",")) {
+          ev.preventDefault();
+        }
+      }, true);
+      document.addEventListener("paste", function (ev) {
+        const el = ev.target;
+        if (!nbIsPositiveNumberInput(el)) return;
+        const pasted = (ev.clipboardData || window.clipboardData)?.getData("text") || "";
+        const step = el.getAttribute("step");
+        const allowDecimal = !step || step === "any" || step.includes(".");
+        const cleaned = nbSanitizePosNumString(pasted, allowDecimal);
+        if (cleaned !== pasted) {
+          ev.preventDefault();
+          if (cleaned) {
+            el.value = cleaned;
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      }, true);
+      document.addEventListener("input", function (ev) {
+        const el = ev.target;
+        if (!nbIsPositiveNumberInput(el)) return;
+        const raw = el.value;
+        // Giữ nguyên ô trống để người dùng xóa trắng gõ lại không bị nhảy số
+        if (raw === "") return;
+        if (/[-+eE]/.test(raw) || Number(raw) < 0) {
+          const step = el.getAttribute("step");
+          const allowDecimal = !step || step === "any" || step.includes(".");
+          el.value = nbSanitizePosNumString(raw, allowDecimal);
+        }
+      }, true);
+      document.addEventListener("blur", function (ev) {
+        const el = ev.target;
+        if (!nbIsPositiveNumberInput(el)) return;
+        const raw = (el.value || "").trim();
+        if (raw === "") return;
+        const n = Number(raw);
+        if (!Number.isFinite(n)) {
+          el.value = "";
+          return;
+        }
+        const minAttr = el.getAttribute("min");
+        const maxAttr = el.getAttribute("max");
+        let next = n;
+        if (minAttr !== null && minAttr !== "" && Number.isFinite(Number(minAttr)) && next < Number(minAttr)) {
+          next = Number(minAttr);
+        }
+        if (maxAttr !== null && maxAttr !== "" && Number.isFinite(Number(maxAttr)) && next > Number(maxAttr)) {
+          next = Number(maxAttr);
+        }
+        if (next !== n) {
+          el.value = String(next);
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }, true);
+    }
+
     // ---- Nhật ký ăn uống --------------------------------------------------------
+    const NB_GUEST_DIARY_KEY = "nb_m2_guest_diary_v1";
+    const NB_WATER_KEY = "nb_m2_water_v1";
+
+    function nbIsLocalDiaryRow(rOrId) {
+      if (rOrId && typeof rOrId === "object") {
+        if (rOrId._local) return true;
+        const s = String(rOrId.id ?? "");
+        return /^(local|fc|cr)_/.test(s) || !Number.isFinite(Number(s)) || Number(s) <= 0;
+      }
+      const s = String(rOrId ?? "");
+      return /^(local|fc|cr)_/.test(s) || !Number.isFinite(Number(s)) || Number(s) <= 0;
+    }
+
+    function nbLoadGuestDiaryRows() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(NB_GUEST_DIARY_KEY) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+
+    function nbSaveGuestDiaryRows(rows) {
+      try {
+        localStorage.setItem(NB_GUEST_DIARY_KEY, JSON.stringify((Array.isArray(rows) ? rows : []).slice(-200)));
+      } catch (_) {}
+    }
+
+    function nbSyncDiaryState(allLogs) {
+      const list = Array.isArray(allLogs) ? allLogs : [];
+      const curDate = State.diaryDate || nbTodayVN();
+      State.diary7Days = list;
+      State.diary = list.filter(r => r && r.log_date === curDate);
+    }
+
     async function nbLoadDiary() {
-      if (!NB_SUPABASE_READY || !NB_AUTH_USER) return;
       if (!State.diaryDate) State.diaryDate = nbTodayVN();
+      if (!NB_SUPABASE_READY || !NB_AUTH_USER) {
+        nbSyncDiaryState(nbLoadGuestDiaryRows());
+        if (State.route === "diary") renderAll();
+        return;
+      }
       const dEnd = State.diaryDate;
       const dObj = new Date(dEnd + "T00:00:00Z");
       dObj.setUTCDate(dObj.getUTCDate() - 6);
@@ -7254,14 +7386,21 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         .lte("log_date", dEnd)
         .order("id", { ascending: true });
       if (error) { console.error("Không tải được nhật ký:", error); return; }
-      const allLogs = data || [];
-      State.diary7Days = allLogs;
-      State.diary = allLogs.filter(r => r.log_date === State.diaryDate);
+      nbSyncDiaryState(data || []);
       if (State.route === "diary") renderAll();
     }
 
     async function nbAddDiary(entry) {
-      if (!NB_AUTH_USER) return;
+      if (!NB_AUTH_USER) {
+        const date = State.diaryDate || nbTodayVN();
+        const all = nbLoadGuestDiaryRows();
+        all.push({ id: "local_" + Date.now() + "_" + Math.floor(Math.random() * 999), log_date: date, _local: true, ...entry });
+        nbSaveGuestDiaryRows(all);
+        nbSyncDiaryState(all);
+        if (State.route === "diary") renderAll();
+        showToast(tr("Đã thêm vào nhật ký.", "Added to your diary.", "已添加到饮食日记。", "식단 일기에 추가되었습니다.", "食事記録に追加しました。"), "success");
+        return;
+      }
       const row = { user_id: NB_AUTH_USER.id, log_date: State.diaryDate || nbTodayVN(), ...entry };
       let { error } = await NB_SUPABASE.from("nb2_food_log").insert(row);
       if (error && /(meal_type|schema cache)/i.test(error.message || "")) {
@@ -7298,37 +7437,98 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     function diaryCustom(e) {
       e.preventDefault();
-      const v = id => (document.getElementById(id).value || "").trim();
-      const n = id => Math.max(0, Number(v(id)) || 0);
+      const v = id => ((document.getElementById(id) || {}).value || "").trim();
+      const n = id => nbParseNonNeg(v(id), 0);
       const name = v("dy_name");
       if (!name) return;
+      const rawQty = Number(v("dy_qty"));
+      const rawKcal = Number(v("dy_kcal"));
+      if (!Number.isFinite(rawKcal) || rawKcal < 0 || rawKcal > 10000) {
+        showToast(tr("Vui lòng nhập kcal hợp lệ (0–10000).", "Please enter valid kcal (0–10000).", "请输入有效热量 (0–10000)。", "올바른 kcal(0–10000)을 입력하세요.", "有効なkcal（0〜10000）を入力してください。"), "error");
+        return;
+      }
+      const qty = Number.isFinite(rawQty) && rawQty > 0 ? Math.min(99, Math.max(0.25, rawQty)) : 1;
       const mealType = (document.getElementById("dy_meal") || {}).value || "lunch";
-      nbAddDiary({ meal_type: mealType,  name: name.slice(0, 200), product_id: null, quantity: Math.min(99, Math.max(0.25, Number(v("dy_qty")) || 1)), kcal: n("dy_kcal"), protein_g: n("dy_pro"), carb_g: n("dy_carb"), fat_g: n("dy_fat") });
+      nbAddDiary({ meal_type: mealType, name: name.slice(0, 200), product_id: null, quantity: qty, kcal: Math.min(10000, n("dy_kcal")), protein_g: Math.min(1000, n("dy_pro")), carb_g: Math.min(1000, n("dy_carb")), fat_g: Math.min(1000, n("dy_fat")) });
     }
 
     async function deleteDiary(id) {
-      const { error } = await NB_SUPABASE.from("nb2_food_log").delete().eq("id", id);
-      if (error) { nbFail(error); return; }
-      await nbLoadDiary();
+      const idStr = String(id ?? "");
+      if (!idStr || idStr === "NaN" || idStr === "undefined" || idStr === "null") {
+        showToast(tr("Không xác định được mã món ăn để xóa.", "Invalid diary entry ID.", "无法识别要删除的记录ID。", "삭제할 식단 항목 ID가 올바르지 않습니다.", "削除する記録IDが無効です。"), "error");
+        return;
+      }
+      const row = (State.diary || []).find(r => String(r.id) === idStr) || (State.diary7Days || []).find(r => String(r.id) === idStr);
+      const isLocal = nbIsLocalDiaryRow(row || idStr) || !NB_SUPABASE_READY || !NB_AUTH_USER;
+      if (isLocal) {
+        const nextLocal = nbLoadGuestDiaryRows().filter(r => String(r.id) !== idStr);
+        nbSaveGuestDiaryRows(nextLocal);
+        const nextAll = (Array.isArray(State.diary7Days) ? State.diary7Days : nextLocal).filter(r => String(r.id) !== idStr);
+        nbSyncDiaryState(nextAll);
+        renderAll();
+        showToast(tr("Đã xóa món khỏi nhật ký.", "Removed item from diary.", "已从日记中删除。", "식단에서 삭제되었습니다.", "記録から削除しました。"), "success");
+        return;
+      }
+      const numId = Number(idStr);
+      if (!Number.isFinite(numId) || numId <= 0) {
+        showToast(tr("Mã bản ghi không hợp lệ.", "Invalid record ID.", "记录ID无效。", "유효하지 않은 기록 ID입니다.", "無効な記録IDです。"), "error");
+        return;
+      }
+      try {
+        const { error } = await NB_SUPABASE.from("nb2_food_log").delete().eq("id", numId);
+        if (error) { nbFail(error); return; }
+        await nbLoadDiary();
+        showToast(tr("Đã xóa món khỏi nhật ký.", "Removed item from diary.", "已从日记中删除。", "식단에서 삭제되었습니다.", "記録から削除しました。"), "success");
+      } catch (err) {
+        console.warn("deleteDiary error:", err);
+        showToast(tr("Không thể xóa món ăn lúc này.", "Could not remove diary entry right now.", "暂时无法删除该记录。", "현재 항목을 삭제할 수 없습니다.", "現在削除できません。"), "error");
+      }
     }
 
     async function updateDiaryEntryQty(id, delta) {
-      const row = State.diary.find(r => Number(r.id) === Number(id));
-      if (!row) return;
-      const nextQty = Math.round(((Number(row.quantity) || 1) + delta) * 100) / 100;
-      if (nextQty <= 0) {
-        return deleteDiary(id);
+      const idStr = String(id ?? "");
+      if (!idStr || idStr === "NaN" || idStr === "undefined" || idStr === "null") {
+        showToast(tr("Không xác định được mã món ăn.", "Invalid diary entry ID.", "无法识别记录ID。", "식단 항목 ID가 올바르지 않습니다.", "記録IDが無効です。"), "error");
+        return;
       }
-      if (NB_SUPABASE_READY && NB_SUPABASE && NB_AUTH_USER) {
+      const row = (State.diary || []).find(r => String(r.id) === idStr);
+      if (!row) return;
+      const nextQty = Math.round(((Number(row.quantity) || 1) + Number(delta || 0)) * 100) / 100;
+      if (nextQty <= 0) {
+        return deleteDiary(idStr);
+      }
+      const clampedQty = Math.min(99, nextQty);
+      const isLocal = nbIsLocalDiaryRow(row) || !NB_SUPABASE_READY || !NB_AUTH_USER;
+      if (isLocal) {
+        const localRows = nbLoadGuestDiaryRows();
+        const idx = localRows.findIndex(r => String(r.id) === idStr);
+        if (idx !== -1) {
+          localRows[idx] = { ...localRows[idx], quantity: clampedQty };
+          nbSaveGuestDiaryRows(localRows);
+          nbSyncDiaryState(localRows);
+        } else {
+          row.quantity = clampedQty;
+          const all7 = Array.isArray(State.diary7Days) ? State.diary7Days.map(r => String(r.id) === idStr ? { ...r, quantity: clampedQty } : r) : State.diary;
+          nbSyncDiaryState(all7);
+        }
+        renderAll();
+        return;
+      }
+      const numId = Number(idStr);
+      if (!Number.isFinite(numId) || numId <= 0) {
+        showToast(tr("Mã bản ghi không hợp lệ.", "Invalid record ID.", "记录ID无效。", "유효하지 않은 기록 ID입니다.", "無効な記録IDです。"), "error");
+        return;
+      }
+      try {
         const { error } = await NB_SUPABASE.from("nb2_food_log")
-          .update({ quantity: Math.min(99, nextQty) })
-          .eq("id", id)
+          .update({ quantity: clampedQty })
+          .eq("id", numId)
           .eq("user_id", NB_AUTH_USER.id);
         if (error) { nbFail(error); return; }
         await nbLoadDiary();
-      } else {
-        row.quantity = Math.min(99, nextQty);
-        renderAll();
+      } catch (err) {
+        console.warn("updateDiaryEntryQty error:", err);
+        showToast(tr("Không thể cập nhật khẩu phần lúc này.", "Could not update portion size right now.", "暂时无法更新份量。", "현재 수량을 업데이트할 수 없습니다.", "現在量を更新できません。"), "error");
       }
     }
 
@@ -7345,11 +7545,36 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     }
 
     async function copyYesterdayDiary() {
-      if (!NB_AUTH_USER || !NB_SUPABASE_READY) return;
       const curDate = State.diaryDate || nbTodayVN();
       const d = new Date(curDate + "T00:00:00Z");
       d.setUTCDate(d.getUTCDate() - 1);
       const prevDate = d.toISOString().slice(0, 10);
+      if (!NB_AUTH_USER || !NB_SUPABASE_READY) {
+        const localAll = nbLoadGuestDiaryRows();
+        const prevRows = localAll.filter(r => r.log_date === prevDate);
+        if (!prevRows.length) {
+          showToast(tr("Ngày hôm trước chưa có món ăn nào được ghi.", "No food entries found for the previous day.", "前一天没有记录的饮食。", "전날 기록된 식단이 없습니다.", "前日の食事記録がありません。"), "info");
+          return;
+        }
+        const copied = prevRows.map((r, idx) => ({
+          ...r,
+          id: "local_" + Date.now() + "_" + idx + "_" + Math.floor(Math.random() * 999),
+          log_date: curDate,
+          _local: true
+        }));
+        const merged = localAll.concat(copied);
+        nbSaveGuestDiaryRows(merged);
+        nbSyncDiaryState(merged);
+        renderAll();
+        showToast(tr(
+          `Đã chép ${copied.length} món từ hôm trước (${prevDate}) sang hôm nay!`,
+          `Copied ${copied.length} items from previous day (${prevDate}) to today!`,
+          `已复制前一天 (${prevDate}) 的 ${copied.length} 道餐食到今天！`,
+          `전날(${prevDate}) 식단 ${copied.length}개를 오늘로 복사했습니다!`,
+          `前日 (${prevDate}) の ${copied.length} 品を今日にコピーしました！`
+        ), "success");
+        return;
+      }
       try {
         const { data, error } = await NB_SUPABASE.from("nb2_food_log")
           .select("*")
@@ -7357,7 +7582,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           .eq("log_date", prevDate);
         if (error) throw error;
         if (!data || !data.length) {
-          showNotice(tr("Ngày hôm trước chưa có món ăn nào được ghi.", "No food entries found for the previous day.", "前一天没有记录的饮食。", "전날 기록된 식단이 없습니다.", "前日の食事記録がありません。"));
+          showNotice("Ngày hôm trước chưa có món ăn nào được ghi.", "No food entries found for the previous day.", false, true);
+          showToast(tr("Ngày hôm trước chưa có món ăn nào được ghi.", "No food entries found for the previous day.", "前一天没有记录的饮食。", "전날 기록된 식단이 없습니다.", "前日の食事記録がありません。"), "info");
           return;
         }
         const rows = data.map(r => ({
@@ -7380,7 +7606,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         if (insErr) throw insErr;
         await nbLoadDiary();
         renderAll();
-        showToast(trf(
+        showToast(tr(
           `Đã chép ${rows.length} món từ hôm trước (${prevDate}) sang hôm nay!`,
           `Copied ${rows.length} items from previous day (${prevDate}) to today!`,
           `已复制前一天 (${prevDate}) 的 ${rows.length} 道餐食到今天！`,
@@ -7389,7 +7615,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         ), "success");
       } catch (e) {
         console.warn("copyYesterdayDiary error:", e);
-        showNotice(tr("Không thể sao chép nhật ký: ", "Failed to copy diary: ", "无法复制日记：", "다이어리 복사 실패: ", "記録をコピーできませんでした: ") + (e.message || e));
+        const msg = (e && e.message) ? String(e.message) : String(e);
+        showNotice("Không thể sao chép nhật ký: " + msg, "Failed to copy diary: " + msg, true, true);
+        showToast(tr("Không thể sao chép nhật ký.", "Failed to copy diary.", "无法复制日记。", "다이어리 복사 실패.", "記録をコピーできませんでした。"), "error");
       }
     }
 
@@ -7397,25 +7625,34 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     function nbGetWaterMl(dateStr) {
       const d = dateStr || State.diaryDate || nbTodayVN();
       try {
-        const map = JSON.parse(localStorage.getItem("nb_m2_water_v1") || "{}") || {};
-        if (map[d] !== undefined && Number.isFinite(Number(map[d]))) {
-          return Math.max(0, Number(map[d]));
+        const map = JSON.parse(localStorage.getItem(NB_WATER_KEY) || "{}") || {};
+        const v = Number(map[d]);
+        if (map[d] !== undefined && Number.isFinite(v) && v >= 0) {
+          return v;
+        }
+        // Di trú đọc 1 lần từ khóa cũ nếu có
+        const legacy = Number(localStorage.getItem("nb_water_" + d));
+        if (Number.isFinite(legacy) && legacy > 0) {
+          map[d] = Math.min(6000, Math.round(legacy));
+          localStorage.setItem(NB_WATER_KEY, JSON.stringify(map));
+          return map[d];
         }
       } catch (_) {}
-      return Math.max(0, Number(localStorage.getItem("nb_water_" + d) || 0));
+      return 0;
     }
     function nbAddWaterMl(deltaMl) {
+      const dNum = Number(deltaMl);
+      if (!Number.isFinite(dNum)) return;
       if (typeof window.nbM2AdjustWater === "function") {
-        window.nbM2AdjustWater(deltaMl);
+        window.nbM2AdjustWater(dNum);
         return;
       }
       const d = State.diaryDate || nbTodayVN();
-      const next = Math.max(0, Math.min(6000, nbGetWaterMl(d) + deltaMl));
+      const next = Math.max(0, Math.min(6000, Math.round(nbGetWaterMl(d) + dNum)));
       try {
-        const map = JSON.parse(localStorage.getItem("nb_m2_water_v1") || "{}") || {};
+        const map = JSON.parse(localStorage.getItem(NB_WATER_KEY) || "{}") || {};
         map[d] = next;
-        localStorage.setItem("nb_m2_water_v1", JSON.stringify(map));
-        localStorage.setItem("nb_water_" + d, String(next));
+        localStorage.setItem(NB_WATER_KEY, JSON.stringify(map));
       } catch (_) {}
       renderAll();
     }
@@ -7539,9 +7776,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                           <span class="block text-xs text-[#526348]">${Math.round(Number(r.kcal) * Number(r.quantity))} kcal · ${Math.round(Number(r.protein_g) * Number(r.quantity))}g ${nbT("đạm", "protein")} · ${Math.round(Number(r.carb_g) * Number(r.quantity))}g carb · ${Math.round(Number(r.fat_g) * Number(r.quantity))}g ${nbT("béo", "fat")}</span>
                         </div>
                         <div class="flex items-center gap-1.5">
-                          <button type="button" onclick="updateDiaryEntryQty(${Number(r.id)}, -0.5)" class="inline-flex size-8 items-center justify-center rounded-lg border border-[#dce2d4] bg-[#f4f6f0] text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer" title="-0.5">−0.5</button>
-                          <button type="button" onclick="updateDiaryEntryQty(${Number(r.id)}, 0.5)" class="inline-flex size-8 items-center justify-center rounded-lg border border-[#dce2d4] bg-[#f4f6f0] text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer" title="+0.5">+0.5</button>
-                          <button type="button" onclick="deleteDiary(${Number(r.id)})" class="inline-flex min-h-[36px] items-center px-2.5 text-xs text-red-700 hover:underline cursor-pointer">${nbSvg('trash')} ${nbT("Xóa", "Remove")}</button>
+                          <button type="button" onclick="updateDiaryEntryQty(${esc(JSON.stringify(String(r.id)))}, -0.5)" class="inline-flex size-8 items-center justify-center rounded-lg border border-[#dce2d4] bg-[#f4f6f0] text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer" title="-0.5">−0.5</button>
+                          <button type="button" onclick="updateDiaryEntryQty(${esc(JSON.stringify(String(r.id)))}, 0.5)" class="inline-flex size-8 items-center justify-center rounded-lg border border-[#dce2d4] bg-[#f4f6f0] text-xs font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer" title="+0.5">+0.5</button>
+                          <button type="button" onclick="deleteDiary(${esc(JSON.stringify(String(r.id)))})" class="inline-flex min-h-[36px] items-center px-2.5 text-xs text-red-700 hover:underline cursor-pointer">${nbSvg('trash')} ${nbT("Xóa", "Remove")}</button>
                         </div>
                       </li>
                     `).join("")}
@@ -7568,11 +7805,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             <option value="snack">${tr("Bữa phụ", "Snack", "加餐", "간식", "間食")}</option>
           </select>
         </div>
-        ${inp("dy_qty", nbT("Số phần", "Portions"), 'type="number" min="0.25" max="99" step="0.25" value="1" oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
-        ${inp("dy_kcal", "kcal", 'type="number" min="0" max="10000" step="any" required oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
-        ${inp("dy_pro", nbT("Đạm (g)", "Protein (g)"), 'type="number" min="0" max="1000" step="any" oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
-        ${inp("dy_carb", nbT("Tinh bột (g)", "Carbs (g)"), 'type="number" min="0" max="1000" step="any" oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
-        ${inp("dy_fat", nbT("Béo (g)", "Fat (g)"), 'type="number" min="0" max="1000" step="any" oninput="if(this.value.includes(\'-\'))this.value=this.value.replace(/-/g,\'\');"')}
+        ${inp("dy_qty", nbT("Số phần", "Portions"), 'type="number" min="0.25" max="99" step="0.25" inputmode="decimal" data-nb-pos-num="1" value="1"')}
+        ${inp("dy_kcal", "kcal", 'type="number" min="0" max="10000" step="any" inputmode="decimal" data-nb-pos-num="1" required')}
+        ${inp("dy_pro", nbT("Đạm (g)", "Protein (g)"), 'type="number" min="0" max="1000" step="any" inputmode="decimal" data-nb-pos-num="1"')}
+        ${inp("dy_carb", nbT("Tinh bột (g)", "Carbs (g)"), 'type="number" min="0" max="1000" step="any" inputmode="decimal" data-nb-pos-num="1"')}
+        ${inp("dy_fat", nbT("Béo (g)", "Fat (g)"), 'type="number" min="0" max="1000" step="any" inputmode="decimal" data-nb-pos-num="1"')}
         <button class="col-span-2 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#234d38] px-5 py-2.5 text-xs font-semibold text-white sm:col-span-1 hover:bg-[#173a29] transition-colors">${nbT("Thêm", "Add")}</button>
       </form>
       <p class="mt-4 text-xs leading-5 text-[#526348]">${nbT("Nhật ký chỉ mang tính tham khảo cá nhân, không thay thế tư vấn của bác sĩ hoặc chuyên gia dinh dưỡng.", "The diary is for personal reference only and is not a substitute for medical or dietitian advice.")}</p>
