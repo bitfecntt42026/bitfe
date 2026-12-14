@@ -1905,17 +1905,17 @@
             const comboProt = round1(baseProt + (Number(x.protein_g) || 0));
             const price = sellPriceOf(x);
             return `
-              <div class="flex items-center gap-3 rounded-xl border border-[#dce2d4] bg-white p-2.5 shadow-2xs">
+              <div class="flex items-center gap-3 rounded-xl border border-[#dce2d4] bg-white p-3 shadow-2xs">
                 <img src="${escHtml(prodImg(x))}" alt="${escHtml(prodName(x))}" loading="lazy" decoding="async"
                   onclick="navigate('detail', ${x.id})" class="size-16 shrink-0 rounded-xl object-cover cursor-pointer">
                 <div class="min-w-0 flex-1 space-y-1">
-                  <button type="button" onclick="navigate('detail', ${x.id})" class="block max-w-full truncate text-left text-xs sm:text-sm font-bold text-[#173727] hover:underline cursor-pointer">${escHtml(prodName(x))}</button>
+                  <button type="button" onclick="navigate('detail', ${x.id})" class="block w-full text-left text-xs sm:text-sm font-bold leading-snug text-[#173727] hover:underline line-clamp-2 cursor-pointer">${escHtml(prodName(x))}</button>
                   <p class="text-[11px] text-[#526348] tabular-nums">${t5("Combo", "Combo", "组合", "조합", "合計")}: <b>${comboKcal} kcal</b> · <b>${comboProt}g P</b></p>
-                  <div class="flex items-center justify-between gap-2 pt-0.5">
-                    <span class="text-xs font-extrabold text-[#ea580c] tabular-nums">${fmtMoney(price)}</span>
-                    <div class="flex items-center gap-1">
-                      <button type="button" onclick="openQuickView(${x.id}, '3d')" class="rounded-full border border-[#d5decb] bg-[#f4f7ef] px-2 py-0.5 text-[10.5px] font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">3D</button>
-                      <button type="button" onclick="nbAddPairToCart(${p.id}, ${x.id})" class="rounded-full bg-[#234d38] px-2.5 py-0.5 text-[10.5px] font-bold text-white hover:bg-[#173727] cursor-pointer">+ ${t5("Thêm đôi", "Add Pair", "一起加入", "함께 담기", "ペア追加")}</button>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <span class="whitespace-nowrap text-xs font-extrabold text-[#ea580c] tabular-nums">${fmtMoney(price)}</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="openQuickView(${x.id}, '3d')" class="whitespace-nowrap rounded-full border border-[#d5decb] bg-[#f4f7ef] px-2 py-0.5 text-[10.5px] font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">3D</button>
+                      <button type="button" onclick="nbAddPairToCart(${p.id}, ${x.id})" class="whitespace-nowrap rounded-full bg-[#1b4d2e] px-2.5 py-0.5 text-[10.5px] font-bold text-white hover:bg-[#173727] cursor-pointer">+ ${t5("Thêm đôi", "Add Pair", "一起加入", "함께 담기", "ペア追加")}</button>
                     </div>
                   </div>
                 </div>
@@ -2791,7 +2791,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261215m";
+      s.src = "./features/nb-fridge-chef.js?v=20261215n";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2831,7 +2831,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261215m";
+      s.src = "./features/nb-cheat-rescue.js?v=20261215n";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

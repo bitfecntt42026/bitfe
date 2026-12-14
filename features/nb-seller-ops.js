@@ -209,7 +209,7 @@
       });
     });
     const catLabel = c => ({
-      meals: M2.tr5("Món chín", "Meals", "熟食", "식사", "主食"),
+      meals: M2.tr5("Món chính", "Meals", "熟食", "식사", "主食"),
       snacks: M2.tr5("Ăn vặt", "Snacks", "轻食零食", "간식", "スナック"),
       supplements: M2.tr5("Bổ sung", "Supplements", "营养补剂", "보충제", "サプリ"),
       ingredients: M2.tr5("Nguyên liệu", "Ingredients", "有机食材", "식재료", "食材")

@@ -376,7 +376,9 @@
     modal.innerHTML = `
       <div class="relative w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl border border-[#dce2d4] bg-[#fafaf5] p-5 sm:p-6 shadow-2xl">
         <button type="button" onclick="nbCloseTracePassport()" aria-label="${tr5("Đóng", "Close", "关闭", "닫기", "閉じる")}"
-          class="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] hover:bg-[#edf2e7] cursor-pointer">✕</button>
+          class="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] hover:bg-[#edf2e7] cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
 
         <div class="pr-10">
           <span class="inline-flex items-center gap-1.5 rounded-full bg-[#e8f5e9] px-3 py-1 text-[11px] font-bold text-[#234d38]">

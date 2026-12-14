@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215m");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215n");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215m");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215n");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215m")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215n")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215m")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215n")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215m")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215n")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -342,7 +342,7 @@
         name_en: "Tropical green smoothie",
         description_vi: "Ly sinh tố 350ml tươi mát từ rau bó xôi, chuối và dứa hoặc xoài, vị ngọt tự nhiên, cung cấp 180-220 kcal.",
         description_en: "A refreshing 350ml green smoothie blended from spinach, banana, and pineapple or mango, naturally sweet with 180-220 kcal.",
-        category: "meals",
+        category: "snacks",
         image_url: "https://images.unsplash.com/photo-1610970881699-44a5587cabec?auto=format&fit=crop&w=1000&q=85",
         price_vnd: 49000,
         original_price_vnd: 59000,
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215m`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215n`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -991,9 +991,10 @@
 
     function showNotice(vi, en, isError = false, hideCartLink = false) {
       const box = document.getElementById("globalFeedback");
+      const nbCloseSvg = `<svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
       box.innerHTML = isError
-        ? `<div role="alert" class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><span>${nbSvg('warn')} ${esc(tr(vi, en))}</span><button onclick="this.parentElement.remove()" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center font-bold text-lg" aria-label="Đóng cửa sổ">✕</button></div>`
-        : `<div role="status" class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#d4dfcb] bg-[#edf4e7] p-3.5 text-sm text-[#234d38]"><span>✓ ${esc(tr(vi, en))}</span><div class="flex items-center gap-3">${hideCartLink ? '' : `<a href="#/cart" onclick="event.preventDefault(); navigate('cart')" class="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4">${tr("Xem giỏ hàng", "View bag")}</a>`}<button onclick="this.parentElement.parentElement.remove()" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-1 text-base" aria-label="Đóng cửa sổ">✕</button></div></div>`;
+        ? `<div role="alert" class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800"><span>${nbSvg('warn')} ${esc(tr(vi, en))}</span><button onclick="this.parentElement.remove()" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full hover:bg-red-100 cursor-pointer" aria-label="Đóng cửa sổ">${nbCloseSvg}</button></div>`
+        : `<div role="status" class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#d4dfcb] bg-[#edf4e7] p-3.5 text-sm text-[#234d38]"><span>✓ ${esc(tr(vi, en))}</span><div class="flex items-center gap-3">${hideCartLink ? '' : `<a href="#/cart" onclick="event.preventDefault(); navigate('cart')" class="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4">${tr("Xem giỏ hàng", "View bag")}</a>`}<button onclick="this.parentElement.parentElement.remove()" class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full hover:bg-[#dce8d2] cursor-pointer" aria-label="Đóng cửa sổ">${nbCloseSvg}</button></div></div>`;
     }
 
     async function selectLanguage(lang) {
@@ -1166,12 +1167,19 @@
 
       const authButton = document.getElementById("authButton");
       if (authButton) {
-        authButton.textContent = isLoggedIn
-          ? `${tr("Đăng xuất", "Sign out", "退出登录", "로그아웃", "ログアウト")} · ${NB_AUTH_USER.email || ""}`
-          : tr("Đăng nhập bằng Google", "Sign in with Google", "Google账号登录", "Google로 로그인", "Googleでログイン");
-        authButton.title = isLoggedIn
-          ? `${tr("Tài khoản hiện tại", "Current account", "当前账号", "현재 계정", "現在のアカウント")}: ${NB_AUTH_USER.email || ""}`
-          : tr("Đăng nhập để mở giỏ hàng và các chức năng cá nhân", "Sign in to access your cart and personal features", "登录以使用购物车与个人专属功能", "장바구니 및 개인 기능을 이용하려면 로그인하세요", "カートや個人機能を利用するにはログインしてください");
+        if (isLoggedIn) {
+          const rawName = (NB_AUTH_USER.user_metadata && (NB_AUTH_USER.user_metadata.full_name || NB_AUTH_USER.user_metadata.name)) || "";
+          const shortLabel = rawName
+            ? String(rawName).trim().split(/\s+/).slice(-1)[0].slice(0, 12)
+            : tr("Tài khoản", "Account", "账号", "계정", "アカウント");
+          authButton.textContent = shortLabel;
+          authButton.setAttribute("onclick", "navigate('account')");
+          authButton.title = `${tr("Tài khoản", "Account", "当前账号", "현재 계정", "アカウント")}: ${NB_AUTH_USER.email || ""} (${tr("Bấm để mở trang tài khoản / đăng xuất", "Open account / sign out", "打开个人中心或退出登录", "계정/로그아웃 열기", "アカウント・ログアウト")})`;
+        } else {
+          authButton.textContent = tr("Đăng nhập", "Sign in", "登录", "로그인", "ログイン");
+          authButton.setAttribute("onclick", "handleGoogleAuth()");
+          authButton.title = tr("Đăng nhập để mở giỏ hàng và các chức năng cá nhân", "Sign in to access your cart and personal features", "登录以使用购物车与个人专属功能", "장바구니 및 개인 기능을 이용하려면 로그인하세요", "カートや個人機能を利用するにはログインしてください");
+        }
       }
     }
 
@@ -2054,8 +2062,8 @@
       }
     }
 
-    function nbPageBannerHtml(bgFile, innerHtml, extraCls = "mb-6 p-5 sm:p-7") {
-      return `<div class="nb-page-hero-banner ${extraCls}" style="background-image:url('./assets/bg/${bgFile}')">${innerHtml}</div>`;
+    function nbPageBannerHtml(_bgFile, innerHtml, extraCls = "mb-6 p-5 sm:p-7") {
+      return `<div class="nb-page-hero-banner ${extraCls}">${innerHtml}</div>`;
     }
 
     var _nbHeroVidIO = null;
@@ -2196,7 +2204,7 @@
         },
         {
           id: "meals",
-          vi: "Món chín", en: "Ready meals", zh: "熟食便当", ko: "식사 도시락", ja: "お弁当・主食",
+          vi: "Món chính", en: "Ready meals", zh: "熟食便当", ko: "식사 도시락", ja: "お弁当・主食",
           bg: "#e8f5e9",
           border: "#c8e6c9",
           icon: `<svg class="size-6 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 8v2"/><path d="M12 7v3"/><path d="M17 8v2"/></svg>`
@@ -2333,27 +2341,25 @@
 
       <!-- Khối Tìm kiếm & Thực đơn trượt Morph mượt lên trên Intro Video -->
       <div id="nbMenuMorphPanel" class="nb-menu-morph-sheet">
-      <!-- Dải Tìm kiếm nhanh & Tiêu đề Thực đơn gọn nhẹ trên nền WebP -->
+      <!-- Dải tiêu đề Thực đơn gọn nhẹ (1 thanh tìm kiếm duy nhất trên Header) -->
       ${nbPageBannerHtml("menu.webp", `
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div class="min-w-0">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/95 border border-[#234d38]/15 px-3 py-0.5 text-[11px] font-bold text-[#234d38]">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#d9f99d] px-3 py-0.5 text-[11px] font-bold text-[#173727]">
               🌿 ${tr("Thực đơn tươi mỗi ngày · Minh bạch Kcal", "Fresh Daily Menu · Transparent Kcal", "每日新鲜轻食 · 透明热量", "매일 신선한 메뉴 · 투명한 칼로리", "毎日新鮮メニュー・明朗カロリー")}
             </span>
             <h2 class="mt-1.5 text-lg sm:text-2xl font-extrabold text-[#173727] font-heading tracking-tight">
               ${tr("Chọn nhanh món sạch hợp mục tiêu", "Pick clean meals for your goal", "快速挑选符合目标的健康餐", "목표에 맞는 클린 식단 선택", "目標に合うヘルシーメニュー")}
             </h2>
           </div>
-          <div class="w-full md:max-w-md flex items-center gap-2 rounded-2xl border border-[#234d38]/20 bg-white/95 px-3.5 py-2 shadow-xs">
-            ${nbSvg("search", "size-4 text-[#234d38] shrink-0")}
-            <input id="nbTopQuickSearch" type="search" value="${esc(State.search || "")}"
-              oninput="State.search=this.value;const hs=document.getElementById('headerSearch');if(hs)hs.value=this.value;nbDebounceShopFilter(()=>nbRefreshShopGrid())"
-              placeholder="${tr("Tìm món, nguyên liệu (vd: ca hoi, uc ga, quinoa...)", "Search meals or ingredients...", "搜索餐品或食材...", "메뉴 또는 재료 검색...", "メニュー・食材を検索...")}"
-              class="w-full bg-transparent text-xs sm:text-sm text-[#173727] placeholder-[#6b7b63] focus:outline-none">
-            ${State.search ? `<button type="button" onclick="State.search='';this.previousElementSibling.value='';const hs=document.getElementById('headerSearch');if(hs)hs.value='';nbRefreshShopGrid()" class="text-xs font-bold text-[#526348] hover:text-[#173727] cursor-pointer">✕</button>` : ""}
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="nbTopFridgeChefBtn" type="button" onclick="window.nbOpenFridgeChef && window.nbOpenFridgeChef()"
+                    class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#16a34a] to-[#ea580c] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer whitespace-nowrap">
+              🍳 <span>${tr("Đầu bếp AI", "AI Chef", "AI 冰箱大厨", "AI 셰프", "AIシェフ")}</span>
+            </button>
           </div>
         </div>
-      `, "relative z-10 mb-4 p-4 sm:p-5")}
+      `, "relative z-10 mb-3.5 px-4 py-3.5 sm:px-6 sm:py-4")}
 
       <!-- Hàng biểu tượng danh mục tròn màu pastel với hình bên trong -->
       <div class="relative z-10 mb-3 sm:mb-4 flex items-center justify-start sm:justify-center gap-3 sm:gap-7 overflow-x-auto pb-2 pt-1 no-scrollbar">
@@ -2393,17 +2399,13 @@
           { key: 'fiber', vi: 'Giàu chất xơ (≥5g Fiber)', en: 'High fiber (≥5g Fiber)', zh: '丰富膳食纤维 (≥5g 纤维)', ko: '식이섬유 풍부 (≥5g)', ja: '高食物繊維 (≥5g)', on: State.diet.includes('fiber'), act: "nbToggle('diet', 'fiber')" },
           { key: 'lowsugar', vi: 'Ít đường (≤5g Sugar)', en: 'Low sugar (≤5g Sugar)', zh: '低糖轻负担 (≤5g 糖)', ko: '저당 식단 (≤5g 당류)', ja: '低糖質 (≤5g 糖)', on: State.diet.includes('lowsugar'), act: "nbToggle('diet', 'lowsugar')" },
           { key: 'rescue', vi: '🌿 Giải cứu cận hạn', en: '🌿 Near-expiry rescue', zh: '🌿 临期抢救特惠', ko: '🌿 임박 특가 구출', ja: '🌿 賞味期限間近レスキュー', on: State.onlyRescue, act: "State.onlyRescue = !State.onlyRescue; nbRefreshShopGrid()" },
-          { key: 'wish', vi: `Món yêu thích ♥ (${State.wishlist.length})`, en: `Favorites ♥ (${State.wishlist.length})`, zh: `我的收藏 ♥ (${State.wishlist.length})`, ko: `관심 메뉴 ♥ (${State.wishlist.length})`, ja: `お気に入り ♥ (${State.wishlist.length})`, on: State.onlyWish, act: "State.onlyWish = !State.onlyWish; nbRefreshShopGrid()" }
+          { key: 'wish', vi: `Yêu thích ♥ (${State.wishlist.length})`, en: `Favorites ♥ (${State.wishlist.length})`, zh: `我的收藏 ♥ (${State.wishlist.length})`, ko: `관심 메뉴 ♥ (${State.wishlist.length})`, ja: `お気に入り ♥ (${State.wishlist.length})`, on: State.onlyWish, act: "State.onlyWish = !State.onlyWish; nbRefreshShopGrid()" }
         ].map(p => `
-          <button type="button" ${p.key === 'wish' ? 'data-nb-wish-pill="1"' : `data-nb-diet-pill="${p.key}"`} onclick="${p.act}" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all ${p.on ? 'border-[#234d38] bg-[#234d38] text-white shadow-xs scale-[1.02]' : 'border-[#dce2d4] bg-white text-[#434f3d] hover:border-[#648358] hover:bg-[#f9faf7]'}">
+          <button type="button" ${p.key === 'wish' ? 'data-nb-wish-pill="1"' : `data-nb-diet-pill="${p.key}"`} onclick="${p.act}" class="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${p.on ? 'border-[#1b4d2e] bg-[#1b4d2e] text-white shadow-xs scale-[1.02]' : 'border-[#dce2d4] bg-white/95 text-[#434f3d] hover:border-[#648358] hover:bg-[#f9faf7]'}">
             <span data-nb-pill-chk class="text-xs ${p.on ? '' : 'hidden'}">✓</span>
             <span data-nb-pill-lbl>${tr(p.vi, p.en, p.zh, p.ko, p.ja)}</span>
           </button>
         `).join("")}
-        <button id="nbTopFridgeChefBtn" type="button" onclick="window.nbOpenFridgeChef && window.nbOpenFridgeChef()"
-                class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#16a34a] to-[#ea580c] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer">
-          🍳 <span>${tr("Đầu bếp AI", "AI Chef", "AI 冰箱大厨", "AI 셰프", "AIシェフ")}</span>
-        </button>
       </div>
 
       <!-- Gợi ý "Món bạn hay đặt — Đặt lại nhanh" cho Buyer -->
@@ -2451,34 +2453,30 @@
         `;
       })()}
 
-      <!-- Hàng từ khóa tìm kiếm nhanh 1 chạm (5 ngôn ngữ + Spatial Glass Chip) -->
-      <div class="relative z-10 mb-4 flex flex-wrap items-center justify-center gap-1.5 text-xs">
-        <span class="text-[#526348] font-medium mr-1">${tr("Tìm nhanh:", "Quick search:", "热门搜索：", "인기 검색어:", "人気キーワード:")}</span>
-        ${[
-          { q: "Quinoa", vi: "Quinoa", en: "Quinoa", zh: "藜麦", ko: "퀴노아", ja: "キヌア" },
-          { q: "Cá hồi", vi: "Cá hồi", en: "Salmon", zh: "三文鱼", ko: "연어", ja: "サーモン" },
-          { q: "Ức gà", vi: "Ức gà", en: "Chicken", zh: "鸡胸肉", ko: "닭가슴살", ja: "鶏むね肉" },
-          { q: "Granola", vi: "Granola", en: "Granola", zh: "格兰诺拉", ko: "그래놀라", ja: "グラノーラ" },
-          { q: "Bơ", vi: "Bơ", en: "Avocado", zh: "牛油果", ko: "아보카도", ja: "アボカド" },
-          { q: "Sinh tố", vi: "Sinh tố", en: "Smoothie", zh: "果昔", ko: "스무디", ja: "スムージー" }
-        ].map(item => {
-          const isActive = (State.search || "").trim().toLowerCase() === item.q.toLowerCase();
-          return `
-            <button type="button" data-nb-qsearch="${item.q}" onclick="State.search=State.search==='${item.q}'?'':'${item.q}';const s=document.getElementById('headerSearch');if(s)s.value=State.search;nbRefreshShopGrid()" class="nb-quick-chip-3d ${isActive ? 'nb-chip-active' : ''}">${tr(item.vi, item.en, item.zh, item.ko, item.ja)}</button>
-          `;
-        }).join("")}
-      </div>
-
-      <!-- Bộ lọc gọn (thu gọn dạng dropdown Spatial Glass) -->
-      <details class="nb-glass-card nb-specular-edge relative z-10 mb-6 sm:mb-8 rounded-2xl border border-[#dce2d4] bg-white/90 px-4 py-3.5 transition-shadow hover:shadow-md">
-        <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#234d38] font-heading">
+      <!-- Bộ lọc nâng cao & từ khóa nhanh (thu gọn gọn gàng trước lưới món ăn) -->
+      <details class="nb-glass-card nb-specular-edge relative z-10 mb-5 rounded-2xl border border-[#e6ede0] bg-white/95 px-4 py-3 transition-shadow hover:shadow-sm">
+        <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#173727] font-heading">
           <span class="flex items-center gap-2">
-            <svg class="size-4 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="1" x2="7" y1="14" y2="14"/><line x1="9" x2="15" y1="8" y2="8"/><line x1="17" x2="23" y1="16" y2="16"/></svg>
-            ${tr("Bộ lọc dinh dưỡng, calo & sắp xếp", "Nutrition, calories & sort filters", "营养指标、热量与排序", "영양성분, 칼로리 & 정렬 필터", "栄養成分・カロリー・並び替え")}
+            <svg class="size-4 text-[#1b4d2e]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="1" x2="7" y1="14" y2="14"/><line x1="9" x2="15" y1="8" y2="8"/><line x1="17" x2="23" y1="16" y2="16"/></svg>
+            ${tr("Bộ lọc nâng cao (dinh dưỡng, calo, sắp xếp & từ khóa)", "Advanced filters (nutrition, kcal, sort & keywords)", "高级筛选（营养、热量、排序与关键词）", "상세 필터 (영양성분, 칼로리, 정렬 & 키워드)", "詳細フィルター（栄養・カロリー・並び替え）")}
           </span>
           <span class="text-xs font-normal text-[#526348]">${tr("Mở / Thu gọn ▾", "Expand / Collapse ▾", "展开 / 折叠 ▾", "펼치기 / 접기 ▾", "展開 / 折りたたみ ▾")}</span>
         </summary>
-        <div class="mt-4 space-y-4 border-t border-[#e8ece2] pt-4">
+        <div class="mt-3.5 space-y-3.5 border-t border-[#e8ece2] pt-3.5">
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-[#526348] font-medium mr-1">${tr("Tìm nhanh:", "Quick search:", "热门搜索：", "인기 검색어:", "人気キーワード:")}</span>
+            ${[
+              { q: "Quinoa", vi: "Quinoa", en: "Quinoa", zh: "藜麦", ko: "퀴노아", ja: "キヌア" },
+              { q: "Cá hồi", vi: "Cá hồi", en: "Salmon", zh: "三文鱼", ko: "연어", ja: "サーモン" },
+              { q: "Ức gà", vi: "Ức gà", en: "Chicken", zh: "鸡胸肉", ko: "닭가슴살", ja: "鶏むね肉" },
+              { q: "Granola", vi: "Granola", en: "Granola", zh: "格兰诺拉", ko: "그래놀라", ja: "グラノーラ" },
+              { q: "Bơ", vi: "Bơ", en: "Avocado", zh: "牛油果", ko: "아보카도", ja: "アボカド" },
+              { q: "Sinh tố", vi: "Sinh tố", en: "Smoothie", zh: "果昔", ko: "스무디", ja: "スムージー" }
+            ].map(item => {
+              const isActive = (State.search || "").trim().toLowerCase() === item.q.toLowerCase();
+              return `<button type="button" data-nb-qsearch="${item.q}" onclick="State.search=State.search==='${item.q}'?'':'${item.q}';const s=document.getElementById('headerSearch');if(s)s.value=State.search;nbRefreshShopGrid()" class="nb-quick-chip-3d ${isActive ? 'nb-chip-active' : ''}">${tr(item.vi, item.en, item.zh, item.ko, item.ja)}</button>`;
+            }).join("")}
+          </div>
           <div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label for="vitamin-query" class="mb-1 block text-xs font-medium text-[#434f3d]">${tr("Vitamin cần tìm", "Vitamin statement query", "所需维生素/微量元素")}</label>
@@ -2831,11 +2829,7 @@
             ${nbSvg('bag')} ${tr("Thêm vào giỏ hàng", "Add to bag")}
           </button>
 
-          <p class="mt-3 text-xs text-[#526348]">
-            ${sample
-          ? tr("SẢN PHẨM MẪU — Giá/số lượng chỉ minh họa, chưa xác nhận hàng thực hay giao hàng.", "SAMPLE INVENTORY — Illustrative price/quantity only.")
-          : (p.stock_quantity > 0 ? tr(`Còn ${p.stock_quantity} sản phẩm`, `${p.stock_quantity} available`) : tr("Hết hàng", "Out of stock"))}
-          </p>
+          ${sample ? `<p class="mt-3 text-xs text-[#526348]">${tr("SẢN PHẨM MẪU — Giá/số lượng chỉ minh họa, chưa xác nhận hàng thực hay giao hàng.", "SAMPLE INVENTORY — Illustrative price/quantity only.")}</p>` : ""}
 
           <div class="nb-glass-card nb-specular-edge mt-6 rounded-2xl border border-[#dce2d4] bg-[#fafaf5]/90 p-4">
             <h2 class="text-base font-semibold text-[#234d38] font-heading">${tr("Thành phần", "Ingredients")}</h2>
@@ -7069,12 +7063,17 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     function nbBuyerRoute(route) { return ["checkout", "orders", "health", "advice", "account", "diary"].includes(route); }
     function nbSellerRoute(route) { return ["manage", "seller_orders", "seller_settings"].includes(route); }
 
+    function nbScrollTopInstant() {
+      try { window.scrollTo({ top: 0, behavior: "instant" }); } catch (_) { window.scrollTo(0, 0); }
+    }
+
     function navigate(route, param = null) {
       const knownRoute = nbPublicRoute(route) || nbBuyerRoute(route) || nbSellerRoute(route);
       if (!knownRoute) {
         State.route = "shop";
         try { history.replaceState(null, "", "#/"); } catch (e) { window.location.hash = "#/"; }
         renderAll();
+        nbScrollTopInstant();
         showToast(tr("Đường dẫn không tồn tại — đã đưa bạn về cửa hàng.", "Page not found — redirected to shop.", "页面不存在，已返回商城。", "존재하지 않는 페이지입니다. 상점으로 이동했습니다.", "ページが見つかりません。ショップへ戻りました。"), "info");
         return;
       }
@@ -7084,22 +7083,28 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const isBuyer = loggedIn && !isSeller && !isStaff;
 
       if (!loggedIn && !nbPublicRoute(route)) {
-        State.route = "shop"; renderAll();
+        State.route = "shop";
+        try { history.replaceState(null, "", "#/"); } catch (e) { window.location.hash = "#/"; }
+        renderAll();
+        nbScrollTopInstant();
         nbShowAuthMessage();
         return;
       }
       if ((isSeller || isStaff) && nbBuyerRoute(route) && route !== "account") {
         State.route = "shop"; renderAll();
+        nbScrollTopInstant();
         showNotice("Chức năng này dành cho Buyer.", "This feature is for Buyer accounts.", true);
         return;
       }
       if (isBuyer && nbSellerRoute(route)) {
         State.route = "shop"; renderAll();
+        nbScrollTopInstant();
         showNotice("Chức năng này dành cho Seller.", "This feature is for Seller accounts.", true);
         return;
       }
       if (isStaff && route === "seller_settings") {
         State.route = "shop"; renderAll();
+        nbScrollTopInstant();
         showNotice("Chỉ chủ cửa hàng mới xem được Cài đặt.", "Only the store owner can access Settings.", true);
         return;
       }
@@ -7122,16 +7127,21 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (window.location.hash !== targetHash) {
         try { history.replaceState(null, "", targetHash); } catch (e) { window.location.hash = targetHash; }
       }
-      try { window.scrollTo({ top: 0, behavior: "instant" }); } catch (_) { window.scrollTo(0, 0); }
       const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       if (typeof document.startViewTransition === "function" && !reduceMotion) {
         try {
-          document.startViewTransition(() => { renderAll(); });
+          const vt = document.startViewTransition(() => {
+            renderAll();
+            nbScrollTopInstant();
+          });
+          if (vt && vt.finished) vt.finished.finally(() => nbScrollTopInstant());
         } catch (_) {
           renderAll();
+          nbScrollTopInstant();
         }
       } else {
         renderAll();
+        nbScrollTopInstant();
       }
 
       const rootEl = document.getElementById("appRoot");
@@ -8562,7 +8572,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const hasCompareBar = State.compare && State.compare.length > 0 && !["compare", "cart", "checkout"].includes(State.route);
       const hasStickyActionBar = State.route === "cart" || State.route === "checkout";
       const hasBottomBar = hasCompareBar || hasStickyActionBar;
-      const hotline = (State.settings && State.settings.store_phone) || "1900 6868";
+      const rawPhone = String((State.settings && State.settings.store_phone) || "").trim();
+      const hotline = (!rawPhone || /^(0{6,}|0?9{6,})$/.test(rawPhone.replace(/[^0-9]/g, ""))) ? "1900 6868" : rawPhone;
       const ecoOn = !!(window.NBM2 && typeof window.NBM2.isEcoMode === "function" && window.NBM2.isEcoMode());
       const sig = `${isOpen}|${hasBottomBar}|${State.language || "vi"}|${hotline}|${ecoOn}`;
       if (sig === _nbFloatSig && box.childElementCount > 0) return;

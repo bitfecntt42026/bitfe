@@ -2786,7 +2786,7 @@
             <button type="button" onclick="nbAddSharedPlanToCart()" class="nb-tactile-btn inline-flex min-h-[38px] items-center rounded-full bg-[#234d38] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#173a29] cursor-pointer">
               + ${tr5("Thêm trọn bộ vào giỏ", "Add all to bag", "一键全部加购", "전체 장바구니 담기", "まとめてカートへ")}
             </button>
-            <button type="button" onclick="nbDismissSharedPlan()" aria-label="Close" class="inline-flex size-8 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-xs font-bold text-[#526348] hover:text-red-700 cursor-pointer">✕</button>
+            <button type="button" onclick="nbDismissSharedPlan()" aria-label="Close" class="inline-flex size-8 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#526348] hover:text-red-700 cursor-pointer"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
           </div>
         </div>
       </div>`;
@@ -3490,8 +3490,8 @@
     });
 
     return `
-      <section id="nbPolicyQuickFaq" class="nb-faq-bg-section mb-10 rounded-3xl border border-[#dce2d4] p-5 sm:p-6 shadow-2xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white/75 backdrop-blur-sm p-3.5 sm:p-4 border border-white/60">
+      <section id="nbPolicyQuickFaq" class="mb-10 rounded-3xl border border-[#e6ede0] bg-white/95 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#eef2ea]">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-[#173727]">❓ ${t5("Hỏi đáp nhanh (FAQ)", "Quick FAQ Search", "常见问题速查", "자주 묻는 질문 (FAQ)", "よくある質問 (FAQ)")}</h2>
             <p class="text-xs text-[#526348]">${t5("Gõ từ khóa như 'VietQR', 'bảo quản', 'dị ứng', 'định kỳ' để lọc ngay", "Type keywords like 'VietQR', 'fresh', 'allergy', 'weekly' to filter", "输入关键词快速筛选解答", "키워드로 빠르게 검색하세요", "キーワードで素早く検索")}</p>
