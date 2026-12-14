@@ -1250,9 +1250,19 @@
       setTimeout(() => window.print(), 50);
     }
 
+    function nbNormText(s) {
+      return String(s ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase()
+        .trim();
+    }
+
     function getFilteredProducts() {
-      const q = State.search.trim().toLowerCase();
-      const vit = State.vitaminQuery.trim().toLowerCase();
+      const q = nbNormText(State.search);
+      const vit = nbNormText(State.vitaminQuery);
       const maxCal = (State.maxCalories !== "" && State.maxCalories !== null && State.maxCalories !== undefined) ? Number(State.maxCalories) : null;
 
       return State.products.filter(p => {
@@ -1260,12 +1270,12 @@
         if (nbExpiryInfo(p).status === "expired") return false;
         if (State.category !== "all" && p.category !== State.category) return false;
         if (q) {
-          const hay = `${p.name_vi || ""} ${p.name_en || ""} ${p.name_zh || ""} ${p.name_ko || ""} ${p.name_ja || ""} ${p.description_vi || ""} ${p.description_en || ""} ${p.description_zh || ""} ${p.description_ko || ""} ${p.description_ja || ""} ${p.ingredients_vi || ""} ${p.ingredients_en || ""} ${p.ingredients_zh || ""} ${p.ingredients_ko || ""} ${p.ingredients_ja || ""} ${p.vitamins_vi || ""} ${p.vitamins_en || ""} ${p.vitamins_zh || ""}`.toLowerCase();
+          const hay = nbNormText(`${p.name_vi || ""} ${p.name_en || ""} ${p.name_zh || ""} ${p.name_ko || ""} ${p.name_ja || ""} ${p.description_vi || ""} ${p.description_en || ""} ${p.description_zh || ""} ${p.description_ko || ""} ${p.description_ja || ""} ${p.ingredients_vi || ""} ${p.ingredients_en || ""} ${p.ingredients_zh || ""} ${p.ingredients_ko || ""} ${p.ingredients_ja || ""} ${p.vitamins_vi || ""} ${p.vitamins_en || ""} ${p.vitamins_zh || ""}`);
           if (!hay.includes(q)) return false;
         }
         if (vit) {
           if (isSample(p)) return false;
-          const vHay = `${p.vitamins_vi} ${p.vitamins_en}`.toLowerCase();
+          const vHay = nbNormText(`${p.vitamins_vi || ""} ${p.vitamins_en || ""}`);
           if (!vHay.includes(vit)) return false;
         }
         if (maxCal !== null && !isNaN(maxCal)) {
