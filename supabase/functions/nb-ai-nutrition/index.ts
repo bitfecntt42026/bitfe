@@ -2,13 +2,31 @@
 // Supports modes: "chat" | "visual_search" | "fridge_chef"
 // Deploy: supabase functions deploy nb-ai-nutrition
 
-const corsHeaders: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const ALLOWED_EXACT_ORIGINS = new Set([
+  "https://bitfecntt42026.github.io",
+]);
 
-function jsonResponse(payload: unknown, status = 200): Response {
+function isAllowedOrigin(origin: string): boolean {
+  if (!origin) return false;
+  if (ALLOWED_EXACT_ORIGINS.has(origin)) return true;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
+  return false;
+}
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const origin = (req.headers.get("origin") || "").trim();
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (isAllowedOrigin(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
+
+function jsonResponse(payload: unknown, status = 200, corsHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(payload), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
@@ -171,30 +189,41 @@ function checkRateLimit(req: Request): boolean {
 }
 
 Deno.serve(async (req: Request) => {
+  const origin = (req.headers.get("origin") || "").trim();
+  const corsHeaders = getCorsHeaders(req);
+  const respond = (payload: unknown, status = 200) => jsonResponse(payload, status, corsHeaders);
+
   if (req.method === "OPTIONS") {
+    if (origin && !isAllowedOrigin(origin)) {
+      return new Response("Forbidden origin", { status: 403, headers: { "Vary": "Origin" } });
+    }
     return new Response("ok", { status: 200, headers: corsHeaders });
   }
+  if (origin && !isAllowedOrigin(origin)) {
+    return respond({ error: "Origin not allowed." }, 403);
+  }
   if (req.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed" }, 405);
+    return respond({ error: "Method not allowed" }, 405);
   }
   if (!checkRateLimit(req)) {
-    return jsonResponse({ error: "Too many requests. Please wait a minute and try again." }, 429);
+    return respond({ error: "Too many requests. Please wait a minute and try again." }, 429);
   }
 
   const apiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
   if (!apiKey) {
-    return jsonResponse({ error: "Missing GEMINI_API_KEY secret on Supabase Edge Function." }, 500);
+    console.error("[nb-ai-nutrition] Missing GEMINI_API_KEY secret on Supabase Edge Function.");
+    return respond({ error: "AI service is temporarily unavailable." }, 500);
   }
 
   try {
     const rawLen = Number(req.headers.get("content-length") || 0);
     if (rawLen > 4_500_000) {
-      return jsonResponse({ error: "Request body too large." }, 413);
+      return respond({ error: "Request body too large." }, 413);
     }
     const body = await req.json();
     const mode = String(body?.mode || "chat");
     if (!["chat", "visual_search", "fridge_chef"].includes(mode)) {
-      return jsonResponse({ error: "Unsupported mode." }, 400);
+      return respond({ error: "Unsupported mode." }, 400);
     }
     const language = String(body?.language || "vi");
     const targetLang = langLabel(language);
@@ -202,13 +231,13 @@ Deno.serve(async (req: Request) => {
     const healthJson = JSON.stringify(body?.health || {});
     const imageBase64 = typeof body?.imageBase64 === "string" ? body.imageBase64.replace(/^data:[^;]+;base64,/, "") : "";
     if (imageBase64.length > 3_500_000) {
-      return jsonResponse({ error: "Image payload too large (max ~2.5MB)." }, 413);
+      return respond({ error: "Image payload too large (max ~2.5MB)." }, 413);
     }
     const mimeType = typeof body?.mimeType === "string" && body.mimeType ? body.mimeType : "image/jpeg";
 
     if (mode === "visual_search") {
       if (!imageBase64) {
-        return jsonResponse({ error: "imageBase64 is required for visual_search mode." }, 400);
+        return respond({ error: "imageBase64 is required for visual_search mode." }, 400);
       }
       const sys = [
         "You are a visual food recognition assistant for NourishBitfe Organics.",
@@ -222,7 +251,7 @@ Deno.serve(async (req: Request) => {
       ];
       const { text } = await callGeminiWithFallback(apiKey, [{ role: "user", parts }], sys);
       const parsed = safeParseJson<{ matchedIds?: number[]; detectedFood?: string; summary?: string }>(text);
-      return jsonResponse({
+      return respond({
         matchedIds: Array.isArray(parsed?.matchedIds) ? parsed.matchedIds.map(Number).filter(Number.isFinite) : [],
         detectedFood: parsed?.detectedFood || "",
         summary: parsed?.summary || stripCodeFences(text),
@@ -251,9 +280,10 @@ Deno.serve(async (req: Request) => {
       const { text } = await callGeminiWithFallback(apiKey, [{ role: "user", parts }], sys);
       const parsed = safeParseJson<Record<string, unknown>>(text);
       if (!parsed) {
-        return jsonResponse({ error: "Invalid JSON returned from Gemini.", raw: text }, 502);
+        console.error("[nb-ai-nutrition] Invalid JSON returned from Gemini (fridge_chef):", text.slice(0, 500));
+        return respond({ error: "Không thể xử lý phản hồi AI lúc này. Vui lòng thử lại." }, 502);
       }
-      return jsonResponse({
+      return respond({
         detected_ingredients: Array.isArray(parsed.detected_ingredients) ? parsed.detected_ingredients : [],
         chef_note: typeof parsed.chef_note === "string" ? parsed.chef_note : "",
         recipes: Array.isArray(parsed.recipes) ? parsed.recipes : [],
@@ -311,7 +341,7 @@ Deno.serve(async (req: Request) => {
       estimated_meal?: { name: string; kcal: number; protein_g: number; carb_g: number; fat_g: number } | null;
     }>(text);
 
-    return jsonResponse({
+    return respond({
       reply: parsed?.reply || stripCodeFences(text),
       recommended_ids: Array.isArray(parsed?.recommended_ids)
         ? parsed.recommended_ids.map(Number).filter(Number.isFinite)
@@ -319,7 +349,7 @@ Deno.serve(async (req: Request) => {
       estimated_meal: parsed?.estimated_meal ?? null,
     });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return jsonResponse({ error: msg }, 500);
+    console.error("[nb-ai-nutrition] Unhandled error:", err);
+    return respond({ error: "Dịch vụ AI tạm thời gián đoạn. Vui lòng thử lại sau." }, 500);
   }
 });

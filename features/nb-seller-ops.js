@@ -26,6 +26,7 @@
   M2.modules.adminTools = true;
 
   const NOTIFY_CFG_KEY = "nb_m2_notify_cfg_v1";
+  const NOTIFY_TG_TOKEN_SESSION_KEY = "nb_m2_tg_token_session_v1";
 
   function initAdminState() {
     if (!window.State) return;
@@ -237,17 +238,80 @@
   }
 
   function loadNotifyCfg() {
+    let base = { tgToken: "", tgChatId: "", alertEmail: "", autoDigest: true };
     try {
       const raw = localStorage.getItem(NOTIFY_CFG_KEY);
-      return raw ? JSON.parse(raw) : { tgToken: "", tgChatId: "", alertEmail: "", autoDigest: true };
-    } catch (_) {
-      return { tgToken: "", tgChatId: "", alertEmail: "", autoDigest: true };
-    }
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          // Security migration: never keep Telegram Bot Token in localStorage
+          const legacyToken = typeof parsed.tgToken === "string" ? parsed.tgToken.trim() : "";
+          base = {
+            tgToken: "",
+            tgChatId: typeof parsed.tgChatId === "string" ? parsed.tgChatId : "",
+            alertEmail: typeof parsed.alertEmail === "string" ? parsed.alertEmail : "",
+            autoDigest: parsed.autoDigest !== false
+          };
+          if (legacyToken) {
+            try {
+              if (!sessionStorage.getItem(NOTIFY_TG_TOKEN_SESSION_KEY)) {
+                sessionStorage.setItem(NOTIFY_TG_TOKEN_SESSION_KEY, legacyToken);
+              }
+            } catch (_) {}
+            try { localStorage.setItem(NOTIFY_CFG_KEY, JSON.stringify(base)); } catch (_) {}
+          }
+        }
+      }
+    } catch (_) {}
+    try {
+      base.tgToken = sessionStorage.getItem(NOTIFY_TG_TOKEN_SESSION_KEY) || "";
+    } catch (_) {}
+    return base;
   }
 
   function saveNotifyCfg(cfg) {
-    try { localStorage.setItem(NOTIFY_CFG_KEY, JSON.stringify(cfg)); } catch (_) {}
+    const token = (cfg && typeof cfg.tgToken === "string") ? cfg.tgToken.trim() : "";
+    try {
+      if (token) sessionStorage.setItem(NOTIFY_TG_TOKEN_SESSION_KEY, token);
+      else sessionStorage.removeItem(NOTIFY_TG_TOKEN_SESSION_KEY);
+    } catch (_) {}
+    try {
+      localStorage.setItem(NOTIFY_CFG_KEY, JSON.stringify({
+        tgToken: "",
+        tgChatId: (cfg && typeof cfg.tgChatId === "string") ? cfg.tgChatId : "",
+        alertEmail: (cfg && typeof cfg.alertEmail === "string") ? cfg.alertEmail : "",
+        autoDigest: cfg ? cfg.autoDigest !== false : true
+      }));
+    } catch (_) {}
   }
+
+  window.nbM2ClearTelegramToken = function () {
+    try { sessionStorage.removeItem(NOTIFY_TG_TOKEN_SESSION_KEY); } catch (_) {}
+    try {
+      const raw = localStorage.getItem(NOTIFY_CFG_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.tgToken) {
+          parsed.tgToken = "";
+          localStorage.setItem(NOTIFY_CFG_KEY, JSON.stringify(parsed));
+        }
+      }
+    } catch (_) {}
+    const input = document.getElementById("nbM2TgToken");
+    if (input) input.value = "";
+    if (typeof window.showToast === "function") {
+      window.showToast(
+        M2.tr5(
+          "Đã xóa Telegram Bot Token khỏi phiên làm việc.",
+          "Cleared Telegram Bot Token from this session.",
+          "已从当前会话中清除 Telegram Bot Token。",
+          "현재 세션에서 Telegram Bot Token을 삭제했습니다.",
+          "このセッションからTelegram Bot Tokenを削除しました。"
+        ),
+        "info"
+      );
+    }
+  };
 
   function getLowStockProducts(threshold) {
     const th = Number(threshold ?? (window.State ? State.m2StockThreshold : 5)) || 5;
@@ -966,6 +1030,10 @@
           <div>
             <label class="block text-xs font-medium text-[#526348] mb-1">Telegram Bot Token</label>
             <input id="nbM2TgToken" type="password" autocomplete="off" value="${M2.escHtml(cfg.tgToken || "")}" placeholder="123456:ABC-DEF..." class="min-h-[42px] w-full rounded-xl border border-[#d8dfcf] bg-white px-3 py-2 text-xs">
+            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] leading-snug text-amber-800">
+              <span>⚠️ ${M2.tr5("Chỉ lưu tạm trong sessionStorage (tự xóa khi đóng trình duyệt) để tránh lộ token trên máy dùng chung.", "Stored temporarily in sessionStorage only (auto-cleared on browser close) to protect shared devices.", "仅临时保存在 sessionStorage（关闭浏览器后自动清除），避免在共享设备上泄露。", "공용 기기 보호를 위해 sessionStorage에만 임시 저장됩니다(브라우저 종료 시 자동 삭제).", "共有端末での漏えい防止のため sessionStorage にのみ一時保存されます（終了時に自動削除）。")}</span>
+              <button type="button" onclick="nbM2ClearTelegramToken()" class="shrink-0 font-semibold text-red-700 underline hover:text-red-900 cursor-pointer">${M2.tr5("Xóa token ngay", "Clear token now", "立即清除", "토큰 즉시 삭제", "今すぐ削除")}</button>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-medium text-[#526348] mb-1">Telegram Chat ID</label>
