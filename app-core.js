@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215j");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215k");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215j");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215k");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215j")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215k")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215j")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215k")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215j")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215k")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215j`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215k`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2260,8 +2260,8 @@
             </div>
             <canvas id="nbHeroCanvas" class="nb-hero-canvas" aria-hidden="true"></canvas>
 
-            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-              <div class="nb-hero-layer-text nb-intro-morph-text lg:col-span-7 space-y-4">
+            <div class="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+              <div class="nb-hero-layer-text nb-intro-morph-text nb-hero-glass-panel p-5 sm:p-7 lg:col-span-7 space-y-4">
                 <div class="flex flex-wrap items-center gap-2">
                   <div class="inline-flex items-center gap-2 rounded-full border border-[#234d38]/15 bg-white/95 px-3.5 py-1.5 text-xs font-bold text-[#234d38] shadow-xs">
                     <span class="flex size-5 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38]">${nbSvg('leaf', 'size-3.5')}</span>
@@ -2400,6 +2400,10 @@
             <span data-nb-pill-lbl>${tr(p.vi, p.en, p.zh, p.ko, p.ja)}</span>
           </button>
         `).join("")}
+        <button id="nbTopFridgeChefBtn" type="button" onclick="window.nbOpenFridgeChef && window.nbOpenFridgeChef()"
+                class="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#16a34a] to-[#ea580c] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer">
+          🍳 <span>${tr("Đầu bếp AI", "AI Chef", "AI 冰箱大厨", "AI 셰프", "AIシェフ")}</span>
+        </button>
       </div>
 
       <!-- Gợi ý "Món bạn hay đặt — Đặt lại nhanh" cho Buyer -->
