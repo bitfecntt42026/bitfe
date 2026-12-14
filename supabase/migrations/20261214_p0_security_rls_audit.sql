@@ -64,8 +64,9 @@ SET search_path = public
 AS $$
 BEGIN
   IF NEW.role IS DISTINCT FROM OLD.role THEN
-    -- Chỉ cho phép service_role (SQL Editor / backend admin) đổi vai trò
-    IF COALESCE(auth.role(), '') <> 'service_role' THEN
+    -- Chỉ cho phép service_role / postgres (SQL Editor / backend admin) đổi vai trò
+    IF current_setting('role', true) NOT IN ('service_role', 'postgres', 'supabase_admin')
+       AND COALESCE(auth.role(), '') <> 'service_role' THEN
       RAISE EXCEPTION 'Forbidden: role cannot be modified from client requests.'
         USING ERRCODE = '42501';
     END IF;
@@ -73,6 +74,8 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.nb2_prevent_role_escalation() FROM PUBLIC, anon, authenticated;
 
 DROP TRIGGER IF EXISTS trg_nb2_prevent_role_escalation ON public.nb2_profiles;
 CREATE TRIGGER trg_nb2_prevent_role_escalation

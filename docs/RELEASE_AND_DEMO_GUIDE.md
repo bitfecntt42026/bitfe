@@ -1,4 +1,4 @@
-# NourishBitfe Organics — Hướng dẫn Triển khai & Kịch bản Demo (`?v=20261214a`)
+# NourishBitfe Organics — Hướng dẫn Triển khai & Kịch bản Demo (`?v=20261215h`)
 
 ## 1. Checklist Triển khai (Deploy)
 
@@ -7,9 +7,23 @@
    ```bash
    ./build-css.sh && node scripts/qa-check.mjs
    ```
-   Xác nhận kết quả **`Summary: 23 passed, 0 failed.`**
+   Xác nhận kết quả **`Summary: 25 passed, 0 failed.`**
 2. Đẩy toàn bộ mã nguồn lên host tĩnh (GitHub Pages / Vercel / Cloudflare Pages / Netlify).
-3. Kiểm tra không còn cache cũ nhờ tham số `?v=20261214a` đã đồng bộ trên `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`.
+3. Kiểm tra không còn cache cũ nhờ tham số `?v=20261215h` đã đồng bộ trên `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`.
+
+### Checklist 5 phút chạy tay trên Supabase (`ezerqiqwaxmnifvqvlul`)
+- **(a) Chạy SQL bảo mật RLS & chặn tự nâng quyền `role`:**
+  Mở **SQL Editor → New query**, dán toàn bộ [20261214_p0_security_rls_audit.sql](../supabase/migrations/20261214_p0_security_rls_audit.sql) rồi bấm **Run**. Xác nhận `rowsecurity = true` trên cả 5 bảng kiểm toán và có trigger `trg_nb2_prevent_role_escalation` trên `nb2_profiles`.
+- **(b) Chạy SQL giá giải cứu cận hạn + sửa `nb2_place_order`:**
+  Dán toàn bộ [20261215_near_expiry_rescue_pricing.sql](../supabase/migrations/20261215_near_expiry_rescue_pricing.sql) rồi bấm **Run**. Kiểm tra kết quả `SELECT` ra đúng `30 / 15 / 0 / 30`. Sau đó vào **Database → Functions → `nb2_place_order`**, thay đoạn tính `v_unit_price` cũ bằng:
+  ```sql
+  v_unit_price := public.nb2_effective_unit_price(v_prod);
+  ```
+- **(c) Deploy lại Edge Function `nb-ai-nutrition` (để bản khóa CORS whitelist & ẩn lỗi hệ thống có hiệu lực):**
+  ```bash
+  npx supabase functions deploy nb-ai-nutrition --project-ref ezerqiqwaxmnifvqvlul --no-verify-jwt
+  ```
+  Kiểm tra secret bắt buộc `GEMINI_API_KEY` đã được cấu hình trong **Edge Functions → Secrets**.
 
 ### Backend (Supabase Edge Function `nb-ai-nutrition`)
 1. Mở **Supabase Dashboard** → project **NourishBitfe** → **Edge Functions** → `nb-ai-nutrition`.
