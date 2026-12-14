@@ -1116,5 +1116,8 @@
   "Đang tải công cụ quản lý...": "正在加载管理工具...",
   "Chế độ xem thử: chưa kết nối được dữ liệu cửa hàng nên chỉ hiển thị sản phẩm mẫu và chưa đặt mua được.": "预览模式：暂未连接门店数据，当前仅展示示例商品，暂不支持下单。",
   "Rất tiếc, trang này gặp lỗi": "抱歉，此页面出现错误",
-  "Về cửa hàng": "返回商城"
+  "Về cửa hàng": "返回商城",
+  "HSD:": "保质期至：",
+  "Giải cứu thực phẩm": "临期抢救",
+  "Giải cứu cận hạn": "临期抢救特惠"
 }

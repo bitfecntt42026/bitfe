@@ -1116,5 +1116,8 @@
   "Đang tải công cụ quản lý...": "管理ツールを読み込み中...",
   "Chế độ xem thử: chưa kết nối được dữ liệu cửa hàng nên chỉ hiển thị sản phẩm mẫu và chưa đặt mua được.": "プレビューモード：ショップデータに接続できないためサンプル商品のみ表示され、注文できません。",
   "Rất tiếc, trang này gặp lỗi": "申し訳ありません。このページでエラーが発生しました",
-  "Về cửa hàng": "ショップへ戻る"
+  "Về cửa hàng": "ショップへ戻る",
+  "HSD:": "賞味期限：",
+  "Giải cứu thực phẩm": "フードレスキュー",
+  "Giải cứu cận hạn": "賞味期限間近レスキュー"
 }

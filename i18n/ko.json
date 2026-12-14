@@ -1116,5 +1116,8 @@
   "Đang tải công cụ quản lý...": "관리 도구를 불러오는 중...",
   "Chế độ xem thử: chưa kết nối được dữ liệu cửa hàng nên chỉ hiển thị sản phẩm mẫu và chưa đặt mua được.": "미리보기 모드: 매장 데이터에 연결되지 않아 샘플 상품만 표시되며 주문할 수 없습니다.",
   "Rất tiếc, trang này gặp lỗi": "죄송합니다. 페이지 오류가 발생했습니다",
-  "Về cửa hàng": "상점으로 돌아가기"
+  "Về cửa hàng": "상점으로 돌아가기",
+  "HSD:": "유통기한:",
+  "Giải cứu thực phẩm": "푸드 레스큐",
+  "Giải cứu cận hạn": "임박 특가 구출"
 }

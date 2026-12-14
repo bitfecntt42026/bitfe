@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261214b");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215b");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261214b");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215b");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261214b")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215b")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261214b")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215b")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -688,7 +688,7 @@
       sellerOrdersTab: "orders", customers: [], custMinOrders: 3, custSearch: "", custLoading: false,
       staffList: [],
       wishlist: [],
-      diet: [], avoid: [], sort: "default", onlyWish: false, inStock: false, onlyFit: false, deliverySlot: "lunch", supportOpen: false, coupon: null,
+      diet: [], avoid: [], sort: "default", onlyWish: false, inStock: false, onlyFit: false, onlyRescue: false, deliverySlot: "lunch", supportOpen: false, coupon: null,
       adviceMessages: [
         {
           role: "assistant",
@@ -711,7 +711,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261214b`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215b`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1172,8 +1172,49 @@
     }
     var _nbTodayCache = { ts: 0, str: "", ms: 0 };
     var _nbExpiryCache = typeof WeakMap === "function" ? new WeakMap() : null;
+    function nbGetRescueDiscount(p) {
+      if (!p || isSample(p) || p.near_expiry_discount_enabled === false) {
+        return { active: false, pct: 0, daysLeft: null, effectivePrice: p ? (Number(p.price_vnd) || 0) : 0, reason: "none" };
+      }
+      const basePrice = Number(p.price_vnd) || 0;
+      let daysLeft = null;
+      if (p.expires_at) {
+        const now = Date.now();
+        if (!_nbTodayCache.str || (now - _nbTodayCache.ts) > 60000) {
+          _nbTodayCache.str = nbTodayVN();
+          _nbTodayCache.ms = new Date(_nbTodayCache.str + "T00:00:00Z").getTime();
+          _nbTodayCache.ts = now;
+        }
+        const expMs = new Date(String(p.expires_at).slice(0, 10) + "T00:00:00Z").getTime();
+        if (Number.isFinite(expMs)) {
+          daysLeft = Math.round((expMs - _nbTodayCache.ms) / 86400000);
+        }
+      }
+      if (daysLeft !== null && daysLeft < 0) {
+        return { active: false, pct: 0, daysLeft, effectivePrice: basePrice, reason: "expired" };
+      }
+      let pct = 0;
+      let reason = "none";
+      if ((daysLeft !== null && daysLeft <= 2) || p.tag_badge === "near_expiry") {
+        pct = 30;
+        reason = "urgent_2d";
+      } else if (daysLeft !== null && daysLeft <= 5) {
+        pct = 15;
+        reason = "soon_5d";
+      }
+      if (pct <= 0) {
+        return { active: false, pct: 0, daysLeft, effectivePrice: basePrice, reason: "none" };
+      }
+      const effectivePrice = Math.round(basePrice * (100 - pct) / 100);
+      return { active: true, pct, daysLeft, effectivePrice, reason };
+    }
+    window.nbGetRescueDiscount = nbGetRescueDiscount;
+
     function nbExpiryInfo(p) {
-      if (!p || !p.expires_at) return { status: "none", daysLeft: null, effectivePrice: p ? p.price_vnd : 0, discountPct: 0 };
+      if (!p) return { status: "none", daysLeft: null, effectivePrice: 0, discountPct: 0, rescue: false };
+      if (!p.expires_at && p.tag_badge !== "near_expiry") {
+        return { status: "none", daysLeft: null, effectivePrice: p.price_vnd, discountPct: 0, rescue: false };
+      }
       const now = Date.now();
       if (!_nbTodayCache.str || (now - _nbTodayCache.ts) > 60000) {
         _nbTodayCache.str = nbTodayVN();
@@ -1181,25 +1222,19 @@
         _nbTodayCache.ts = now;
       }
       const todayMs = _nbTodayCache.ms;
-      const sig = `${todayMs}|${p.expires_at}|${p.price_vnd}|${p.near_expiry_days}|${p.near_expiry_discount_enabled}|${p.near_expiry_discount_pct}`;
+      const sig = `${todayMs}|${p.expires_at || ""}|${p.tag_badge || ""}|${p.price_vnd}|${p.near_expiry_days}|${p.near_expiry_discount_enabled}|${p.near_expiry_discount_pct}`;
       if (_nbExpiryCache) {
         const cached = _nbExpiryCache.get(p);
         if (cached && cached.sig === sig) return cached.val;
       }
-      const expMs = new Date(String(p.expires_at).slice(0, 10) + "T00:00:00Z").getTime();
-      const daysLeft = Math.round((expMs - todayMs) / 86400000);
+      const rescue = nbGetRescueDiscount(p);
       let val;
-      if (daysLeft < 0) val = { status: "expired", daysLeft, effectivePrice: p.price_vnd, discountPct: 0 };
-      else {
-        const nearDays = Math.max(0, Number(p.near_expiry_days ?? 2));
-        if (daysLeft <= nearDays) {
-          const pct = (p.near_expiry_discount_enabled !== false && Number(p.near_expiry_discount_pct) > 0)
-            ? Math.min(90, Number(p.near_expiry_discount_pct)) : 0;
-          const effectivePrice = pct > 0 ? Math.round(p.price_vnd * (100 - pct) / 100) : p.price_vnd;
-          val = { status: "near", daysLeft, effectivePrice, discountPct: pct };
-        } else {
-          val = { status: "ok", daysLeft, effectivePrice: p.price_vnd, discountPct: 0 };
-        }
+      if (rescue.reason === "expired") {
+        val = { status: "expired", daysLeft: rescue.daysLeft, effectivePrice: p.price_vnd, discountPct: 0, rescue: false };
+      } else if (rescue.active) {
+        val = { status: "near", daysLeft: rescue.daysLeft, effectivePrice: rescue.effectivePrice, discountPct: rescue.pct, rescue: true };
+      } else {
+        val = { status: p.expires_at ? "ok" : "none", daysLeft: rescue.daysLeft, effectivePrice: p.price_vnd, discountPct: 0, rescue: false };
       }
       if (_nbExpiryCache) _nbExpiryCache.set(p, { sig, val });
       return val;
@@ -1761,6 +1796,7 @@
         !!State.inStock ||
         !!State.onlyWish ||
         !!State.onlyFit ||
+        !!State.onlyRescue ||
         (State.sort && State.sort !== "default") ||
         (State.m2CalRange && State.m2CalRange !== "all") ||
         (State.m2PriceRange && State.m2PriceRange !== "all") ||
@@ -1794,6 +1830,7 @@
                 if (State.inStock) chips.push({ label: tr("Còn hàng", "In stock", "有现货", "재고 있음", "在庫あり"), act: "State.inStock=false;nbRefreshShopGrid()" });
                 if (State.onlyWish) chips.push({ label: tr("Yêu thích", "Wishlist", "心愿单", "위시리스트", "お気に入り"), act: "State.onlyWish=false;nbRefreshShopGrid()" });
                 if (State.onlyFit) chips.push({ label: tr("Phù hợp TDEE", "Fit TDEE", "契合目标", "맞춤 식단", "目標適合"), act: "State.onlyFit=false;nbRefreshShopGrid()" });
+                if (State.onlyRescue) chips.push({ label: tr("Giải cứu cận hạn", "Near-expiry rescue", "临期抢救特惠", "임박 특가 구출", "賞味期限間近レスキュー"), act: "State.onlyRescue=false;nbRefreshShopGrid()" });
                 if (State.m2CalRange && State.m2CalRange !== "all") {
                   const calLbl = State.m2CalRange === "lt300" ? "< 300 kcal" : (State.m2CalRange === "300_500" ? "300–500 kcal" : "< 600 kcal");
                   chips.push({ label: calLbl, act: "nbM2SetFilter('m2CalRange','all')" });
@@ -1966,6 +2003,7 @@
       State.inStock = false;
       State.onlyWish = false;
       State.onlyFit = false;
+      State.onlyRescue = false;
       const searchInput = document.getElementById("headerSearch");
       if (searchInput) searchInput.value = "";
       const vq = document.getElementById("vitamin-query");
@@ -2205,6 +2243,7 @@
           { key: 'protein', vi: 'Tăng cơ giàu đạm (≥20g Pro)', en: 'High protein (≥20g Pro)', zh: '高蛋白增肌 (≥20g 蛋白)', ko: '고단백 식단 (≥20g 단백질)', ja: '高タンパク (≥20g タンパク質)', on: State.diet.includes('protein'), act: "nbToggle('diet', 'protein')" },
           { key: 'fiber', vi: 'Giàu chất xơ (≥5g Fiber)', en: 'High fiber (≥5g Fiber)', zh: '丰富膳食纤维 (≥5g 纤维)', ko: '식이섬유 풍부 (≥5g)', ja: '高食物繊維 (≥5g)', on: State.diet.includes('fiber'), act: "nbToggle('diet', 'fiber')" },
           { key: 'lowsugar', vi: 'Ít đường (≤5g Sugar)', en: 'Low sugar (≤5g Sugar)', zh: '低糖轻负担 (≤5g 糖)', ko: '저당 식단 (≤5g 당류)', ja: '低糖質 (≤5g 糖)', on: State.diet.includes('lowsugar'), act: "nbToggle('diet', 'lowsugar')" },
+          { key: 'rescue', vi: '🌿 Giải cứu cận hạn', en: '🌿 Near-expiry rescue', zh: '🌿 临期抢救特惠', ko: '🌿 임박 특가 구출', ja: '🌿 賞味期限間近レスキュー', on: State.onlyRescue, act: "State.onlyRescue = !State.onlyRescue; nbRefreshShopGrid()" },
           { key: 'wish', vi: `Món yêu thích ♥ (${State.wishlist.length})`, en: `Favorites ♥ (${State.wishlist.length})`, zh: `我的收藏 ♥ (${State.wishlist.length})`, ko: `관심 메뉴 ♥ (${State.wishlist.length})`, ja: `お気に入り ♥ (${State.wishlist.length})`, on: State.onlyWish, act: "State.onlyWish = !State.onlyWish; nbRefreshShopGrid()" }
         ].map(p => `
           <button type="button" ${p.key === 'wish' ? 'data-nb-wish-pill="1"' : `data-nb-diet-pill="${p.key}"`} onclick="${p.act}" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition-all ${p.on ? 'border-[#234d38] bg-[#234d38] text-white shadow-xs scale-[1.02]' : 'border-[#dce2d4] bg-white text-[#434f3d] hover:border-[#648358] hover:bg-[#f9faf7]'}">
@@ -2615,7 +2654,7 @@
             ${hasOrig ? `<s class="block text-sm font-normal text-[#526348]">${money(crossedPrice)}</s>` : ''}
             ${money(sellPrice)}
           </div>
-          ${exp.status === "near" ? `<p class="mt-2 inline-block rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">${nbSvg('clock')} ${nbT(`Sắp hết hạn (HSD: ${nbFormatDateDMY(p.expires_at)})`, `Near expiry (Exp: ${nbFormatDateDMY(p.expires_at)})`)}${exp.discountPct > 0 ? nbT(` · Giảm ${exp.discountPct}%`, ` · ${exp.discountPct}% off`) : ""}</p>` : ""}
+          ${exp.status === "near" ? `<p class="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-emerald-300 bg-gradient-to-r from-emerald-50 to-amber-50 px-3 py-1 text-xs font-bold text-[#173727]">🌿 ${tr("Giải cứu thực phẩm", "Food Rescue", "临期抢救", "푸드 레스큐", "フードレスキュー")}${exp.discountPct > 0 ? ` -${exp.discountPct}%` : ""}${p.expires_at ? ` · ${nbT("HSD:", "Exp:")} ${nbFormatDateDMY(p.expires_at)}` : ""}${exp.daysLeft !== null && exp.daysLeft >= 0 ? ` (${exp.daysLeft} ${tr("ngày", "days", "天", "일", "日")})` : ""}</p>` : ""}
           ${isExpired ? `<p class="mt-2 inline-block rounded-full border border-red-300 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">${nbSvg('warn')} ${nbT("Sản phẩm đã hết hạn", "Product expired")}</p>` : ""}
           <p class="mt-5 text-sm leading-7 text-[#526348]">${pdesc(p)}</p>
           ${nbDetailExtras(p)}
@@ -3311,6 +3350,7 @@
     function nbExtraFilter(p) {
       if (State.inStock && p.stock_quantity <= 0) return false;
       if (State.onlyWish && !State.wishlist.includes(p.id)) return false;
+      if (State.onlyRescue && !nbGetRescueDiscount(p).active) return false;
       if (State.onlyFit && State.health && State.health.target) {
         const maxKcal = Math.round(Number(State.health.target) / 2.5);
         const userAllergens = nbUserAllergens();
@@ -3506,6 +3546,7 @@
         price_vnd: Number(r.price_vnd) || 0,
         original_price_vnd: r.original_price_vnd === null || r.original_price_vnd === undefined ? null : Number(r.original_price_vnd),
         stock_quantity: Number(r.stock_quantity) || 0,
+        tag_badge: r.tag_badge || d.tag_badge || seed.tag_badge || "",
         is_active: r.is_active !== false,
         image_url: String(r.image_url || ""),
         model_3d_url: String(r.model_3d_url || d.model_3d_url || ""),
@@ -4630,8 +4671,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
             <!-- Badges top-right (lớp nổi 3D cao hơn ảnh) -->
             <div class="nb-depth-3 absolute right-2.5 top-2.5 flex flex-col gap-1 items-end pointer-events-none">
-              ${isNearExpiry ? `<span class="nb-pill-3d rounded-lg bg-[#dc2626] px-2 py-0.5 text-xs font-bold text-white">${tr("Sắp hết hạn", "Near Expiry", "临期特惠")}</span>` : ''}
-              ${hasOrig ? `<span class="nb-pill-3d rounded-lg bg-[#7c3aed] px-2 py-0.5 text-xs font-bold text-white">-${Math.round((1 - sellPrice / crossedPrice) * 100)}%</span>` : ''}
+              ${isNearExpiry ? `<span class="nb-pill-3d rounded-lg bg-gradient-to-r from-[#16a34a] to-[#ea580c] px-2 py-0.5 text-[11px] font-bold text-white shadow-xs">🌿 ${tr("Giải cứu thực phẩm", "Food Rescue", "临期抢救", "푸드 레스큐", "フードレスキュー")}${exp.discountPct > 0 ? ` -${exp.discountPct}%` : ""}</span>` : ''}
+              ${(!isNearExpiry && hasOrig) ? `<span class="nb-pill-3d rounded-lg bg-[#7c3aed] px-2 py-0.5 text-xs font-bold text-white">-${Math.round((1 - sellPrice / crossedPrice) * 100)}%</span>` : ''}
             </div>
 
             <!-- 1-Tap Direct 3D 360° Discovery Pill (góc phải dưới ảnh sản phẩm) -->
