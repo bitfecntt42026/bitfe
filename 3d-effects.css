@@ -1885,3 +1885,48 @@ html.nb-eco-mode .nb-hero-bg-video {
 @media (prefers-reduced-motion: reduce) {
   .nb-hero-video-bg { display: none; }
 }
+
+/* ============================================================================
+   CHẶNG 2: PowerPoint-Style Scroll Morph Intro Video -> Menu Sheet (60 FPS)
+   ============================================================================ */
+.nb-intro-morph-wrap {
+  --nb-morph: 0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 12px;
+}
+.nb-intro-morph-card {
+  transform-origin: center top;
+  transform: scale(calc(1 - var(--nb-morph, 0) * 0.08));
+  border-radius: calc(var(--nb-morph, 0) * 28px);
+  opacity: calc(1 - var(--nb-morph, 0) * 0.25);
+  will-change: transform, opacity, border-radius;
+  transition: border-radius 120ms linear;
+}
+.nb-intro-morph-text {
+  opacity: calc(1 - var(--nb-morph, 0) * 0.65);
+  transform: translateY(calc(var(--nb-morph, 0) * -16px));
+  will-change: transform, opacity;
+}
+.nb-menu-morph-sheet {
+  --nb-morph: 1;
+  position: relative;
+  z-index: 2;
+  background-color: #fafaf5;
+  border-radius: 28px 28px 0 0;
+  padding-top: 14px;
+  box-shadow: 0 -18px 42px -24px rgba(23, 55, 39, 0.22);
+  transform-origin: center top;
+  transform: translateY(calc((1 - var(--nb-morph, 1)) * 16px)) scale(calc(0.96 + var(--nb-morph, 1) * 0.04));
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-intro-morph-wrap { position: static; }
+  .nb-intro-morph-card,
+  .nb-intro-morph-text,
+  .nb-menu-morph-sheet {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

@@ -246,7 +246,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215i")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215j")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -5892,7 +5892,7 @@
     vid.id = "nbHeroBgVideo";
     vid.className = "nb-hero-bg-video";
     vid.muted = true;
-    vid.loop = true;
+    vid.loop = false;
     vid.playsInline = true;
     vid.setAttribute("muted", "");
     vid.setAttribute("playsinline", "");

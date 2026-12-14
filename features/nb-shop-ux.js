@@ -2791,7 +2791,7 @@
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261215i";
+      s.src = "./features/nb-fridge-chef.js?v=20261215j";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
@@ -2831,7 +2831,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261215i";
+      s.src = "./features/nb-cheat-rescue.js?v=20261215j";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

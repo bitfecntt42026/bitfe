@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215i");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215j");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215i");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215j");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215i")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215j")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215i")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215j")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215i")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215j")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215i`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215j`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1943,6 +1943,8 @@
       const filtered = getFilteredProducts();
       const { hasExtraFilters, isDefaultView } = nbComputeShopFilterFlags();
       const defHero = document.getElementById("nbShopDefaultSections");
+      const morphWrap = document.getElementById("nbIntroMorphWrap");
+      if (morphWrap) morphWrap.classList.toggle("hidden", !isDefaultView);
       const defCar = document.getElementById("nbShopDefaultCarousels");
       if (defHero) defHero.classList.toggle("hidden", !isDefaultView);
       if (defCar) defCar.classList.toggle("hidden", !isDefaultView);
@@ -2057,6 +2059,25 @@
     }
 
     var _nbHeroVidIO = null;
+    var _nbHeroMorphCleanup = null;
+    window.nbReplayHeroVideo = function () {
+      const vid = document.getElementById("nbHeroBgVideo");
+      const replayBtn = document.getElementById("nbHeroReplayBtn");
+      const toggleBtn = document.getElementById("nbHeroVidToggleBtn");
+      State.heroVideoPaused = false;
+      State.heroVideoEnded = false;
+      const hero = document.getElementById("nbHero3d");
+      if (hero) hero.classList.remove("nb-hero-video-paused");
+      if (replayBtn) replayBtn.classList.add("hidden");
+      if (toggleBtn) toggleBtn.textContent = `⏸ ${tr("Tắt nền động", "Pause background", "暂停视频背景", "배경 일시정지", "背景停止")}`;
+      if (vid) {
+        try {
+          vid.currentTime = 0;
+          vid.play().catch(() => {});
+        } catch (_) {}
+      }
+    };
+
     window.nbToggleHeroVideo = function () {
       const vid = document.getElementById("nbHeroBgVideo");
       const hero = document.getElementById("nbHero3d");
@@ -2068,7 +2089,15 @@
         if (State.heroVideoPaused) {
           try { vid.pause(); } catch (_) {}
         } else {
-          try { vid.play().catch(() => {}); } catch (_) {}
+          try {
+            if (State.heroVideoEnded || vid.ended) {
+              vid.currentTime = 0;
+              State.heroVideoEnded = false;
+              const replayBtn = document.getElementById("nbHeroReplayBtn");
+              if (replayBtn) replayBtn.classList.add("hidden");
+            }
+            vid.play().catch(() => {});
+          } catch (_) {}
         }
       }
       if (btn) {
@@ -2078,13 +2107,62 @@
       }
     };
 
+    function nbInitHeroMorphScroll() {
+      if (_nbHeroMorphCleanup) {
+        try { _nbHeroMorphCleanup(); } catch (_) {}
+        _nbHeroMorphCleanup = null;
+      }
+      const wrap = document.getElementById("nbIntroMorphWrap");
+      const sheet = document.getElementById("nbMenuMorphPanel");
+      if (!wrap && !sheet) return;
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        if (wrap) wrap.style.setProperty("--nb-morph", "0");
+        if (sheet) sheet.style.setProperty("--nb-morph", "1");
+        return;
+      }
+      let rafId = 0;
+      const updateMorph = () => {
+        rafId = 0;
+        if (!wrap || wrap.classList.contains("hidden")) {
+          if (sheet) sheet.style.setProperty("--nb-morph", "1");
+          return;
+        }
+        const range = Math.max(260, Math.min(480, window.innerHeight * 0.56));
+        const p = Math.max(0, Math.min(1, (window.scrollY || window.pageYOffset || 0) / range));
+        wrap.style.setProperty("--nb-morph", p.toFixed(4));
+        if (sheet) sheet.style.setProperty("--nb-morph", p.toFixed(4));
+      };
+      const onScroll = () => {
+        if (!rafId) rafId = requestAnimationFrame(updateMorph);
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+      updateMorph();
+      _nbHeroMorphCleanup = () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onScroll);
+      };
+    }
+
     function nbInitHeroVideoObserver() {
       if (_nbHeroVidIO) {
         try { _nbHeroVidIO.disconnect(); } catch (_) {}
         _nbHeroVidIO = null;
       }
+      nbInitHeroMorphScroll();
       const vid = document.getElementById("nbHeroBgVideo");
       if (!vid) return;
+      vid.loop = false;
+      if (!vid.dataset.nbEndedBound) {
+        vid.dataset.nbEndedBound = "1";
+        vid.addEventListener("ended", () => {
+          State.heroVideoEnded = true;
+          try { vid.pause(); } catch (_) {}
+          const replayBtn = document.getElementById("nbHeroReplayBtn");
+          if (replayBtn) replayBtn.classList.remove("hidden");
+        });
+      }
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         try { vid.pause(); } catch (_) {}
         return;
@@ -2092,12 +2170,9 @@
       if ("IntersectionObserver" in window) {
         _nbHeroVidIO = new IntersectionObserver((entries) => {
           entries.forEach(en => {
-            if (en.isIntersecting && !State.heroVideoPaused) {
-              try {
-                if (vid.preload === "none") vid.preload = "metadata";
-                vid.play().catch(() => {});
-              } catch (_) {}
-            } else {
+            if (en.isIntersecting && !State.heroVideoPaused && !State.heroVideoEnded && !vid.ended) {
+              try { vid.play().catch(() => {}); } catch (_) {}
+            } else if (!en.isIntersecting) {
               try { vid.pause(); } catch (_) {}
             }
           });
@@ -2173,6 +2248,91 @@
         <circle cx="52" cy="108" r="8" fill="#fce7f3" stroke="#be185d" stroke-width="1.2" opacity="0.55"/>
       </svg>
 
+      <!-- Màn hình Intro Video mở màn chạy 1 lần (Cuộn Morph như PowerPoint, tự ẩn khi tìm kiếm/lọc) -->
+      <div id="nbIntroMorphWrap" class="nb-intro-morph-wrap ${isDefaultView ? '' : 'hidden'}">
+        <div id="nbShopDefaultSections">
+          <div id="nbHero3d" class="nb-hero-3d nb-intro-morph-card nb-specular-edge ${State.heroVideoPaused ? 'nb-hero-video-paused' : ''} relative z-10 overflow-hidden px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
+            <div class="nb-hero-video-wrap" aria-hidden="true">
+              <video id="nbHeroBgVideo" class="nb-hero-video-bg" autoplay muted playsinline preload="auto" poster="./assets/bg/hero-poster.webp">
+                <source src="./assets/bg/hero-bg.mp4" type="video/mp4">
+              </video>
+              <div class="nb-hero-video-scrim"></div>
+            </div>
+            <canvas id="nbHeroCanvas" class="nb-hero-canvas" aria-hidden="true"></canvas>
+
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+              <div class="nb-hero-layer-text nb-intro-morph-text lg:col-span-7 space-y-4">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="inline-flex items-center gap-2 rounded-full border border-[#234d38]/15 bg-white/95 px-3.5 py-1.5 text-xs font-bold text-[#234d38] shadow-xs">
+                    <span class="flex size-5 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38]">${nbSvg('leaf', 'size-3.5')}</span>
+                    <span>${tr("NourishBitfe Organics · Ăn lành, sống vui", "NourishBitfe Organics · Eat well, live bright", "NourishBitfe 有机轻食 · 健康生活", "NourishBitfe 오가닉 · 건강한 매일", "NourishBitfe オーガニック・健やかな毎日")}</span>
+                  </div>
+                  <button id="nbHeroVidToggleBtn" type="button" onclick="nbToggleHeroVideo()" class="inline-flex min-h-[32px] items-center rounded-full border border-[#234d38]/20 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-white cursor-pointer">
+                    ${State.heroVideoPaused ? `▶ ${tr("Bật nền động", "Play background", "开启视频背景", "배경 재생", "背景再生")}` : `⏸ ${tr("Tắt nền động", "Pause background", "暂停视频背景", "배경 일시정지", "背景停止")}`}
+                  </button>
+                  <button id="nbHeroReplayBtn" type="button" onclick="nbReplayHeroVideo()" class="${State.heroVideoEnded ? '' : 'hidden '}inline-flex min-h-[32px] items-center rounded-full border border-[#ea580c]/40 bg-white/95 px-3 py-1 text-[11px] font-bold text-[#ea580c] hover:bg-[#fff3e0] cursor-pointer">
+                    ↺ ${tr("Xem lại intro", "Replay intro", "重播片头", "인트로 다시 보기", "イントロ再生")}
+                  </button>
+                </div>
+
+                <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#173727] font-heading leading-[1.15]">
+                  ${tr("Thực phẩm hữu cơ tươi ngon,", "Fresh organic meals,", "新鲜有机健康轻食，", "신선한 유기농 클린 식단,", "新鮮なオーガニック食で、")}
+                  <span class="block text-[#234d38]">${tr("ăn lành, sống vui mỗi ngày", "eat clean, live joyful every day", "健康美味，乐享每一天", "가볍고 즐거운 매일을 시작하세요", "軽やかで楽しい毎日を")}</span>
+                </h1>
+
+                <p class="max-w-xl text-xs sm:text-sm text-[#3c4d35] leading-relaxed">
+                  ${tr(
+                    "Chế biến tươi mới trong ngày từ nông sản hữu cơ tuyển chọn, tính chuẩn Kcal & Protein theo mục tiêu BMI/TDEE của riêng bạn và giao nhanh 2 giờ.",
+                    "Freshly prepared daily from traceable organic produce, calorie & protein matched to your BMI/TDEE goals, delivered warm in 2 hours.",
+                    "每日甄选可溯源有机农产现做，依据您的 BMI/TDEE 目标精准配比热量与蛋白质，2小时鲜温直达。",
+                    "엄선된 유기농 식재료로 매일 신선하게 조리하며, 나만의 BMI/TDEE 목표에 맞춘 영양 밸런스를 2시간 안에 배송합니다.",
+                    "厳選オーガニック食材で毎日手作り。あなたのBMI/TDEE目標に寄り添う栄養バランスを2時間でお届けします。"
+                  )}
+                </p>
+
+                <div class="flex flex-wrap items-center gap-3 pt-1">
+                  <button type="button" data-nb-magnetic onclick="const el=document.getElementById('nbMenuMorphPanel');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});"
+                          class="nb-tactile-btn nb-btn-shine inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#234d38] px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#173727] cursor-pointer">
+                    ${nbSvg('bowl', 'size-4')}
+                    <span>${tr("Khám phá thực đơn ↓", "Explore Menu ↓", "探索精选菜单 ↓", "추천 메뉴 보기 ↓", "メニューを見る ↓")}</span>
+                  </button>
+                  <button type="button" data-nb-magnetic onclick="navigate('health')"
+                          class="nb-tactile-btn-light inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-[#234d38]/20 bg-white/95 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold text-[#234d38] hover:border-[#234d38]/40 cursor-pointer">
+                    ${nbSvg('target', 'size-4 text-[#ea580c]')}
+                    <span>${tr("Tính BMI & TDEE", "BMI & TDEE Tool", "计算 BMI & TDEE", "BMI & TDEE 계산", "BMI・TDEE計算")}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="nb-hero-layer-stage lg:col-span-5 flex justify-center lg:justify-end">
+                <div id="nbHeroFoodStage" class="nb-hero-food-stage" title="${tr("Rê chuột để nghiêng · Bấm để nhún 3D", "Hover to parallax · Click to bounce 3D", "移动鼠标互动 · 点击弹跳 3D", "마우스 패럴랙스 · 클릭 3D 바운스", "ホバー連動・クリックで3Dバウンス")}">
+                  <canvas id="nbHeroFoodCanvas" class="nb-hero-food-canvas" aria-label="${tr("Mô hình 3D thực phẩm hữu cơ nổi bật", "Featured 3D Organic Food Showcase", "精选3D有机美食展示", "3D 유기농 푸드 쇼케이스", "3Dオーガニックフードショーケース")}"></canvas>
+                  ${heroFeatured ? `
+                    <div class="nb-hero-food-fallback">
+                      <img src="${imgSrc(heroFeatured, 'card')}" alt="${pname(heroFeatured)}" loading="eager" fetchpriority="high" decoding="async" class="h-[220px] w-full max-w-[300px] rounded-2xl object-cover shadow-md">
+                    </div>
+                  ` : ''}
+                  <div class="relative z-10 flex items-center justify-between gap-2 border-t border-[#234d38]/10 bg-white/95 px-3.5 sm:px-4 py-2.5">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-[#234d38] font-heading truncate">${heroFeatured ? pname(heroFeatured) : "NourishBitfe Organic Set"}</p>
+                      <p class="text-[11px] text-[#526348] truncate">${tr("Chạm để bật 3D 360° tương tác", "Tap to launch interactive 3D", "点击开启互动 3D", "탭하여 3D 열기", "タップで3Dを表示")}</p>
+                    </div>
+                    ${heroFeatured ? `
+                      <button type="button" data-nb-magnetic onclick="event.stopPropagation(); openQuickView(${heroFeatured.id}, '3d')"
+                              class="nb-tactile-btn shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#234d38] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#173727] cursor-pointer">
+                        <span>3D 360°</span> →
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khối Tìm kiếm & Thực đơn trượt Morph mượt lên trên Intro Video -->
+      <div id="nbMenuMorphPanel" class="nb-menu-morph-sheet">
       <!-- Dải Tìm kiếm nhanh & Tiêu đề Thực đơn gọn nhẹ trên nền WebP -->
       ${nbPageBannerHtml("menu.webp", `
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -2377,83 +2537,6 @@
       <!-- Bộ gợi ý Combo Bữa Ăn Thông Minh 1 Chạm -->
       ${renderSmartCombos()}
       </div>
-
-      <!-- Khối Hero giới thiệu Bitfe ("Ăn lành, sống vui") với nền video hero-bg.mp4 ở cuối trang chủ -->
-      <div id="nbShopDefaultSections" class="mt-10 ${isDefaultView ? '' : 'hidden'}">
-        <div id="nbHero3d" class="nb-hero-3d nb-specular-edge ${State.heroVideoPaused ? 'nb-hero-video-paused' : ''} relative z-10 overflow-hidden px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
-          <div class="nb-hero-video-wrap" aria-hidden="true">
-            <video id="nbHeroBgVideo" class="nb-hero-video-bg" autoplay muted loop playsinline preload="none" poster="./assets/bg/hero-poster.webp">
-              <source src="./assets/bg/hero-bg.mp4" type="video/mp4">
-            </video>
-            <div class="nb-hero-video-scrim"></div>
-          </div>
-          <canvas id="nbHeroCanvas" class="nb-hero-canvas" aria-hidden="true"></canvas>
-
-          <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-            <div class="nb-hero-layer-text lg:col-span-7 space-y-4">
-              <div class="flex flex-wrap items-center gap-2">
-                <div class="inline-flex items-center gap-2 rounded-full border border-[#234d38]/15 bg-white/95 px-3.5 py-1.5 text-xs font-bold text-[#234d38] shadow-xs">
-                  <span class="flex size-5 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38]">${nbSvg('leaf', 'size-3.5')}</span>
-                  <span>${tr("NourishBitfe Organics · Ăn lành, sống vui", "NourishBitfe Organics · Eat well, live bright", "NourishBitfe 有机轻食 · 健康生活", "NourishBitfe 오가닉 · 건강한 매일", "NourishBitfe オーガニック・健やかな毎日")}</span>
-                </div>
-                <button id="nbHeroVidToggleBtn" type="button" onclick="nbToggleHeroVideo()" class="inline-flex min-h-[32px] items-center rounded-full border border-[#234d38]/20 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-white cursor-pointer">
-                  ${State.heroVideoPaused ? `▶ ${tr("Bật nền động", "Play background", "开启视频背景", "배경 재생", "背景再生")}` : `⏸ ${tr("Tắt nền động", "Pause background", "暂停视频背景", "배경 일시정지", "背景停止")}`}
-                </button>
-              </div>
-
-              <h1 class="text-2xl sm:text-4xl lg:text-[40px] font-extrabold tracking-tight text-[#173727] font-heading leading-[1.15]">
-                ${tr("Thực phẩm hữu cơ tươi ngon,", "Fresh organic meals,", "新鲜有机健康轻食，", "신선한 유기농 클린 식단,", "新鮮なオーガニック食で、")}
-                <span class="block text-[#234d38]">${tr("ăn lành, sống vui mỗi ngày", "eat clean, live joyful every day", "健康美味，乐享每一天", "가볍고 즐거운 매일을 시작하세요", "軽やかで楽しい毎日を")}</span>
-              </h1>
-
-              <p class="max-w-xl text-xs sm:text-sm text-[#3c4d35] leading-relaxed">
-                ${tr(
-                  "Chế biến tươi mới trong ngày từ nông sản hữu cơ tuyển chọn, tính chuẩn Kcal & Protein theo mục tiêu BMI/TDEE của riêng bạn và giao nhanh 2 giờ.",
-                  "Freshly prepared daily from traceable organic produce, calorie & protein matched to your BMI/TDEE goals, delivered warm in 2 hours.",
-                  "每日甄选可溯源有机农产现做，依据您的 BMI/TDEE 目标精准配比热量与蛋白质，2小时鲜温直达。",
-                  "엄선된 유기농 식재료로 매일 신선하게 조리하며, 나만의 BMI/TDEE 목표에 맞춘 영양 밸런스를 2시간 안에 배송합니다.",
-                  "厳選オーガニック食材で毎日手作り。あなたのBMI/TDEE目標に寄り添う栄養バランスを2時間でお届けします。"
-                )}
-              </p>
-
-              <div class="flex flex-wrap items-center gap-3 pt-1">
-                <button type="button" data-nb-magnetic onclick="window.scrollTo({top:0, behavior:'smooth'})"
-                        class="nb-tactile-btn nb-btn-shine inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#234d38] px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#173727] cursor-pointer">
-                  ${nbSvg('bowl', 'size-4')}
-                  <span>${tr("Lên xem thực đơn", "Back to Menu", "返回精选菜单", "메뉴로 이동", "メニューへ戻る")}</span>
-                </button>
-                <button type="button" data-nb-magnetic onclick="navigate('health')"
-                        class="nb-tactile-btn-light inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-[#234d38]/20 bg-white/95 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold text-[#234d38] hover:border-[#234d38]/40 cursor-pointer">
-                  ${nbSvg('target', 'size-4 text-[#ea580c]')}
-                  <span>${tr("Tính BMI & TDEE", "BMI & TDEE Tool", "计算 BMI & TDEE", "BMI & TDEE 계산", "BMI・TDEE計算")}</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="nb-hero-layer-stage lg:col-span-5 flex justify-center lg:justify-end">
-              <div id="nbHeroFoodStage" class="nb-hero-food-stage" title="${tr("Rê chuột để nghiêng · Bấm để nhún 3D", "Hover to parallax · Click to bounce 3D", "移动鼠标互动 · 点击弹跳 3D", "마우스 패럴랙스 · 클릭 3D 바운스", "ホバー連動・クリックで3Dバウンス")}">
-                <canvas id="nbHeroFoodCanvas" class="nb-hero-food-canvas" aria-label="${tr("Mô hình 3D thực phẩm hữu cơ nổi bật", "Featured 3D Organic Food Showcase", "精选3D有机美食展示", "3D 유기농 푸드 쇼케이스", "3Dオーガニックフードショーケース")}"></canvas>
-                ${heroFeatured ? `
-                  <div class="nb-hero-food-fallback">
-                    <img src="${imgSrc(heroFeatured, 'card')}" alt="${pname(heroFeatured)}" loading="lazy" decoding="async" class="h-[220px] w-full max-w-[300px] rounded-2xl object-cover shadow-md">
-                  </div>
-                ` : ''}
-                <div class="relative z-10 flex items-center justify-between gap-2 border-t border-[#234d38]/10 bg-white/95 px-3.5 sm:px-4 py-2.5">
-                  <div class="min-w-0">
-                    <p class="text-xs font-bold text-[#234d38] font-heading truncate">${heroFeatured ? pname(heroFeatured) : "NourishBitfe Organic Set"}</p>
-                    <p class="text-[11px] text-[#526348] truncate">${tr("Chạm để bật 3D 360° tương tác", "Tap to launch interactive 3D", "点击开启互动 3D", "탭하여 3D 열기", "タップで3Dを表示")}</p>
-                  </div>
-                  ${heroFeatured ? `
-                    <button type="button" data-nb-magnetic onclick="event.stopPropagation(); openQuickView(${heroFeatured.id}, '3d')"
-                            class="nb-tactile-btn shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#234d38] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#173727] cursor-pointer">
-                      <span>3D 360°</span> →
-                    </button>
-                  ` : ''}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div class="relative z-10 mt-8 flex items-start gap-3 rounded-2xl border border-[#dce2d4] bg-[#e8f5e9]/50 p-4 text-xs leading-5 text-[#234d38]">
