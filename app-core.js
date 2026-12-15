@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215aa");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215ab");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215aa");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215ab");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215aa")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215ab")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215aa")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215ab")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -109,7 +109,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215aa")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215ab")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -130,7 +130,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215aa")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215ab")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -768,7 +768,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215aa`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215ab`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1737,7 +1737,7 @@
               </h2>
               <p class="text-xs text-[#526348] mt-0.5">${tr("Gợi ý bữa ăn trọn bộ tiện lợi, đủ chất dinh dưỡng và tối ưu chi phí", "Convenient, nutrient-balanced full meal combos", "便捷营养、高性价比的健康轻食套装", "영양 균형과 실속을 모두 갖춘 든든한 세트", "栄養バランスとコスパを両立したお得なセット")}</p>
             </div>
-            <span class="nb-pill-3d inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-3 py-1 text-xs font-bold text-[#234d38]">
+            <span class="nb-pill-3d hidden md:inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-3 py-1 text-xs font-bold text-[#234d38]">
               ${nbSvg('leaf', 'size-3.5')} 3D Combo Tray
             </span>
           </div>
@@ -1745,7 +1745,7 @@
           <!-- Khay thực phẩm 3D tương tác (Woven Rattan / Oak Tray với spring drop-bounce physics) -->
           <div id="nbCombo3dStage" class="nb-combo-3d-stage">
             <canvas id="nbCombo3dCanvas" class="nb-combo-3d-canvas" aria-label="Interactive 3D Smart Combo Tray"></canvas>
-            <div class="flex md:hidden items-center justify-center gap-2.5 py-2 pt-8">
+            <div id="nbComboMobilePreview" class="flex md:hidden items-center justify-center gap-3 py-1.5">
               ${activeCombo.items.slice(0, 3).map(p => `
                 <div class="w-24 shrink-0 text-center">
                   <img src="${imgSrc(p, 'thumb')}" alt="${pname(p)}" loading="lazy" decoding="async" class="mx-auto size-20 rounded-2xl object-cover border border-white shadow-sm">
@@ -1753,14 +1753,14 @@
                 </div>
               `).join("")}
             </div>
-            <div class="pointer-events-none absolute inset-x-3 top-2.5 z-10 flex items-center justify-between gap-2">
+            <div class="pointer-events-none absolute inset-x-3 top-2.5 z-10 hidden md:flex items-center justify-between gap-2">
               <div class="min-w-0 inline-flex items-center gap-1.5 rounded-full bg-[#234d38] px-3 py-1 text-[11px] font-bold text-white shadow-md">
                 <span class="size-2 shrink-0 rounded-full bg-[#86efac] animate-pulse"></span>
                 <span id="nbCombo3dTitle" class="truncate">${activeCombo.title}</span>
               </div>
               ${nbRenderMoodToggleBtn("combo")}
             </div>
-            <div class="pointer-events-none absolute right-3 bottom-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-xs border border-[#234d38]/20 px-3 py-1 text-[11px] font-semibold text-[#173727] shadow-xs">
+            <div class="pointer-events-none absolute right-3 bottom-2.5 hidden md:inline-flex items-center gap-1.5 rounded-full bg-white/95 border border-[#234d38]/20 px-3 py-1 text-[11px] font-semibold text-[#173727] shadow-xs">
               <span>${tr("Kéo xoay khay 360° · Chọn combo để bày món", "Drag tray to spin 360° · Tap combo to swap", "拖动托盘 360° 旋转 · 点击套餐切换", "트레이 360° 드래그 · 콤보 선택 미리보기", "トレイを360°ドラッグ・セット切替")}</span>
             </div>
           </div>
@@ -1849,6 +1849,15 @@
       window._nbActiveComboPayload = { id: cb.id, items: cb.items };
       const titleEl = document.getElementById("nbCombo3dTitle");
       if (titleEl) titleEl.textContent = cb.title;
+      const mobilePreview = document.getElementById("nbComboMobilePreview");
+      if (mobilePreview && Array.isArray(cb.items)) {
+        mobilePreview.innerHTML = cb.items.slice(0, 3).map(p => `
+          <div class="w-24 shrink-0 text-center">
+            <img src="${imgSrc(p, 'thumb')}" alt="${pname(p)}" loading="lazy" decoding="async" class="mx-auto size-20 rounded-2xl object-cover border border-white shadow-sm">
+            <p class="mt-1 text-[10px] font-semibold text-[#234d38] truncate">${pname(p)}</p>
+          </div>
+        `).join("");
+      }
       document.querySelectorAll("[data-combo-id]").forEach(card => {
         card.classList.toggle("nb-combo-card-active", card.getAttribute("data-combo-id") === comboId);
       });
@@ -2295,7 +2304,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215aa")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215ab")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -8825,7 +8834,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       box.innerHTML = `
         ${isOpen ? `<div onclick="toggleSupportMenu()" class="fixed inset-0 z-30 bg-black/15 backdrop-blur-[1px]"></div>` : ""}
         <!-- Nút cuộn lên đầu trang -->
-        <button id="nbBackToTop" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="nb-glass-card nb-specular-edge fixed right-4 ${bttBottom} z-30 inline-flex size-10 sm:size-11 items-center justify-center rounded-full border border-[#dce2d4] bg-white/90 text-[#234d38] shadow-md hover:bg-[#edf4e7] hover:scale-105 active:scale-95 transition-all duration-300 ${showBttNow ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-2'} focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2" title="${tr("Cuộn lên đầu trang", "Back to top", "返回顶部", "맨 위로", "トップに戻る")}" aria-label="Back to top">
+        <button id="nbBackToTop" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="nb-glass-card nb-specular-edge fixed right-2.5 sm:right-4 ${bttBottom} z-30 inline-flex size-10 sm:size-11 items-center justify-center rounded-full border border-[#dce2d4] bg-white/90 text-[#234d38] shadow-md hover:bg-[#edf4e7] hover:scale-105 active:scale-95 transition-all duration-300 ${showBttNow ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-2'} focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2" title="${tr("Cuộn lên đầu trang", "Back to top", "返回顶部", "맨 위로", "トップに戻る")}" aria-label="Back to top">
           <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 15-6-6-6 6"/></svg>
         </button>
         <!-- Menu popup -->
@@ -8869,7 +8878,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         </div>
 
         <!-- Nút tròn nổi -->
-        <button type="button" onclick="toggleSupportMenu()" class="nb-tactile-btn fixed right-3 sm:right-4 ${btnBottom} z-30 inline-flex size-11 sm:size-14 items-center justify-center rounded-full bg-[#234d38] text-white shadow-lg ring-1 ring-white/25 hover:bg-[#193a2a] hover:scale-105 active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2 cursor-pointer" title="${tr("Hỗ trợ nhanh", "Quick Support", "快速支持", "빠른 지원", "クイックサポート")}" aria-label="Support">
+        <button type="button" onclick="toggleSupportMenu()" class="nb-tactile-btn fixed right-2.5 sm:right-4 ${btnBottom} z-30 inline-flex size-10 sm:size-14 items-center justify-center rounded-full bg-[#234d38] text-white shadow-lg ring-1 ring-white/25 hover:bg-[#193a2a] hover:scale-105 active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2 cursor-pointer" title="${tr("Hỗ trợ nhanh", "Quick Support", "快速支持", "빠른 지원", "クイックサポート")}" aria-label="Support">
           ${isOpen ? `
             <svg class="size-5 sm:size-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
           ` : `

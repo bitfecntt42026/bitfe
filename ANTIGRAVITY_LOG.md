@@ -561,6 +561,16 @@
 - **Ánh sáng 3 điểm & Đĩa gốm sứ Studio (`food-3d-viewer.js`, `3d-effects.css`)**: Tăng tương phản Key/Fill/Rim Light và `toneMappingExposure` (`1.18` Nắng sớm / `1.22` Nắng chiều) với `ACESFilmicToneMapping`; nâng cấp đế xoay Quick View thành gốm sứ trắng ngà (`#faf8f2`) viền xanh rừng mảnh (`#234d38`); tinh chỉnh quầng sáng studio nền `.nb-qv-3d-viewport` & `.nb-hero-food-stage` (không `backdrop-filter`).
 - **Đồng bộ & QA**: Nâng `?v=20261215aa`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 21 (`?v=20261215ab`, 2026-12-15) — Sửa triệt để khung #nbCombo3dStage trên Mobile & Gọn nút nổi
+- **Sửa `#nbCombo3dStage` trên Mobile (`features/nb-shop-ux.js`, `app-core.js`)**:
+  - Bổ sung dải xem trước 3 món ăn thật (`#nbComboMobilePreview`, `flex md:hidden`) vào `features/nb-shop-ux.js` đồng bộ với `app-core.js`, và tự cập nhật lại 3 ảnh món khi bấm chọn thẻ Combo khác trong `nbSelectCombo3d()`.
+  - Ẩn hoàn toàn 2 thanh overlay chỉ dành cho 3D trên Mobile (`hidden md:flex` cho thanh tiêu đề `#nbCombo3dTitle` + nút Nắng sớm, `hidden md:inline-flex` cho dòng *"Kéo xoay khay 360°..."* và badge *"3D Combo Tray"*), chấm dứt triệt để khe hẹp cắt chữ trên điện thoại.
+- **Nút nổi Mobile (`app-core.js`)**: Thu gọn nút Chat nổi & `#nbBackToTop` sát mép phải (`right-2.5 sm:right-4`, `size-10` trên mobile) để không che vướng nút `+ Thêm trọn bộ`.
+- **Đồng bộ & QA**: Nâng `?v=20261215ab`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
 

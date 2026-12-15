@@ -765,7 +765,7 @@
                 </h2>
                 <p class="text-xs text-[#526348] mt-0.5">${M2.tr5("Gợi ý bữa ăn trọn bộ theo BMI/TDEE, đủ chất dinh dưỡng và tối ưu chi phí", "BMI/TDEE-matched nutrient-balanced full meal combos", "结合 BMI/TDEE 的便捷营养轻食套装", "BMI/TDEE 기반 영양 균형 맞춤 식단 세트", "BMI/TDEEに合わせた栄養バランスの良いお得なセット")}</p>
               </div>
-              <span class="nb-pill-3d inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-3 py-1 text-xs font-bold text-[#234d38]">
+              <span class="nb-pill-3d hidden md:inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-3 py-1 text-xs font-bold text-[#234d38]">
                 ${svg("leaf", "size-3.5")} 3D Combo Tray
               </span>
             </div>
@@ -775,14 +775,24 @@
             <!-- Khay thực phẩm 3D tương tác (Woven Rattan / Oak Tray — Machine 1 3D Stage + Loop #47 Mood Toggle preserved 100%) -->
             <div id="nbCombo3dStage" class="nb-combo-3d-stage">
               <canvas id="nbCombo3dCanvas" class="nb-combo-3d-canvas" aria-label="Interactive 3D Smart Combo Tray"></canvas>
-              <div class="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+              <div id="nbComboMobilePreview" class="flex md:hidden items-center justify-center gap-3 py-1.5">
+                ${activeCombo.items.slice(0, 3).map(p => {
+                  const thumbUrl = typeof window.imgSrc === "function" ? window.imgSrc(p, "thumb") : M2.escHtml(p.image_url || "");
+                  return `
+                    <div class="w-24 shrink-0 text-center">
+                      <img src="${thumbUrl}" alt="${M2.escHtml(nameOf(p))}" loading="lazy" decoding="async" class="mx-auto size-20 rounded-2xl object-cover border border-white shadow-sm">
+                      <p class="mt-1 text-[10px] font-semibold text-[#234d38] truncate">${M2.escHtml(nameOf(p))}</p>
+                    </div>`;
+                }).join("")}
+              </div>
+              <div class="pointer-events-none absolute inset-x-3 top-3 hidden md:flex items-center justify-between gap-2">
                 <div class="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-[#234d38] px-3 py-1 text-[11px] font-bold text-white shadow-md">
                   <span class="size-2 shrink-0 rounded-full bg-[#86efac] animate-pulse"></span>
                   <span id="nbCombo3dTitle" class="truncate">${activeCombo.title}</span>
                 </div>
                 ${typeof window.nbRenderMoodToggleBtn === "function" ? window.nbRenderMoodToggleBtn("combo") : ""}
               </div>
-              <div class="pointer-events-none absolute right-3 bottom-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-xs border border-[#234d38]/20 px-3 py-1 text-[11px] font-semibold text-[#173727] shadow-xs">
+              <div class="pointer-events-none absolute right-3 bottom-2.5 hidden md:inline-flex items-center gap-1.5 rounded-full bg-white/95 border border-[#234d38]/20 px-3 py-1 text-[11px] font-semibold text-[#173727] shadow-xs">
                 <span>${M2.tr5("Kéo xoay khay 360° · Chọn combo để bày món", "Drag tray to spin 360° · Tap combo to swap", "拖动托盘 360° 旋转 · 点击套餐切换", "트레이 360° 드래그 · 콤보 선택 미리보기", "トレイを360°ドラッグ・セット切替")}</span>
               </div>
             </div>
@@ -2817,7 +2827,7 @@
             // Earlier script tag may have executed before window.NBM2 was ready; reload cleanly.
             try { existing.remove(); } catch (_) {}
             const s = document.createElement("script");
-            s.src = "./features/nb-fridge-chef.js?v=20261215aa";
+            s.src = "./features/nb-fridge-chef.js?v=20261215ab";
             s.async = true;
             s.onload = () => waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
               _fridgeChefPromise = null;
@@ -2832,7 +2842,7 @@
         return;
       }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261215aa";
+      s.src = "./features/nb-fridge-chef.js?v=20261215ab";
       s.async = true;
       s.onload = () => {
         waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
@@ -2880,7 +2890,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261215aa";
+      s.src = "./features/nb-cheat-rescue.js?v=20261215ab";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {
