@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215u");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215v");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215u");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215v");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215u")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215v")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215u")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215v")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215u")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215v")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215u`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215v`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2202,6 +2202,44 @@
 
     let _nbFridgeChefDirectPromise = null;
     let _nbFridgeChefBusy = false;
+    function nbWaitForOpenFridgeChef(maxMs) {
+      return new Promise((resolve, reject) => {
+        if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
+          resolve();
+          return;
+        }
+        const deadline = Date.now() + (maxMs || 4000);
+        const timer = setInterval(() => {
+          if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
+            clearInterval(timer);
+            resolve();
+          } else if (Date.now() >= deadline) {
+            clearInterval(timer);
+            reject(new Error("Timed out waiting for NBM2.openFridgeChef"));
+          }
+        }, 40);
+      });
+    }
+
+    function nbWaitForNbm2(maxMs) {
+      return new Promise((resolve, reject) => {
+        if (window.NBM2 && window.NBM2.modules) {
+          resolve();
+          return;
+        }
+        const deadline = Date.now() + (maxMs || 4000);
+        const timer = setInterval(() => {
+          if (window.NBM2 && window.NBM2.modules) {
+            clearInterval(timer);
+            resolve();
+          } else if (Date.now() >= deadline) {
+            clearInterval(timer);
+            reject(new Error("Timed out waiting for window.NBM2"));
+          }
+        }, 40);
+      });
+    }
+
     window.nbTriggerFridgeChef = function (btnEl) {
       const btn = btnEl || document.getElementById("nbTopFridgeChefBtn") || document.getElementById("nbOpenFridgeChefBtn");
       if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
@@ -2216,7 +2254,18 @@
       _nbFridgeChefBusy = true;
       if (btn) btn.setAttribute("aria-busy", "true");
       if (!_nbFridgeChefDirectPromise) {
-        _nbFridgeChefDirectPromise = nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215u")
+        _nbFridgeChefDirectPromise = nbWaitForNbm2(4000)
+          .then(() => {
+            if (typeof window.nbOpenFridgeChef === "function") {
+              return window.nbEnsureFridgeChef();
+            }
+            const stale = document.querySelector('script[src*="nb-fridge-chef.js"]');
+            if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
+              stale.remove();
+            }
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215v")
+              .then(() => nbWaitForOpenFridgeChef(4000));
+          })
           .catch((err) => {
             _nbFridgeChefDirectPromise = null;
             throw err;
@@ -2301,6 +2350,7 @@
       const newArrivals = activeValid.filter(p => p.tag_badge === 'new' || [4, 6, 9].includes(p.id));
 
       const { hasExtraFilters, isDefaultView } = nbComputeShopFilterFlags();
+      const isMobileHero = window.innerWidth < 768 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
       const heroFeatured = activeValid[0] || State.products[0] || (typeof INITIAL_PRODUCTS !== "undefined" ? INITIAL_PRODUCTS[0] : null);
       const heroFeaturedExp = heroFeatured ? nbExpiryInfo(heroFeatured) : null;
 
@@ -2323,9 +2373,11 @@
         <div id="nbShopDefaultSections">
           <div id="nbHero3d" class="nb-hero-3d nb-intro-morph-card nb-specular-edge ${State.heroVideoPaused ? 'nb-hero-video-paused' : ''} relative z-10 overflow-hidden px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
             <div class="nb-hero-video-wrap" aria-hidden="true">
-              <video id="nbHeroBgVideo" class="nb-hero-video-bg" autoplay muted playsinline preload="auto" poster="./assets/bg/hero-poster.webp">
+              ${isMobileHero
+                ? `<img src="./assets/bg/hero-poster.webp" class="nb-hero-video-bg" alt="" decoding="async">`
+                : `<video id="nbHeroBgVideo" class="nb-hero-video-bg" autoplay muted playsinline preload="auto" poster="./assets/bg/hero-poster.webp">
                 <source src="./assets/bg/hero-bg.mp4" type="video/mp4">
-              </video>
+              </video>`}
               <div class="nb-hero-video-scrim"></div>
             </div>
             <canvas id="nbHeroCanvas" class="nb-hero-canvas" aria-hidden="true"></canvas>
@@ -2337,12 +2389,12 @@
                     <span class="flex size-5 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38]">${nbSvg('leaf', 'size-3.5')}</span>
                     <span>${tr("NourishBitfe Organics · Ăn lành, sống vui", "NourishBitfe Organics · Eat well, live bright", "NourishBitfe 有机轻食 · 健康生活", "NourishBitfe 오가닉 · 건강한 매일", "NourishBitfe オーガニック・健やかな毎日")}</span>
                   </div>
-                  <button id="nbHeroVidToggleBtn" type="button" onclick="nbToggleHeroVideo()" class="inline-flex min-h-[32px] items-center rounded-full border border-[#234d38]/20 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-white cursor-pointer">
+                  ${isMobileHero ? "" : `<button id="nbHeroVidToggleBtn" type="button" onclick="nbToggleHeroVideo()" class="inline-flex min-h-[32px] items-center rounded-full border border-[#234d38]/20 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-white cursor-pointer">
                     ${State.heroVideoPaused ? `▶ ${tr("Bật nền động", "Play background", "开启视频背景", "배경 재생", "背景再生")}` : `⏸ ${tr("Tắt nền động", "Pause background", "暂停视频背景", "배경 일시정지", "背景停止")}`}
                   </button>
                   <button id="nbHeroReplayBtn" type="button" onclick="nbReplayHeroVideo()" class="${State.heroVideoEnded ? '' : 'hidden '}inline-flex min-h-[32px] items-center rounded-full border border-[#ea580c]/40 bg-white/95 px-3 py-1 text-[11px] font-bold text-[#ea580c] hover:bg-[#fff3e0] cursor-pointer">
                     ↺ ${tr("Xem lại intro", "Replay intro", "重播片头", "인트로 다시 보기", "イントロ再生")}
-                  </button>
+                  </button>`}
                 </div>
 
                 <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#173727] font-heading leading-[1.15]">
@@ -4694,12 +4746,30 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         if (paneVideo) paneVideo.classList.add("hidden");
         pane3d.classList.remove("hidden");
         const viewport = document.getElementById("nbQv3dViewport");
-        const mountQv3d = () => {
+    function nbRender3dFallback2d(viewport, p, switchFnName, isLoadError) {
+      if (!viewport || !viewport.isConnected || !p) return;
+      const src = imgSrc(p, "card");
+      const alt = esc(pname(p));
+      const note = isLoadError
+        ? tr("Không thể tải trình xem 3D — đang hiển thị Ảnh 2D.", "Could not load 3D viewer — showing 2D Photo.", "无法加载 3D 视图 — 已切换为 2D 图片。", "3D 뷰어를 불러올 수 없어 2D 사진으로 표시합니다.", "3Dビューアーを読み込めないため2D写真を表示しています。")
+        : tr("Thiết bị chưa hỗ trợ WebGL — đang hiển thị Ảnh 2D.", "WebGL unavailable — showing 2D Photo.", "设备暂不支持 WebGL — 已切换为 2D 图片。", "WebGL 미지원 기기 — 2D 사진으로 표시합니다.", "WebGL非対応 — 2D写真を表示しています。");
+      const btnLabel = tr("Ảnh 2D", "2D Photo", "2D 图片", "2D 사진", "2D写真");
+      viewport.innerHTML = `
+        <div class="relative w-full h-full flex items-center justify-center p-3">
+          <img src="${esc(src)}" alt="${alt}" class="h-full w-full object-contain rounded-xl">
+          <div class="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#dce2d4] bg-white/92 px-3 py-1.5 text-[11px] text-[#3c4d35] shadow-xs">
+            <span class="truncate">${note}</span>
+            <button type="button" onclick="${switchFnName}('2d')" class="shrink-0 rounded-lg bg-[#e8f5e9] px-2.5 py-1 font-bold text-[#173727] hover:bg-[#d1fae5] cursor-pointer">${btnLabel}</button>
+          </div>
+        </div>`;
+    }
+
+    const mountQv3d = () => {
           if (!viewport || !viewport.isConnected || State.quickViewMode !== "3d") return;
           if (window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {
             window.NBFood3D.mountQuickView3D(viewport, p, (ok) => {
               if (!ok && viewport.isConnected) {
-                viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Thiết bị chưa hỗ trợ WebGL — đang dùng chế độ Ảnh 2D.", "WebGL unavailable — please use 2D Photo view.", "设备暂不支持 WebGL，请使用 2D 图片预览。", "WebGL을 지원하지 않는 기기입니다. 2D 보기를 이용해 주세요.", "WebGL非対応端末です。2D表示をご利用ください。")}</div>`;
+                nbRender3dFallback2d(viewport, p, "switchQuickViewMode", false);
               }
             });
           }
@@ -4711,7 +4781,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Đang tải mô hình 3D...", "Loading 3D viewer...", "正在加载 3D 视图...", "3D 뷰어 로딩 중...", "3Dビューアーを読み込み中...")}</div>`;
             nbEnsure3dViewer().then(mountQv3d).catch(() => {
               if (viewport.isConnected) {
-                viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Không thể tải trình xem 3D — vui lòng dùng chế độ Ảnh 2D.", "Could not load 3D viewer — please use 2D Photo view.", "无法加载 3D 视图，请使用 2D 图片预览。", "3D 뷰어를 불러올 수 없습니다. 2D 보기를 이용해 주세요.", "3Dビューアーを読み込めませんでした。2D表示をご利用ください。")}</div>`;
+                nbRender3dFallback2d(viewport, p, "switchQuickViewMode", true);
               }
             });
           }
@@ -4785,7 +4855,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               p,
               (ok) => {
                 if (!ok && viewport.isConnected) {
-                  viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Thiết bị chưa hỗ trợ WebGL — đang dùng chế độ Ảnh 2D.", "WebGL unavailable — please use 2D Photo view.", "设备暂不支持 WebGL，请使用 2D 图片预览。", "WebGL을 지원하지 않는 기기입니다. 2D 보기를 이용해 주세요.", "WebGL非対応端末です。2D表示をご利用ください。")}</div>`;
+                  nbRender3dFallback2d(viewport, p, "switchDetailViewMode", false);
                 }
               },
               { panelEl, hotspotLayerEl }
@@ -4799,7 +4869,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Đang tải mô hình 3D...", "Loading 3D viewer...", "正在加载 3D 视图...", "3D 뷰어 로딩 중...", "3Dビューアーを読み込み中...")}</div>`;
             nbEnsure3dViewer().then(mountDetail3d).catch(() => {
               if (viewport.isConnected) {
-                viewport.innerHTML = `<div class="p-6 text-center text-xs text-[#526348]">${tr("Không thể tải trình xem 3D — vui lòng dùng chế độ Ảnh 2D.", "Could not load 3D viewer — please use 2D Photo view.", "无法加载 3D 视图，请使用 2D 图片预览。", "3D 뷰어를 불러올 수 없습니다. 2D 보기를 이용해 주세요.", "3Dビューアーを読み込めませんでした。2D表示をご利用ください。")}</div>`;
+                nbRender3dFallback2d(viewport, p, "switchDetailViewMode", true);
               }
             });
           }

@@ -503,3 +503,12 @@
 - **Đồng bộ cache-busting & Backend**: Nâng `?v=20261215u` đồng bộ trên `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`. Không thay đổi Supabase backend / Edge Function.
 - **QA tự động**: `./build-css.sh` (`107K`) + `node scripts/qa-check.mjs` PASS **27/27** (0 failed).
 
+---
+
+## Chặng 15 (`?v=20261215v`, 2026-12-15) — Fallback 2D khi lỗi WebGL, Đầu bếp AI mở chắc chắn & Chặn preload video Mobile
+- **Fallback 2D khi WebGL lỗi/không hỗ trợ (`app-core.js`)**: Thêm helper `nbRender3dFallback2d()` cho cả Quick View (`#nbQv3dViewport`) và Trang chi tiết (`#nbDetail3dViewport`). Khi `mountQuickView3D(..., (ok) => !ok)` hoặc `nbEnsure3dViewer()` lỗi, hiển thị ngay ảnh món ăn thật (`imgSrc(p, 'card')`) kèm thanh ghi chú gọn ở góc dưới và nút chuyển tab `Ảnh 2D`.
+- **Nút `🍳 Đầu bếp AI` (`#nbTopFridgeChefBtn`) (`app-core.js`, `features/nb-shop-ux.js`)**: `nbTriggerFridgeChef()` chờ `window.NBM2` sẵn sàng trước khi nạp `nb-fridge-chef.js`, tránh script tự thoát sớm; `nbEnsureFridgeChef()` chỉ resolve khi `typeof window.NBM2.openFridgeChef === "function"` (poll tối đa 4s, tự nạp lại sạch nếu thẻ script cũ bị kẹt).
+- **Chặn tải trước `hero-bg.mp4` trên Mobile (`app-core.js`)**: Khi `window.innerWidth < 768` hoặc `pointer: coarse`, render trực tiếp `<img src="./assets/bg/hero-poster.webp">` thay cho `<video preload="auto">` và ẩn nút điều khiển video nền, đảm bảo 0 request `hero-bg.mp4` trên điện thoại.
+- **Đồng bộ & QA**: Nâng `?v=20261215v`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
