@@ -570,6 +570,14 @@
 - **Nút nổi Mobile (`app-core.js`)**: Thu gọn nút Chat nổi & `#nbBackToTop` sát mép phải (`right-2.5 sm:right-4`, `size-10` trên mobile) để không che vướng nút `+ Thêm trọn bộ`.
 - **Đồng bộ & QA**: Nâng `?v=20261215ab`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 22 (`?v=20261215ac`, 2026-12-15) — Tổng rà soát P0–P3: Diệt lỗi Uncaught Promise khi chuyển trang nhanh & Lazy-load Quick Bag
+- **Sửa lỗi P0 `Uncaught (in promise)` khi chuyển trang nhanh (`app-core.js`)**: Trong `navigate()`, bổ sung `.catch(() => {})` cho cả `vt.ready` và `vt.finished` của `document.startViewTransition()` để không phát sinh `AbortError` chưa bắt khi khách bấm chuyển tab liên tiếp hoặc trên tab nền.
+- **Sửa lỗi P1 Quick Bag khi chưa nạp `nb-checkout-flow.js` (`app-core.js`)**: Bổ sung stub lazy-load `window.nbOpenQuickBagDrawer` tự gọi `nbEnsureCheckoutFlow()` rồi mở ngăn kéo Quick Bag, đảm bảo bấm mở giỏ nhanh ở mọi trang đều hoạt động 100%.
+- **Đồng bộ & QA**: Nâng `?v=20261215ac`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
 

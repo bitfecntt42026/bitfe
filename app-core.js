@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215ab");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215ac");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215ab");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215ac");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215ab")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215ac")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215ab")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215ac")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -100,6 +100,16 @@
       return _nbCheckoutFlowPromise;
     }
     window.nbEnsureCheckoutFlow = nbEnsureCheckoutFlow;
+    if (typeof window.nbOpenQuickBagDrawer !== "function") {
+      window.nbOpenQuickBagDrawer = function () {
+        nbEnsureCheckoutFlow().then(() => {
+          if (typeof window.nbOpenQuickBagDrawer === "function" && !window.nbOpenQuickBagDrawer.__isLazyStub) {
+            window.nbOpenQuickBagDrawer();
+          }
+        }).catch(() => {});
+      };
+      window.nbOpenQuickBagDrawer.__isLazyStub = true;
+    }
 
     let _nb3dViewerLoaded = false;
     let _nb3dViewerPromise = null;
@@ -109,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215ab")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215ac")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -130,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215ab")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215ac")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -768,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215ab`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215ac`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2304,7 +2314,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215ab")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215ac")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -7383,7 +7393,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             renderAll();
             nbScrollTopInstant();
           });
-          if (vt && vt.finished) vt.finished.finally(() => nbScrollTopInstant());
+          if (vt && vt.ready) vt.ready.catch(() => {});
+          if (vt && vt.finished) vt.finished.catch(() => {}).finally(() => nbScrollTopInstant());
         } catch (_) {
           renderAll();
           nbScrollTopInstant();
