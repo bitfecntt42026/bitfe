@@ -1516,30 +1516,39 @@
         }
         return true;
       })
-      .map((p) => ({
-        id: Number(p.id),
-        name_vi: p.name_vi || "",
-        name_en: p.name_en || "",
-        category: p.category || "",
-        price_vnd: Number(p.price_vnd) || 0,
-        calories_kcal: p.calories_kcal ?? null,
-        protein_g: p.protein_g ?? null,
-        carbohydrate_g: p.carbohydrate_g ?? null,
-        fat_g: p.fat_g ?? null,
-        fiber_g: p.fiber_g ?? null,
-        ingredients_vi: String(p.ingredients_vi || "").slice(0, 140),
-        stock_quantity: Number(p.stock_quantity) || 0,
-        tag_badge: p.tag_badge || "",
-        is_bestseller: p.tag_badge === "bestseller" || !!(p.is_bestseller || p.bestseller || p.featured),
-        original_price_vnd: p.original_price_vnd ?? null,
-        avg_rating: Number(p.avg_rating || 0),
-        review_count: Number(p.review_count || 0),
-        sales_count: Number(p.sales_count || p.sold_count || 0),
-        is_sample: typeof window.isSample === "function" ? !!window.isSample(p) : false,
-        allergens: typeof window.nbAllergens === "function"
-          ? window.nbAllergens(p)
-          : (Array.isArray(p.allergens_declared) ? p.allergens_declared : [])
-      }));
+      .map((p) => {
+        const exp = typeof window.nbExpiryInfo === "function" ? window.nbExpiryInfo(p) : null;
+        const basePrice = Number(p.price_vnd) || 0;
+        const effPrice = exp && Number(exp.effectivePrice) > 0 ? Number(exp.effectivePrice) : basePrice;
+        const origPrice = (exp && Number(exp.discountPct) > 0 && basePrice > effPrice)
+          ? basePrice
+          : (p.original_price_vnd && Number(p.original_price_vnd) > effPrice ? Number(p.original_price_vnd) : null);
+        return {
+          id: Number(p.id),
+          name_vi: p.name_vi || "",
+          name_en: p.name_en || "",
+          category: p.category || "",
+          price_vnd: effPrice,
+          original_price_vnd: origPrice,
+          rescue_discount_pct: (exp && Number(exp.discountPct) > 0) ? Number(exp.discountPct) : 0,
+          calories_kcal: p.calories_kcal ?? null,
+          protein_g: p.protein_g ?? null,
+          carbohydrate_g: p.carbohydrate_g ?? null,
+          fat_g: p.fat_g ?? null,
+          fiber_g: p.fiber_g ?? null,
+          ingredients_vi: String(p.ingredients_vi || "").slice(0, 140),
+          stock_quantity: Number(p.stock_quantity) || 0,
+          tag_badge: p.tag_badge || "",
+          is_bestseller: p.tag_badge === "bestseller" || !!(p.is_bestseller || p.bestseller || p.featured),
+          avg_rating: Number(p.avg_rating || 0),
+          review_count: Number(p.review_count || 0),
+          sales_count: Number(p.sales_count || p.sold_count || 0),
+          is_sample: typeof window.isSample === "function" ? !!window.isSample(p) : false,
+          allergens: typeof window.nbAllergens === "function"
+            ? window.nbAllergens(p)
+            : (Array.isArray(p.allergens_declared) ? p.allergens_declared : [])
+        };
+      });
   }
 
   function stripAccents(str) {

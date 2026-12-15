@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215r");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215s");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215r");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215s");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215r")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215s")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215r")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215s")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215r")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215s")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215r`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215s`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2189,6 +2189,30 @@
       }
     }
 
+    window.nbTriggerFridgeChef = function (btnEl) {
+      const btn = btnEl || document.getElementById("nbTopFridgeChefBtn");
+      if (typeof window.nbOpenFridgeChef === "function") {
+        window.nbOpenFridgeChef();
+        return;
+      }
+      if (btn) btn.setAttribute("aria-busy", "true");
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        if (typeof window.nbOpenFridgeChef === "function") {
+          clearInterval(timer);
+          if (btn) btn.removeAttribute("aria-busy");
+          window.nbOpenFridgeChef();
+        } else if (tries >= 100) {
+          clearInterval(timer);
+          if (btn) btn.removeAttribute("aria-busy");
+          if (typeof window.showToast === "function") {
+            window.showToast(tr("Đầu bếp AI đang tải, bạn thử bấm lại sau giây lát nhé.", "AI Chef is still loading, please try again in a moment.", "AI 大厨正在加载，请稍后再试。", "AI 셰프가 로딩 중입니다. 잠시 후 다시 시도해 주세요.", "AIシェフを読み込み中です。少々お待ちください。"), "info");
+          }
+        }
+      }, 60);
+    };
+
     function renderShop() {
       const filtered = getFilteredProducts();
       const hasNutrientFilter = State.search !== "" || State.vitaminQuery !== "" || State.maxCalories !== "";
@@ -2353,7 +2377,7 @@
             </h2>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button id="nbTopFridgeChefBtn" type="button" onclick="window.nbOpenFridgeChef && window.nbOpenFridgeChef()"
+            <button id="nbTopFridgeChefBtn" type="button" onclick="window.nbTriggerFridgeChef(this)"
                     class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#16a34a] to-[#ea580c] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer whitespace-nowrap">
               🍳 <span>${tr("Đầu bếp AI", "AI Chef", "AI 冰箱大厨", "AI 셰프", "AIシェフ")}</span>
             </button>
@@ -5543,7 +5567,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                 return `
                   <div class="mb-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="nb-spatial-ring-card rounded-2xl p-4 flex items-center gap-4" style="--nb-ring-glow:${bmiGlow}">
-                      ${nbSpatialRingSvg(bmiPct, bmiColor, bmiGlow, `<span data-nb-animate-num="${res.bmi}" data-nb-decimals="1">${res.bmi}</span>`, "BMI")}
+                      ${nbSpatialRingSvg(bmiPct, bmiColor, bmiGlow, `<span class="tabular-nums">${res.bmi}</span>`, "BMI")}
                       <div class="min-w-0">
                         <p class="text-xs font-bold uppercase tracking-wider text-[#526348]">${nbT("Chỉ số hình thể", "Body Mass Index", "身体质量指数", "체질량 지수", "体格指数")}</p>
                         <p class="mt-0.5 text-base font-extrabold text-[#173727] font-heading">${esc(bmiLabelDyn)}</p>
@@ -5551,10 +5575,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                       </div>
                     </div>
                     <div class="nb-spatial-ring-card rounded-2xl p-4 flex items-center gap-4" style="--nb-ring-glow:rgba(35,77,56,0.26)">
-                      ${nbSpatialRingSvg(tdeePct, "#234d38", "rgba(35,77,56,0.26)", `<span data-nb-animate-num="${res.target}" data-nb-decimals="0">${res.target}</span>`, "kcal")}
+                      ${nbSpatialRingSvg(tdeePct, "#234d38", "rgba(35,77,56,0.26)", `<span class="tabular-nums">${res.target}</span>`, "kcal")}
                       <div class="min-w-0">
                         <p class="text-xs font-bold uppercase tracking-wider text-[#526348]">${nbT("Mục tiêu năng lượng / ngày", "Daily Calorie Target")}</p>
-                        <p class="mt-0.5 text-sm font-bold text-[#234d38] tabular-nums">TDEE: <span data-nb-animate-num="${res.tdee}" data-nb-decimals="0">${res.tdee}</span> · BMR: <span data-nb-animate-num="${res.bmr}" data-nb-decimals="0">${res.bmr}</span></p>
+                        <p class="mt-0.5 text-sm font-bold text-[#234d38] tabular-nums">TDEE: ${res.tdee} · BMR: ${res.bmr}</p>
                       </div>
                     </div>
                   </div>
@@ -5562,9 +5586,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               })()}
             </div>
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div class="nb-metric-card-3d rounded-2xl p-5"><p class="text-xs text-[#526348]">${nbSvg("target", "size-3.5 inline-block align-middle")} ${nbT("Mục tiêu năng lượng", "Calorie target")}</p><p class="mt-2 text-xl font-semibold text-[#234d38] tabular-nums"><span data-nb-animate-num="${res.target}" data-nb-decimals="0">${res.target}</span> kcal</p>${res.floored ? `<p class="mt-1 text-xs text-amber-700">${nbT("Đã nâng lên mức tối thiểu an toàn.", "Raised to a safe minimum.")}</p>` : ""}</div>
+              <div class="nb-metric-card-3d rounded-2xl p-5"><p class="text-xs text-[#526348]">${nbSvg("target", "size-3.5 inline-block align-middle")} ${nbT("Mục tiêu năng lượng", "Calorie target")}</p><p class="mt-2 text-xl font-semibold text-[#234d38] tabular-nums">${res.target} kcal</p>${res.floored ? `<p class="mt-1 text-xs text-amber-700">${nbT("Đã nâng lên mức tối thiểu an toàn.", "Raised to a safe minimum.")}</p>` : ""}</div>
               <div class="nb-metric-card-3d rounded-2xl p-5"><p class="text-xs text-[#526348]">${nbSvg('bicep')} ${nbT("Đạm gợi ý / ngày", "Protein / day")}</p><p class="mt-2 text-xl font-semibold text-[#234d38] tabular-nums">${res.proLow}–${res.proHigh} g</p></div>
-              <div class="nb-metric-card-3d rounded-2xl p-5"><p class="text-xs text-[#526348]">${nbSvg("droplet", "size-3.5 inline-block align-middle")} ${nbT("Nước gợi ý / ngày", "Water / day")}</p><p class="mt-2 text-xl font-semibold text-[#234d38] tabular-nums"><span data-nb-animate-num="${res.waterL}" data-nb-decimals="1">${res.waterL}</span> L</p></div>
+              <div class="nb-metric-card-3d rounded-2xl p-5"><p class="text-xs text-[#526348]">${nbSvg("droplet", "size-3.5 inline-block align-middle")} ${nbT("Nước gợi ý / ngày", "Water / day")}</p><p class="mt-2 text-xl font-semibold text-[#234d38] tabular-nums">${res.waterL} L</p></div>
             </div>
             <div class="mt-4 flex flex-wrap items-center gap-2.5">
               ${NB_AUTH_USER && !nbIsStaffOrSeller() ? `<button onclick="saveHealthProfile()" class="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#234d38] bg-white px-5 py-2.5 text-xs font-semibold text-[#234d38] hover:bg-[#edf2e7] transition-colors">${nbSvg("check", "size-4 inline-block align-middle")} ${nbT("Lưu vào hồ sơ (dùng để cảnh báo dị ứng & gợi ý món)", "Save to profile (used for allergen warnings & suggestions)")}</button>` : ""}
