@@ -577,6 +577,13 @@
 - **Sửa lỗi P1 Quick Bag khi chưa nạp `nb-checkout-flow.js` (`app-core.js`)**: Bổ sung stub lazy-load `window.nbOpenQuickBagDrawer` tự gọi `nbEnsureCheckoutFlow()` rồi mở ngăn kéo Quick Bag, đảm bảo bấm mở giỏ nhanh ở mọi trang đều hoạt động 100%.
 - **Đồng bộ & QA**: Nâng `?v=20261215ac`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 23 (`?v=20261215ad`, 2026-12-15) — Sửa triệt để lỗi P0 ReferenceError `_nbScrollRevealObs` lúc khởi động
+- **Sửa lỗi P0 TDZ (`app-core.js`)**: Đổi `let _nbScrollRevealObs = null;` thành `var _nbScrollRevealObs = null;` để tránh lỗi `ReferenceError: Cannot access '_nbScrollRevealObs' before initialization` khi `nbBoot()` gọi `renderAll()` → `nbInitScrollReveal()` ở lần vẽ đầu tiên. Đưa Console về **0 lỗi tuyệt đối** trên cả Desktop & Mobile.
+- **Đồng bộ & QA**: Nâng `?v=20261215ad`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
 
