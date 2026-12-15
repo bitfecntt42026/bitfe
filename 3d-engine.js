@@ -1077,7 +1077,14 @@
 
     if (hasHeroFoodStage && window.NBFood3D && typeof window.NBFood3D.mountHeroShowcase === "function") {
       unmountHero();
-      window.NBFood3D.mountHeroShowcase();
+      const scheduleHero3d = typeof window.requestIdleCallback === "function"
+        ? (fn) => window.requestIdleCallback(fn, { timeout: 600 })
+        : (fn) => setTimeout(fn, 350);
+      scheduleHero3d(() => {
+        if (window.State && window.State.route === "shop" && document.getElementById("nbHeroFoodStage") && window.NBFood3D && typeof window.NBFood3D.mountHeroShowcase === "function") {
+          window.NBFood3D.mountHeroShowcase();
+        }
+      });
     } else if (hasHero) {
       if (window.NBFood3D && typeof window.NBFood3D.unmountHeroShowcase === "function") {
         window.NBFood3D.unmountHeroShowcase();

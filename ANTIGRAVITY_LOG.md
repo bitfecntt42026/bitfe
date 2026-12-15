@@ -544,6 +544,16 @@
 
 - **Đồng bộ & QA**: Nâng `?v=20261215y`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 19 (`?v=20261215z`, 2026-12-15) — Khôi phục màu Badge, SWR chống Double Render & Tối ưu sâu PC/Mobile
+- **Khôi phục màu sắc Badge & Nhãn danh mục (`3d-effects.css`, `app-core.js`)**: Tách `.nb-pill-3d` khỏi rule `background-color: rgba(255, 255, 255, 0.94)` (chỉ giữ `backdrop-filter: none !important`), khôi phục 100% màu cam/tím/xanh/đỏ của các badge `Bán chạy`, `-16%`, `Món mới`, `Giải cứu thực phẩm`. Thêm `inline-flex items-center whitespace-nowrap` cho nhãn danh mục thẻ sản phẩm để nằm gọn 1 dòng trên Mobile 2 cột.
+- **Stale-While-Revalidate chống Double Render (`app-core.js`)**: Cache `nb2_products` + `nb2_settings` vào `localStorage` (`nb_swr_catalog_v1`, TTL 5 phút), nạp ngay từ khung hình đầu và so sánh chữ ký `nbComputeCatalogSig()` khi Supabase trả về ở nền — bỏ qua gọi lại `renderAll()` thừa nếu dữ liệu không đổi.
+- **Cuộn 0-jank & giảm chi phí rasterization (`app-core.js`, `3d-effects.css`)**: Cache tham chiếu `#nbScrollProgress` & `#nbBackToTop` trong `nbMeasureScrollCache()`, tắt parallax `.nb-leaf-bg` trên Mobile/cảm ứng, chỉ xoay `_nbPromoTimer` khi `#nbPromoBannerBox` nằm trong viewport, rút gọn `box-shadow` thẻ sản phẩm trên `< 768px` còn 1 lớp bóng nhẹ.
+- **Tăng FPS 3D PC & rút gọn Font (`food-3d-viewer.js`, `3d-engine.js`, `index.html`)**: Tắt `shadowMap` ở `mountHeroShowcase` & `mountComboTray` (đã có đĩa bóng tiếp xúc mềm), hoãn `mountHeroShowcase` vào `requestIdleCallback`, rút gọn Google Fonts bỏ `italic` và weight `500` dư của Be Vietnam Pro.
+- **Đồng bộ & QA**: Nâng `?v=20261215z`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
 

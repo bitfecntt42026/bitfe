@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215y");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215z");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215y");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215z");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215y")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215z")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215y")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215z")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -109,7 +109,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215y")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215z")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -130,7 +130,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215y")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215z")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -768,7 +768,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215y`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215z`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2295,7 +2295,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215y")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215z")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -3851,6 +3851,37 @@
       };
     }
 
+    const NB_SWR_KEY = "nb_swr_catalog_v1";
+    const NB_SWR_TTL_MS = 5 * 60 * 1000;
+    function nbComputeCatalogSig(products, settings) {
+      const pSig = (Array.isArray(products) ? products : []).map(p =>
+        `${p.id}:${p.price_vnd}:${p.original_price_vnd || ""}:${p.stock_quantity}:${p.is_active ? 1 : 0}:${p.tag_badge || ""}:${p.expiry_date || ""}`
+      ).join("|");
+      const s = settings || {};
+      const sSig = `${s.commission_bps || ""}:${s.store_name || ""}:${s.store_phone || ""}:${s.free_ship_threshold_vnd || ""}`;
+      return `${pSig}#${sSig}`;
+    }
+    function nbReadSwrCache() {
+      try {
+        const raw = localStorage.getItem(NB_SWR_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.products) || !parsed.products.length) return null;
+        if (Date.now() - Number(parsed.ts || 0) > NB_SWR_TTL_MS) return null;
+        return parsed;
+      } catch (_) { return null; }
+    }
+    function nbWriteSwrCache() {
+      try {
+        if (!Array.isArray(State.products) || !State.products.length || State.demo) return;
+        localStorage.setItem(NB_SWR_KEY, JSON.stringify({
+          ts: Date.now(),
+          products: State.products,
+          settings: State.settings || null
+        }));
+      } catch (_) {}
+    }
+
     async function nbLoadProducts() {
       if (!NB_SUPABASE_READY) { State.demo = true; return; }
       const [pr, rt] = await Promise.all([
@@ -3877,6 +3908,7 @@
         if (window.NBM2 && typeof window.NBM2.invalidateSearchIndex === "function") window.NBM2.invalidateSearchIndex();
         if (typeof window.nbInvalidateFilterCache === "function") window.nbInvalidateFilterCache();
       } catch (_) {}
+      nbWriteSwrCache();
     }
 
     var _nbOrdersInflight = null;
@@ -3909,7 +3941,11 @@
     async function nbLoadSettings() {
       if (!NB_SUPABASE_READY) return;
       const s = await NB_SUPABASE.from("nb2_settings").select("*").eq("id", 1).maybeSingle();
-      if (s.data) { State.settings = s.data; State.commissionBps = Number(s.data.commission_bps); }
+      if (s.data) {
+        State.settings = s.data;
+        State.commissionBps = Number(s.data.commission_bps);
+        nbWriteSwrCache();
+      }
       if (NB_AUTH_USER) await nbLoadPaymentInfo();
     }
 
@@ -4020,13 +4056,20 @@
     if (typeof window !== "undefined" && !window._nbPromoTimer) {
       window._nbPromoTimer = setInterval(() => {
         if (State.route === "shop" && typeof document !== "undefined" && !document.hidden && typeof nbAdvancePromoBanner === "function") {
-          nbAdvancePromoBanner();
+          const pb = document.getElementById("nbPromoBannerBox");
+          if (!pb) return;
+          const r = pb.getBoundingClientRect();
+          if (r.bottom > 0 && r.top < window.innerHeight) {
+            nbAdvancePromoBanner();
+          }
         }
       }, 6000);
     }
 
     let _nbDocScrollable = 1;
     let _nbLeafEls = null;
+    let _nbScrollProgressEl = null;
+    let _nbBackToTopEl = null;
     let _nbMeasureRaf = 0;
     let _nbBttShown = null;
     function nbMeasureScrollCache() {
@@ -4035,6 +4078,8 @@
         _nbMeasureRaf = 0;
         _nbDocScrollable = Math.max(1, (document.documentElement.scrollHeight || 0) - window.innerHeight);
         _nbLeafEls = document.querySelectorAll(".nb-leaf-bg");
+        _nbScrollProgressEl = document.getElementById("nbScrollProgress");
+        _nbBackToTopEl = document.getElementById("nbBackToTop");
       });
     }
     if (typeof window !== "undefined") window.nbMeasureScrollCache = nbMeasureScrollCache;
@@ -4046,25 +4091,30 @@
         _nbScrollTicking = false;
         const sy = window.scrollY || window.pageYOffset || 0;
         const ratio = _nbDocScrollable > 0 ? Math.min(1, Math.max(0, sy / _nbDocScrollable)) : 0;
-        const sp = document.getElementById("nbScrollProgress");
-        if (sp) sp.style.transform = `scaleX(${ratio.toFixed(4)})`;
+        if (!_nbScrollProgressEl || !_nbScrollProgressEl.isConnected) {
+          _nbScrollProgressEl = document.getElementById("nbScrollProgress");
+        }
+        if (_nbScrollProgressEl) _nbScrollProgressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
 
         const showBtt = sy > 450;
         if (showBtt !== _nbBttShown) {
           _nbBttShown = showBtt;
-          const btt = document.getElementById("nbBackToTop");
-          if (btt) {
+          if (!_nbBackToTopEl || !_nbBackToTopEl.isConnected) {
+            _nbBackToTopEl = document.getElementById("nbBackToTop");
+          }
+          if (_nbBackToTopEl) {
             if (showBtt) {
-              btt.classList.remove("opacity-0", "pointer-events-none", "translate-y-2");
-              btt.classList.add("opacity-100", "pointer-events-auto", "translate-y-0");
+              _nbBackToTopEl.classList.remove("opacity-0", "pointer-events-none", "translate-y-2");
+              _nbBackToTopEl.classList.add("opacity-100", "pointer-events-auto", "translate-y-0");
             } else {
-              btt.classList.add("opacity-0", "pointer-events-none", "translate-y-2");
-              btt.classList.remove("opacity-100", "pointer-events-auto", "translate-y-0");
+              _nbBackToTopEl.classList.add("opacity-0", "pointer-events-none", "translate-y-2");
+              _nbBackToTopEl.classList.remove("opacity-100", "pointer-events-auto", "translate-y-0");
             }
           }
         }
 
-        const reduced = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.classList.contains("nb-eco-mode");
+        const isMobileOrCoarse = window.innerWidth < 768 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        const reduced = isMobileOrCoarse || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.classList.contains("nb-eco-mode");
         if (!reduced && sy < 600 && _nbLeafEls && _nbLeafEls.length) {
           const offset = sy * 0.04;
           for (let i = 0; i < _nbLeafEls.length; i++) {
@@ -4120,6 +4170,18 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     (async function nbBoot() {
       nbLoadUserScopedStorage();
       State.route = "shop";
+      let swrBootSig = null;
+      const swr = nbReadSwrCache();
+      if (swr && swr.products && swr.products.length) {
+        State.products = swr.products;
+        if (swr.settings) {
+          State.settings = swr.settings;
+          if (swr.settings.commission_bps !== undefined) State.commissionBps = Number(swr.settings.commission_bps);
+        }
+        State.loading = false;
+        State.demo = false;
+        swrBootSig = nbComputeCatalogSig(State.products, State.settings);
+      }
       renderAll();
       try { await nbReloadAll(); } catch (e) { console.error("Lỗi khi tải dữ liệu:", e); State.demo = true; State.products = INITIAL_PRODUCTS; }
       State.loading = false;
@@ -4137,13 +4199,19 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (["diary", "advice", "account", "policy", "cart"].includes(initialHash.route) || rawHash.includes("nb_plan=")) {
         nbEnsureNutritionAi().catch(() => {});
       }
+      if (["cart", "checkout", "orders", "account"].includes(initialHash.route)) {
+        nbEnsureCheckoutFlow().catch(() => {});
+      }
       if (initialHash.route === "detail" && initialHash.param && /[?&]passport=1\b/.test(rawHash)) {
         setTimeout(() => window.nbOpenTracePassportLazy(Number(initialHash.param)), 320);
       }
       if (initialHash.route && initialHash.route !== "shop") {
         navigate(initialHash.route, initialHash.param);
       } else {
-        renderAll();
+        const freshSig = nbComputeCatalogSig(State.products, State.settings);
+        if (!swrBootSig || freshSig !== swrBootSig || NB_AUTH_USER) {
+          renderAll();
+        }
       }
     })();
 
@@ -5021,7 +5089,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           <div class="p-2.5 sm:p-4 flex-1 flex flex-col">
             <div class="flex items-center justify-between gap-1 mb-1">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="inline-block rounded-full bg-[#f4f6f0] px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#526348]">${esc(categoryName(p.category))}</span>
+                <span class="inline-flex items-center whitespace-nowrap rounded-full bg-[#f4f6f0] px-2.5 py-0.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#526348]">${esc(categoryName(p.category))}</span>
                 ${nbNutriBadge(p)}
               </div>
               <div class="flex items-center gap-1">

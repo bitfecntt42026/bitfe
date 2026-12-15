@@ -2083,6 +2083,10 @@ body::after {
     min-height: 0 !important;
     padding: 12px !important;
   }
+  .nb-tilt-card,
+  .nb-glass-card {
+    box-shadow: 0 4px 12px -4px rgba(23, 55, 39, 0.08) !important;
+  }
 }
 
 /* ============================================================================
@@ -2108,9 +2112,12 @@ body::after {
 .nb-glass-card,
 .nb-hero-glass-panel,
 .nb-hero-showcase-card,
-.nb-pill-3d,
 .nb-page-hero-banner {
   background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.nb-pill-3d {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }

@@ -248,7 +248,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215y")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215z")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -6078,7 +6078,8 @@
         renderer.setSize(width, height, false);
         renderer.setClearColor(0x000000, 0);
         // Disable real-time shadow map pass on Mobile / weak devices (keep crisp soft contact shadow disc)
-        renderer.shadowMap.enabled = !isWeakDevice();
+        // Stage 19: Disable shadowMap on Hero Showcase (uses soft contact shadow disc for higher FPS on iGPU)
+        renderer.shadowMap.enabled = false;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.12;
@@ -6789,7 +6790,8 @@
         renderer.setSize(width, height, false);
         renderer.setClearColor(0x000000, 0);
         // Disable real-time shadow map pass on Mobile / weak devices (keep crisp soft contact shadow disc)
-        renderer.shadowMap.enabled = !isWeakDevice();
+        // Stage 19: Disable shadowMap on Hero Showcase (uses soft contact shadow disc for higher FPS on iGPU)
+        renderer.shadowMap.enabled = false;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.12;
