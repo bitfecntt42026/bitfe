@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215w");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215x");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215w");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215x");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215w")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215x")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215w")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215x")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215w")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215x")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215w`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215x`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2265,7 +2265,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215w")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215x")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2373,30 +2373,20 @@
       <!-- Màn hình Intro Video mở màn chạy 1 lần (Cuộn Morph như PowerPoint, tự ẩn khi tìm kiếm/lọc) -->
       <div id="nbIntroMorphWrap" class="nb-intro-morph-wrap ${isDefaultView ? '' : 'hidden'}">
         <div id="nbShopDefaultSections">
-          <div id="nbHero3d" class="nb-hero-3d nb-intro-morph-card nb-specular-edge ${State.heroVideoPaused ? 'nb-hero-video-paused' : ''} relative z-10 overflow-hidden px-5 py-7 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
+          <div id="nbHero3d" class="nb-hero-3d nb-intro-morph-card nb-specular-edge relative z-10 overflow-hidden p-4 sm:px-8 sm:py-9 lg:px-10 lg:py-10">
             <div class="nb-hero-video-wrap" aria-hidden="true">
-              ${isMobileHero
-                ? `<img src="./assets/bg/hero-poster.webp" class="nb-hero-video-bg" alt="" decoding="async">`
-                : `<video id="nbHeroBgVideo" class="nb-hero-video-bg" autoplay muted playsinline preload="auto" poster="./assets/bg/hero-poster.webp">
-                <source src="./assets/bg/hero-bg.mp4" type="video/mp4">
-              </video>`}
+              <video id="nbHeroBgVideo" class="hidden" muted playsinline preload="none"></video>
               <div class="nb-hero-video-scrim"></div>
             </div>
             <canvas id="nbHeroCanvas" class="nb-hero-canvas" aria-hidden="true"></canvas>
 
-            <div class="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-              <div class="nb-hero-layer-text nb-intro-morph-text nb-hero-glass-panel p-5 sm:p-7 lg:col-span-7 space-y-4">
+            <div class="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+              <div class="nb-hero-layer-text nb-intro-morph-text nb-hero-glass-panel p-4 sm:p-7 lg:col-span-7 space-y-3.5 sm:space-y-4">
                 <div class="flex flex-wrap items-center gap-2">
-                  <div class="inline-flex items-center gap-2 rounded-full border border-[#234d38]/15 bg-white/95 px-3.5 py-1.5 text-xs font-bold text-[#234d38] shadow-xs">
+                  <div class="inline-flex items-center gap-2 rounded-full border border-[#234d38]/15 bg-white/95 px-3 py-1 text-[11px] sm:text-xs font-bold text-[#234d38] shadow-xs">
                     <span class="flex size-5 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38]">${nbSvg('leaf', 'size-3.5')}</span>
                     <span>${tr("NourishBitfe Organics · Ăn lành, sống vui", "NourishBitfe Organics · Eat well, live bright", "NourishBitfe 有机轻食 · 健康生活", "NourishBitfe 오가닉 · 건강한 매일", "NourishBitfe オーガニック・健やかな毎日")}</span>
                   </div>
-                  ${isMobileHero ? "" : `<button id="nbHeroVidToggleBtn" type="button" onclick="nbToggleHeroVideo()" class="inline-flex min-h-[32px] items-center rounded-full border border-[#234d38]/20 bg-white/90 px-3 py-1 text-[11px] font-semibold text-[#234d38] hover:bg-white cursor-pointer">
-                    ${State.heroVideoPaused ? `▶ ${tr("Bật nền động", "Play background", "开启视频背景", "배경 재생", "背景再生")}` : `⏸ ${tr("Tắt nền động", "Pause background", "暂停视频背景", "배경 일시정지", "背景停止")}`}
-                  </button>
-                  <button id="nbHeroReplayBtn" type="button" onclick="nbReplayHeroVideo()" class="${State.heroVideoEnded ? '' : 'hidden '}inline-flex min-h-[32px] items-center rounded-full border border-[#ea580c]/40 bg-white/95 px-3 py-1 text-[11px] font-bold text-[#ea580c] hover:bg-[#fff3e0] cursor-pointer">
-                    ↺ ${tr("Xem lại intro", "Replay intro", "重播片头", "인트로 다시 보기", "イントロ再生")}
-                  </button>`}
                 </div>
 
                 <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#173727] font-heading leading-[1.15]">
@@ -8727,9 +8717,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const sig = `${isOpen}|${hasBottomBar}|${State.language || "vi"}|${hotline}|${ecoOn}`;
       if (sig === _nbFloatSig && box.childElementCount > 0) return;
       _nbFloatSig = sig;
-      const popupBottom = hasBottomBar ? "bottom-[204px] sm:bottom-24" : "bottom-[140px] sm:bottom-24";
-      const btnBottom = hasBottomBar ? "bottom-36 sm:bottom-6" : "bottom-20 sm:bottom-6";
-      const bttBottom = hasBottomBar ? "bottom-52 sm:bottom-24" : "bottom-36 sm:bottom-24";
+      const popupBottom = hasBottomBar ? "bottom-[204px] sm:bottom-24" : "bottom-[132px] sm:bottom-24";
+      const btnBottom = hasBottomBar ? "bottom-36 sm:bottom-6" : "bottom-[76px] sm:bottom-6";
+      const bttBottom = hasBottomBar ? "bottom-52 sm:bottom-24" : "bottom-[132px] sm:bottom-24";
       const showBttNow = (window.scrollY || window.pageYOffset || 0) > 450;
       box.innerHTML = `
         ${isOpen ? `<div onclick="toggleSupportMenu()" class="fixed inset-0 z-30 bg-black/15 backdrop-blur-[1px]"></div>` : ""}
@@ -8778,13 +8768,13 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         </div>
 
         <!-- Nút tròn nổi -->
-        <button type="button" onclick="toggleSupportMenu()" class="nb-tactile-btn fixed right-4 ${btnBottom} z-30 inline-flex size-12 sm:size-14 items-center justify-center rounded-full bg-[#234d38] text-white shadow-lg ring-1 ring-white/25 hover:bg-[#193a2a] hover:scale-105 active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2 cursor-pointer" title="${tr("Hỗ trợ nhanh", "Quick Support", "快速支持", "빠른 지원", "クイックサポート")}" aria-label="Support">
+        <button type="button" onclick="toggleSupportMenu()" class="nb-tactile-btn fixed right-3 sm:right-4 ${btnBottom} z-30 inline-flex size-11 sm:size-14 items-center justify-center rounded-full bg-[#234d38] text-white shadow-lg ring-1 ring-white/25 hover:bg-[#193a2a] hover:scale-105 active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2 cursor-pointer" title="${tr("Hỗ trợ nhanh", "Quick Support", "快速支持", "빠른 지원", "クイックサポート")}" aria-label="Support">
           ${isOpen ? `
-            <svg class="size-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            <svg class="size-5 sm:size-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
           ` : `
-            ${nbSvg("chat", "size-6 text-white")}
-            <span class="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
-              <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#ea580c] ring-2 ring-white"></span>
+            ${nbSvg("chat", "size-5 sm:size-6 text-white")}
+            <span class="absolute -top-0.5 -right-0.5 flex h-3 w-3 sm:h-3.5 sm:w-3.5">
+              <span class="relative inline-flex rounded-full h-3 w-3 sm:h-3.5 sm:w-3.5 bg-[#ea580c] ring-2 ring-white"></span>
             </span>
           `}
         </button>

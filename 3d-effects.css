@@ -1887,6 +1887,12 @@ body::after {
   border-radius: inherit;
   z-index: 0;
   pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(236, 247, 232, 0.86) 55%,
+    rgba(247, 252, 238, 0.88) 100%
+  );
 }
 .nb-hero-video-bg {
   width: 100%;
@@ -1898,11 +1904,10 @@ body::after {
 .nb-hero-video-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    120deg,
-    rgba(18, 42, 30, 0.42) 0%,
-    rgba(18, 42, 30, 0.12) 55%,
-    rgba(18, 42, 30, 0.24) 100%
+  background: radial-gradient(
+    circle at 85% 15%,
+    rgba(212, 242, 89, 0.16) 0%,
+    rgba(255, 255, 255, 0) 55%
   );
 }
 .nb-hero-video-paused .nb-hero-video-bg {
@@ -2054,12 +2059,28 @@ body::after {
     display: none !important;
   }
 
-  /* Hero static poster on mobile (no autoplay video) */
+  /* Clean Hero background on mobile (no mockup poster or autoplay video) */
   #nbHeroBgVideo {
     display: none !important;
   }
+  #nbHero3d {
+    min-height: auto !important;
+    padding: 1rem !important;
+  }
   .nb-hero-video-wrap {
-    background: url("./assets/bg/hero-poster.webp") center/cover no-repeat #eef4eb;
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.90) 0%,
+      rgba(236, 247, 232, 0.88) 55%,
+      rgba(247, 252, 238, 0.90) 100%
+    );
+  }
+  #mainNav button,
+  #mainNav a {
+    min-height: 30px !important;
+    padding-top: 0.25rem !important;
+    padding-bottom: 0.25rem !important;
+    font-size: 11.5px !important;
   }
 
   /* Hide homepage background WebGL canvases on mobile; show crisp 2D fallbacks */

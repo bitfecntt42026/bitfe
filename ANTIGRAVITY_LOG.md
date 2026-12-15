@@ -518,5 +518,14 @@
 - **Làm sạch giao diện fallback 2D khi WebGL lỗi/không hỗ trợ (`app-core.js`)**: Thêm `nbSet3dControlsVisible(pane3d, visible)` để tự động ẩn toàn bộ cụm điều khiển chỉ dành cho 3D (`.nb-qv-controls`, `.nb-qv-hotspots`, `.nb-qv-presets`, `#nbQvMoodWrap`, `[data-nb-3d-only]`) khi `nbRender3dFallback2d()` kích hoạt — đảm bảo dòng chú thích *Chế độ Ảnh 2D* hiển thị trọn vẹn, không bị nút 3D che đè, và tự khôi phục khi mở lại chế độ 3D trên thiết bị có WebGL.
 - **Đồng bộ & QA**: Nâng `?v=20261215w`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 17 (`?v=20261215x`, 2026-12-15) — Xóa hẳn ảnh nền mockup Hero, Thu gọn Header & Nút Chat Mobile
+- **Xóa triệt để chữ giả sau khối Hero (`3d-effects.css`, `app-core.js`)**: Gỡ hoàn toàn `assets/bg/hero-poster.webp` và video nền mockup khỏi `#nbHero3d` / `.nb-hero-video-wrap` trên cả Mobile & Desktop, thay bằng nền gradient hữu cơ sạch (`linear-gradient(135deg, ...)`). Trên Mobile (`< 768px`), đặt `#nbHero3d { min-height: auto; padding: 1rem; }` để thẻ cân đối, không bị kéo dài hay cắt mép.
+- **Thu gọn Header Mobile (`index.html`, `3d-effects.css`)**: Đưa Logo `NourishBitfe` và cụm Ngôn ngữ / Đăng nhập / Giỏ hàng lên cùng 1 hàng duy nhất trên `< 640px`, thu gọn chiều cao thanh tìm kiếm và thanh tab `#mainNav`, giảm tổng chiều cao Header Mobile xuống gọn nhẹ (`<= 145px`).
+- **Nút Chat nổi Mobile (`app-core.js`)**: Thu gọn về `44px × 44px` (`size-11`), đặt `right-3` (`12px`) và `bottom-[76px]` cách rõ thanh điều hướng đáy.
+- **Đồng bộ & QA**: Nâng `?v=20261215x`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
