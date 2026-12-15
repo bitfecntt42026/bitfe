@@ -2770,7 +2770,7 @@
             ✨ ${t5("Trợ lý Ăn Lành 1 chạm:", "1-Tap Clean-Eating Tools:", "一键轻食助手:", "원터치 클린식단 도구:", "ワンタップ栄養ツール:")}
           </span>
           <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <button id="nbOpenFridgeChefBtn" type="button" onclick="nbOpenFridgeChef()"
+            <button id="nbOpenFridgeChefBtn" type="button"
               class="nb-m2-chip !py-1 !px-3 !text-xs !border-emerald-600/40 !bg-emerald-50 !text-[#173727] hover:!bg-emerald-100">
               🍳 ${t5("Đầu bếp AI (Chụp nguyên liệu)", "AI Fridge Chef", "AI冰箱大厨", "AI 냉장고 셰프", "AI冷蔵庫シェフ")}
             </button>
@@ -2807,7 +2807,7 @@
         return;
       }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261215t";
+      s.src = "./features/nb-fridge-chef.js?v=20261215u";
       s.async = true;
       s.onload = () => {
         if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
@@ -2856,7 +2856,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261215t";
+      s.src = "./features/nb-cheat-rescue.js?v=20261215u";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

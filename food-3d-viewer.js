@@ -17,10 +17,12 @@
     (typeof localStorage !== "undefined" && localStorage.getItem("nb_eco_mode_v1") === "1");
 
   const nbIsMobile3D = () =>
-    typeof window !== "undefined" && window.innerWidth < 768;
+    typeof window !== "undefined" &&
+    (window.innerWidth < 768 ||
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches));
 
   const nbCapPixelRatio = () => {
-    const low = typeof window !== "undefined" && (window.innerWidth < 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+    const low = typeof window !== "undefined" && (nbIsMobile3D() || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
     return low ? 1 : Math.min((typeof window !== "undefined" && window.devicePixelRatio) || 1, 1.25);
   };
 
@@ -246,7 +248,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215t")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215u")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -5886,7 +5888,8 @@
   function mountHeroBgVideo(heroEl, videoUrl, posterUrl) {
     unmountHeroBgVideo();
     if (!heroEl || !videoUrl) return false;
-    const reducedOrEco = prefersReducedMotion() || nbIsEcoMode();
+    const isMobileHero = nbIsMobile3D();
+    const reducedOrEco = prefersReducedMotion() || nbIsEcoMode() || isMobileHero;
 
     const vid = document.createElement("video");
     vid.id = "nbHeroBgVideo";
@@ -5993,7 +5996,7 @@
   }
 
   function mountHeroShowcase() {
-    if (nbIsEcoMode()) return false;
+    if (nbIsEcoMode() || nbIsMobile3D()) return false;
     const heroEl = document.getElementById("nbHero3d");
     const stageEl = document.getElementById("nbHeroFoodStage");
     const canvas = document.getElementById("nbHeroFoodCanvas");
@@ -6717,7 +6720,7 @@
   }
 
   function mountComboTray(initialComboId, initialItems) {
-    if (nbIsEcoMode()) return false;
+    if (nbIsEcoMode() || nbIsMobile3D()) return false;
     const stageEl = document.getElementById("nbCombo3dStage");
     const canvas = document.getElementById("nbCombo3dCanvas");
     if (!stageEl || !canvas) {
@@ -7318,13 +7321,15 @@
 
       if (!_qvRenderer) {
         _qvRendererCreations++;
+        const mobileLite = nbIsMobile3D();
+        const weak = mobileLite || isWeakDevice();
         _qvRenderer = new THREE.WebGLRenderer({
           alpha: true,
-          antialias: !isWeakDevice(),
+          antialias: !weak,
           powerPreference: "low-power"
         });
         _qvRenderer.setClearColor(0x000000, 0);
-        _qvRenderer.shadowMap.enabled = !isWeakDevice();
+        _qvRenderer.shadowMap.enabled = !weak;
         _qvRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
         _qvRenderer.toneMapping = THREE.ACESFilmicToneMapping;
         _qvRenderer.toneMappingExposure = 1.12;
@@ -7333,6 +7338,19 @@
         }
         _qvRenderer.domElement.className = "nb-qv-3d-canvas";
         _qvRenderer.domElement.setAttribute("aria-label", "Interactive 3D Food Model");
+        _qvRenderer.domElement.addEventListener("webglcontextlost", (ev) => {
+          try { ev.preventDefault(); } catch (_) {}
+          try {
+            const p = _qvActive && _qvActive.product;
+            const host = _qvRenderer && _qvRenderer.domElement ? _qvRenderer.domElement.parentNode : null;
+            if (host) {
+              const fallbackUrl = p && (p.image_url || p.img) ? (p.image_url || p.img) : "./assets/bg/hero-poster.webp";
+              host.innerHTML = `<div class="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center"><img src="${fallbackUrl}" alt="" class="max-h-[200px] w-auto rounded-2xl object-cover shadow-sm"><p class="text-[11px] font-medium text-[#526348]">Hiển thị ảnh 2D (thiết bị đã tạm dừng 3D để giữ ổn định).</p></div>`;
+            }
+          } catch (_) {}
+          if (_qvActive) _qvActive.destroyed = true;
+          _qvRenderer = null;
+        }, false);
 
         if (RoomEnvironment) {
           const pmrem = new THREE.PMREMGenerator(_qvRenderer);
@@ -7413,17 +7431,20 @@
         session.camLerp = null;
         syncAutoSpinButtons(false);
       });
+      const isMobileQv = nbIsMobile3D();
+      if (isMobileQv) {
+        controls.autoRotate = false;
+      }
       syncAutoSpinButtons(controls.autoRotate);
+      const instancedFX = !isMobileQv ? createInstancedAmbientFX(THREE, 16, 4, 1.72, 0.022) : null;
+      if (instancedFX) scene.add(instancedFX.group);
 
-      const instancedFX = createInstancedAmbientFX(THREE, 16, 4, 1.72, 0.022);
-      scene.add(instancedFX.group);
-
-      // Subtle rising GLSL aroma steam on warm pan-seared meals (Salmon, Shrimp, Chicken, Roasted Veggies)
+      // Subtle rising GLSL aroma steam on warm pan-seared meals (disabled on mobile for smooth 30fps)
       const isWarmMeal =
         cls.type === "bowl" &&
         (cls.subtype === "salmon" || cls.subtype === "shrimp" || cls.subtype === "chicken" || cls.subtype === "avocado_veggie");
       const warmSteam =
-        isWarmMeal && !prefersReducedMotion()
+        !isMobileQv && isWarmMeal && !prefersReducedMotion()
           ? createWarmSteamFX(THREE, { width: 1.25, height: 1.08, opacity: 0.31 })
           : null;
       if (warmSteam) {
@@ -7686,12 +7707,12 @@
           Math.abs(session.bounceVel) >= 0.01 ||
           Math.abs(session.bounceOffset) >= 0.005 ||
           hasActiveSlosh;
-        const isLongIdle = !controls.autoRotate && !hasGlbAnim && !isUserActive && qvInteractingUntil > 0 && now > (qvInteractingUntil + 1200);
+        const isLongIdle = !controls.autoRotate && !hasGlbAnim && !isUserActive && qvInteractingUntil > 0 && now > (qvInteractingUntil + (isMobileQv ? 400 : 1200));
         if (isLongIdle && !warmSteam) {
           _qvInTick = false;
           return;
         }
-        const minQvMs = isLongIdle && warmSteam ? 50 : (!isUserActive ? 33 : 0);
+        const minQvMs = isMobileQv ? 33 : (isLongIdle && warmSteam ? 50 : (!isUserActive ? 33 : 0));
         if (minQvMs > 0 && qvLastRenderMs && (now - qvLastRenderMs) < minQvMs) {
           _qvInTick = false;
           session.rafId = requestAnimationFrame(tickQv);
@@ -7734,10 +7755,12 @@
 
         if (!reduced) {
           pivot.position.y = Math.sin(elapsed * 1.45) * 0.03;
-          // Keep ambient particles gracefully clear of close-up camera lens
-          const camDist = camera.position.distanceTo(controls.target);
-          instancedFX.group.visible = camDist > 2.7;
-          if (instancedFX.group.visible) instancedFX.update(elapsed);
+          if (instancedFX) {
+            // Keep ambient particles gracefully clear of close-up camera lens
+            const camDist = camera.position.distanceTo(controls.target);
+            instancedFX.group.visible = camDist > 2.7;
+            if (instancedFX.group.visible) instancedFX.update(elapsed);
+          }
         }
 
         const qvMoodVal = lighting.updateMood(dt, _qvRenderer);
@@ -7786,6 +7809,12 @@
       } catch (_) {}
     } catch (err) {
       console.warn("[NBFood3D] QuickView 3D init error:", err && err.message ? err.message : err);
+      try {
+        if (containerEl) {
+          const fallbackUrl = product && (product.image_url || product.img) ? (product.image_url || product.img) : "./assets/bg/hero-poster.webp";
+          containerEl.innerHTML = `<div class="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center"><img src="${fallbackUrl}" alt="" class="max-h-[200px] w-auto rounded-2xl object-cover shadow-sm"><p class="text-[11px] font-medium text-[#526348]">Hiển thị ảnh 2D (không thể khởi tạo mô hình 3D trên thiết bị này).</p></div>`;
+        }
+      } catch (_) {}
       if (typeof onReady === "function") onReady(false);
     }
   }

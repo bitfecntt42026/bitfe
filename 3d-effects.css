@@ -1959,27 +1959,22 @@ body::after {
 }
 
 /* ============================================================================
-   CHẶNG 2: PowerPoint-Style Scroll Morph Intro Video -> Menu Sheet (60 FPS)
+   CHẶNG 14: Natural Hero Flow (No sticky overlap) & Mobile Smooth Perf
    ============================================================================ */
 .nb-intro-morph-wrap {
   --nb-morph: 0;
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 1;
   padding-bottom: 12px;
 }
 .nb-intro-morph-card {
-  transform-origin: center top;
-  transform: scale(calc(1 - var(--nb-morph, 0) * 0.08));
-  border-radius: calc(var(--nb-morph, 0) * 28px);
-  opacity: calc(1 - var(--nb-morph, 0) * 0.25);
-  will-change: transform, opacity, border-radius;
-  transition: border-radius 120ms linear;
+  border-radius: 24px;
+  transform: none;
+  opacity: 1;
 }
 .nb-intro-morph-text {
-  opacity: calc(1 - var(--nb-morph, 0) * 0.65);
-  transform: translateY(calc(var(--nb-morph, 0) * -16px));
-  will-change: transform, opacity;
+  transform: none;
+  opacity: 1;
 }
 .nb-menu-morph-sheet {
   --nb-morph: 1;
@@ -1989,17 +1984,104 @@ body::after {
   border-radius: 28px 28px 0 0;
   padding-top: 14px;
   box-shadow: 0 -14px 36px -24px rgba(23, 55, 39, 0.14);
-  transform-origin: center top;
-  transform: translateY(calc((1 - var(--nb-morph, 1)) * 16px)) scale(calc(0.96 + var(--nb-morph, 1) * 0.04));
-  will-change: transform;
+  transform: none;
+}
+@media (min-width: 1024px) {
+  .nb-intro-morph-card {
+    transform-origin: center top;
+    transform: scale(calc(1 - var(--nb-morph, 0) * 0.03));
+    border-radius: calc(20px + var(--nb-morph, 0) * 8px);
+    transition: border-radius 120ms linear;
+  }
+  .nb-intro-morph-text {
+    transform: translateY(calc(var(--nb-morph, 0) * -6px));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nb-intro-morph-wrap { position: static; }
+  .nb-intro-morph-wrap { position: relative; }
   .nb-intro-morph-card,
   .nb-intro-morph-text,
   .nb-menu-morph-sheet {
     transform: none !important;
     opacity: 1 !important;
+  }
+}
+
+/* Mobile (< 768px) GPU & Touch Optimization */
+@media (max-width: 767px) {
+  .nb-intro-morph-wrap,
+  .nb-intro-morph-card,
+  .nb-intro-morph-text,
+  .nb-menu-morph-sheet {
+    will-change: auto !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  /* Disable heavy GPU backdrop-filter on mobile, keep clean bright translucent surface */
+  header,
+  .nb-site-header,
+  .nb-hero-glass-panel,
+  .nb-glass-card,
+  .nb-pill-3d,
+  .nb-faq-bg-section,
+  .nb-menu-morph-sheet,
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .nb-hero-glass-panel,
+  .nb-glass-card {
+    background-color: rgba(255, 255, 255, 0.94) !important;
+  }
+  header.sticky,
+  .nb-site-header {
+    background-color: rgba(255, 255, 255, 0.96) !important;
+  }
+
+  /* Disable 3D tilt / magnetic hover overhead on touch devices */
+  .nb-tilt-card,
+  .nb-tilt-card:hover,
+  [data-nb-magnetic],
+  [data-nb-magnetic]:hover,
+  .nb-tactile-btn:hover,
+  .nb-tactile-btn-light:hover {
+    transform: none !important;
+    will-change: auto !important;
+  }
+  .nb-tilt-glare-wrap,
+  .nb-tilt-glare {
+    display: none !important;
+  }
+
+  /* Hero static poster on mobile (no autoplay video) */
+  #nbHeroBgVideo {
+    display: none !important;
+  }
+  .nb-hero-video-wrap {
+    background: url("./assets/bg/hero-poster.webp") center/cover no-repeat #eef4eb;
+  }
+
+  /* Hide homepage background WebGL canvases on mobile; show crisp 2D fallbacks */
+  #nbHeroFoodCanvas,
+  #nbHeroCanvas,
+  #nbCombo3dCanvas {
+    display: none !important;
+  }
+  .nb-hero-food-stage .nb-hero-food-fallback {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    position: relative !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .nb-combo-3d-stage {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 12px !important;
   }
 }
 

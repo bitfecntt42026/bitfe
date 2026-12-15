@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215t");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215u");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215t");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215u");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215t")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215u")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215t")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215u")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215t")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215u")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215t`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215u`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1715,6 +1715,14 @@
           <!-- Khay thực phẩm 3D tương tác (Woven Rattan / Oak Tray với spring drop-bounce physics) -->
           <div id="nbCombo3dStage" class="nb-combo-3d-stage">
             <canvas id="nbCombo3dCanvas" class="nb-combo-3d-canvas" aria-label="Interactive 3D Smart Combo Tray"></canvas>
+            <div class="flex md:hidden items-center justify-center gap-2.5 py-2 pt-8">
+              ${activeCombo.items.slice(0, 3).map(p => `
+                <div class="w-24 shrink-0 text-center">
+                  <img src="${imgSrc(p, 'thumb')}" alt="${pname(p)}" loading="lazy" decoding="async" class="mx-auto size-20 rounded-2xl object-cover border border-white shadow-sm">
+                  <p class="mt-1 text-[10px] font-semibold text-[#234d38] truncate">${pname(p)}</p>
+                </div>
+              `).join("")}
+            </div>
             <div class="pointer-events-none absolute inset-x-3 top-2.5 z-10 flex items-center justify-between gap-2">
               <div class="min-w-0 inline-flex items-center gap-1.5 rounded-full bg-[#234d38] px-3 py-1 text-[11px] font-bold text-white shadow-md">
                 <span class="size-2 shrink-0 rounded-full bg-[#86efac] animate-pulse"></span>
@@ -2123,7 +2131,7 @@
       const wrap = document.getElementById("nbIntroMorphWrap");
       const sheet = document.getElementById("nbMenuMorphPanel");
       if (!wrap && !sheet) return;
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (window.innerWidth < 1024 || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
         if (wrap) wrap.style.setProperty("--nb-morph", "0");
         if (sheet) sheet.style.setProperty("--nb-morph", "1");
         return;
@@ -2171,7 +2179,10 @@
           if (replayBtn) replayBtn.classList.remove("hidden");
         });
       }
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const isMobileVideo = window.innerWidth < 768 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      if (isMobileVideo || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+        vid.removeAttribute("autoplay");
+        vid.preload = "none";
         try { vid.pause(); } catch (_) {}
         return;
       }
@@ -2189,9 +2200,10 @@
       }
     }
 
-    let _nbFridgeChefWaitTimer = null;
+    let _nbFridgeChefDirectPromise = null;
+    let _nbFridgeChefBusy = false;
     window.nbTriggerFridgeChef = function (btnEl) {
-      const btn = btnEl || document.getElementById("nbTopFridgeChefBtn");
+      const btn = btnEl || document.getElementById("nbTopFridgeChefBtn") || document.getElementById("nbOpenFridgeChefBtn");
       if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
         window.NBM2.openFridgeChef();
         return;
@@ -2200,31 +2212,44 @@
         window.nbOpenFridgeChef();
         return;
       }
+      if (_nbFridgeChefBusy) return;
+      _nbFridgeChefBusy = true;
       if (btn) btn.setAttribute("aria-busy", "true");
-      if (_nbFridgeChefWaitTimer) return;
-      let tries = 0;
-      _nbFridgeChefWaitTimer = setInterval(() => {
-        tries++;
-        if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
-          clearInterval(_nbFridgeChefWaitTimer);
-          _nbFridgeChefWaitTimer = null;
+      if (!_nbFridgeChefDirectPromise) {
+        _nbFridgeChefDirectPromise = nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215u")
+          .catch((err) => {
+            _nbFridgeChefDirectPromise = null;
+            throw err;
+          });
+      }
+      _nbFridgeChefDirectPromise
+        .then(() => {
+          _nbFridgeChefBusy = false;
           if (btn) btn.removeAttribute("aria-busy");
-          window.NBM2.openFridgeChef();
-        } else if (typeof window.nbOpenFridgeChef === "function") {
-          clearInterval(_nbFridgeChefWaitTimer);
-          _nbFridgeChefWaitTimer = null;
-          if (btn) btn.removeAttribute("aria-busy");
-          window.nbOpenFridgeChef();
-        } else if (tries >= 150) {
-          clearInterval(_nbFridgeChefWaitTimer);
-          _nbFridgeChefWaitTimer = null;
+          if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
+            window.NBM2.openFridgeChef();
+          } else if (typeof window.nbOpenFridgeChef === "function") {
+            window.nbOpenFridgeChef();
+          }
+        })
+        .catch(() => {
+          _nbFridgeChefBusy = false;
           if (btn) btn.removeAttribute("aria-busy");
           if (typeof window.showToast === "function") {
-            window.showToast(tr("Đầu bếp AI đang tải, bạn thử bấm lại sau giây lát nhé.", "AI Chef is still loading, please try again in a moment.", "AI 大厨正在加载，请稍后再试。", "AI 셰프가 로딩 중입니다. 잠시 후 다시 시도해 주세요.", "AIシェフを読み込み中です。少々お待ちください。"), "info");
+            window.showToast(tr("Không thể tải Đầu bếp AI, bạn thử bấm lại nhé.", "Could not load AI Chef, please try again.", "无法加载 AI 大厨，请重试。", "AI 셰프를 불러올 수 없습니다. 다시 시도해 주세요.", "AIシェフを読み込めませんでした。もう一度お試しください。"), "error");
           }
-        }
-      }, 40);
+        });
     };
+
+    if (!window._nbFridgeChefDelegationBound) {
+      window._nbFridgeChefDelegationBound = true;
+      document.addEventListener("click", (e) => {
+        const target = e.target && e.target.closest ? e.target.closest("#nbTopFridgeChefBtn, #nbOpenFridgeChefBtn") : null;
+        if (!target) return;
+        e.preventDefault();
+        window.nbTriggerFridgeChef(target);
+      });
+    }
 
     function renderShop() {
       const filtered = getFilteredProducts();
@@ -2390,7 +2415,7 @@
             </h2>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button id="nbTopFridgeChefBtn" type="button" onclick="window.nbTriggerFridgeChef(this)"
+            <button id="nbTopFridgeChefBtn" type="button"
                     class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#16a34a] to-[#ea580c] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer whitespace-nowrap">
               🍳 <span>${tr("Đầu bếp AI", "AI Chef", "AI 冰箱大厨", "AI 셰프", "AIシェフ")}</span>
             </button>

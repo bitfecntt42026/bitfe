@@ -489,3 +489,17 @@
 - **P1 (`396e217`) — Check 7, Check 13 & Check 2**: Tách triệt để Hồ sơ dị ứng & Dock cá nhân hóa khỏi Seller/Staff (`nbIsStaffOrSeller()`), dọn `State.health` khi đổi/đăng xuất tài khoản, làm rõ nhãn khai báo dị ứng sản phẩm (`ed_al_declared`) và tách nút xóa đánh giá khách. Hiển thị badge tồn kho 4 trạng thái (icon + chữ) trên mọi thẻ/QuickView/Detail/QuickBag, chặn vượt tồn kho (không kẹp ngầm, toast vàng 5 ngôn ngữ, `disabled` nút `+`). Nâng cấp `supabase/functions/nb-ai-nutrition/index.ts` (hội thoại đa lượt `contents`, `diary_today`, catalog đầy đủ) và `buildSmartAiReply()` (đa ý định, phủ định, ràng buộc số, ngữ cảnh nối tiếp) + chip lọc nhanh AI Vision ngoại tuyến.
 - **P2–P3 (`999e3e2` + Chặng 4) — Check 5, UI/UX & QA Automation**: Tắt `shadowMap.enabled` / `antialias` trên Mobile/máy yếu, giảm mật độ `InstancedMesh`, thêm FPS Watchdog (`nbRecordFrameTime`), hạ procedural `CanvasTexture` xuống `<= 512px` trên Mobile trong `markSharedTex`, `touch-action: pan-y` trên 3 vùng 3D, vùng chạm `44×44px` (`pointer: coarse`), checkbox `>= 24×24px`, header `40px` lưới 8pt, `prefers-reduced-transparency`, đồng bộ `?v=20261214a` (kể cả `media-manifest.json`), và thêm [scripts/qa-check.mjs](scripts/qa-check.mjs).
 - **Kiểm tra tự động**: `./build-css.sh` (`104K`) + `node scripts/qa-check.mjs` PASS toàn bộ (11/11 JS, 4/4 JSON, i18n parity `1049`, `?v=20261214a`, bất biến 3D/VietQR/URL, UTF-8 no BOM, 0 `console.log`).
+
+---
+
+## Chặng 14 (`?v=20261215u`, 2026-12-15) — Fix đè giao diện Hero, Tối ưu mượt Mobile & Đầu bếp AI mở ngay lần bấm đầu
+- **Hết đè giao diện (`3d-effects.css`, `app-core.js`)**: Gỡ `position: sticky; top: 0` trên `.nb-intro-morph-wrap` (đổi sang `position: relative; z-index: 1`), bỏ `will-change` và scroll morph `transform/opacity` trên `< 1024px`. Trong `nbInitHeroMorphScroll()`, bỏ gắn listener `scroll` trên màn hình `< 1024px`. Giữ hiệu ứng nhẹ không chồng đè trên Desktop `>= 1024px`.
+- **Chống lag & ổn định 3D trên Mobile (`3d-effects.css`, `app-core.js`, `food-3d-viewer.js`)**:
+  - Thêm `@media (max-width: 767px)` tắt `backdrop-filter` nặng GPU (thay bằng nền sáng sạch `rgba(255, 255, 255, 0.94)`), tắt hover 3D tilt/magnetic trên cảm ứng.
+  - Không autoplay video nền `#nbHeroBgVideo` trên mobile (hiển thị ảnh poster `./assets/bg/hero-poster.webp`).
+  - Không tự khởi tạo 2 WebGL context nền (`mountHeroShowcase`, `mountComboTray`) trên mobile/`pointer: coarse`; hiển thị ảnh món ăn 2D sắc nét (`.nb-hero-food-fallback` + lưới ảnh Smart Combos).
+  - Trong Quick View 3D 360° trên mobile: dùng duy nhất `_qvRenderer` với `pixelRatio = 1`, tắt `antialias`, `shadowMap`, `instancedFX`, `warmSteam`, `autoRotate`; giới hạn ~30fps và dừng `requestAnimationFrame` khi idle. Bổ sung fallback ảnh 2D êm khi `webglcontextlost` hoặc lỗi khởi tạo `.glb`.
+- **Nút "🍳 Đầu bếp AI" (`app-core.js`, `features/nb-shop-ux.js`)**: Gỡ inline `onclick` trùng trên `#nbTopFridgeChefBtn` & `#nbOpenFridgeChefBtn`, dùng duy nhất event delegation cấp `document`. Nếu `nb-fridge-chef.js` chưa nạp, `window.nbTriggerFridgeChef()` tự nạp trực tiếp `./features/nb-fridge-chef.js?v=20261215u` và mở modal ngay khi tải xong.
+- **Đồng bộ cache-busting & Backend**: Nâng `?v=20261215u` đồng bộ trên `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`. Không thay đổi Supabase backend / Edge Function.
+- **QA tự động**: `./build-css.sh` (`107K`) + `node scripts/qa-check.mjs` PASS **27/27** (0 failed).
+
