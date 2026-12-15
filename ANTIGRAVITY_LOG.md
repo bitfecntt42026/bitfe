@@ -511,4 +511,12 @@
 - **Chặn tải trước `hero-bg.mp4` trên Mobile (`app-core.js`)**: Khi `window.innerWidth < 768` hoặc `pointer: coarse`, render trực tiếp `<img src="./assets/bg/hero-poster.webp">` thay cho `<video preload="auto">` và ẩn nút điều khiển video nền, đảm bảo 0 request `hero-bg.mp4` trên điện thoại.
 - **Đồng bộ & QA**: Nâng `?v=20261215v`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 16 (`?v=20261215w`, 2026-12-15) — Ẩn nút 3D khi fallback 2D & Chắc chắn 100% nút Đầu bếp AI
+- **Chẩn đoán & gia cố `#nbTopFridgeChefBtn` (`app-core.js`, `features/nb-fridge-chef.js`)**: Kiểm tra thực tế qua CDP (`elementFromPoint` & `Input.dispatchMouseEvent`) xác nhận tâm nút không bị che và mở modal ở lần bấm đầu. Bổ sung lắng nghe sự kiện `click` ở pha **capture** (`true`), thêm bộ tự nhả cờ `_nbFridgeChefBusy` sau 5s chống kẹt nếu bấm khi script đang nạp, và đặt `zIndex = 70` + bảo đảm gắn `document.body` trong `openFridgeChef()`.
+- **Làm sạch giao diện fallback 2D khi WebGL lỗi/không hỗ trợ (`app-core.js`)**: Thêm `nbSet3dControlsVisible(pane3d, visible)` để tự động ẩn toàn bộ cụm điều khiển chỉ dành cho 3D (`.nb-qv-controls`, `.nb-qv-hotspots`, `.nb-qv-presets`, `#nbQvMoodWrap`, `[data-nb-3d-only]`) khi `nbRender3dFallback2d()` kích hoạt — đảm bảo dòng chú thích *Chế độ Ảnh 2D* hiển thị trọn vẹn, không bị nút 3D che đè, và tự khôi phục khi mở lại chế độ 3D trên thiết bị có WebGL.
+- **Đồng bộ & QA**: Nâng `?v=20261215w`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 

@@ -248,7 +248,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215v")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215w")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {

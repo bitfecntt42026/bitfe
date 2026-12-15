@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215v");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215w");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215v");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215w");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215v")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215w")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215v")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215w")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215v")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215w")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215v`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215w`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2202,6 +2202,7 @@
 
     let _nbFridgeChefDirectPromise = null;
     let _nbFridgeChefBusy = false;
+    let _nbFridgeChefBusySince = 0;
     function nbWaitForOpenFridgeChef(maxMs) {
       return new Promise((resolve, reject) => {
         if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
@@ -2250,8 +2251,9 @@
         window.nbOpenFridgeChef();
         return;
       }
-      if (_nbFridgeChefBusy) return;
+      if (_nbFridgeChefBusy && (Date.now() - _nbFridgeChefBusySince) < 5000) return;
       _nbFridgeChefBusy = true;
+      _nbFridgeChefBusySince = Date.now();
       if (btn) btn.setAttribute("aria-busy", "true");
       if (!_nbFridgeChefDirectPromise) {
         _nbFridgeChefDirectPromise = nbWaitForNbm2(4000)
@@ -2263,7 +2265,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215v")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215w")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2297,7 +2299,7 @@
         if (!target) return;
         e.preventDefault();
         window.nbTriggerFridgeChef(target);
-      });
+      }, true);
     }
 
     function renderShop() {
@@ -2847,7 +2849,7 @@
                     <span>${tr("Đang dựng mô hình 3D...", "Building 3D food model...", "正在生成 3D 美食模型...", "3D 푸드 모델 생성 중...", "3Dフードモデル生成中...")}</span>
                   </div>
                 </div>
-                <div class="absolute right-3 top-3 z-10">
+                <div data-nb-3d-only class="absolute right-3 top-3 z-10">
                   ${nbRenderMoodToggleBtn("detail")}
                 </div>
                 <div id="nbDetailHotspotsLayer" class="nb-qv-hotspots">
@@ -4746,24 +4748,34 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         if (paneVideo) paneVideo.classList.add("hidden");
         pane3d.classList.remove("hidden");
         const viewport = document.getElementById("nbQv3dViewport");
+    function nbSet3dControlsVisible(pane3d, visible) {
+      if (!pane3d) return;
+      pane3d.querySelectorAll(".nb-qv-controls, .nb-qv-hotspots, .nb-qv-presets, #nbQvMoodWrap, [data-nb-3d-only]").forEach((el) => {
+        el.classList.toggle("hidden", !visible);
+      });
+    }
+
     function nbRender3dFallback2d(viewport, p, switchFnName, isLoadError) {
       if (!viewport || !viewport.isConnected || !p) return;
+      const pane3d = viewport.closest("#nbQvPane3d, #nbDetailPane3d");
+      nbSet3dControlsVisible(pane3d, false);
       const src = imgSrc(p, "card");
       const alt = esc(pname(p));
       const note = isLoadError
         ? tr("Không thể tải trình xem 3D — đang hiển thị Ảnh 2D.", "Could not load 3D viewer — showing 2D Photo.", "无法加载 3D 视图 — 已切换为 2D 图片。", "3D 뷰어를 불러올 수 없어 2D 사진으로 표시합니다.", "3Dビューアーを読み込めないため2D写真を表示しています。")
-        : tr("Thiết bị chưa hỗ trợ WebGL — đang hiển thị Ảnh 2D.", "WebGL unavailable — showing 2D Photo.", "设备暂不支持 WebGL — 已切换为 2D 图片。", "WebGL 미지원 기기 — 2D 사진으로 표시합니다.", "WebGL非対応 — 2D写真を表示しています。");
-      const btnLabel = tr("Ảnh 2D", "2D Photo", "2D 图片", "2D 사진", "2D写真");
+        : tr("Chế độ Ảnh 2D (WebGL không khả dụng).", "2D Photo mode (WebGL unavailable).", "2D 图片模式（WebGL 不可用）。", "2D 사진 모드 (WebGL 미지원).", "2D写真モード（WebGL非対応）。");
+      const btnLabel = tr("Tab Ảnh 2D", "2D Tab", "2D 标签", "2D 탭", "2Dタブ");
       viewport.innerHTML = `
-        <div class="relative w-full h-full flex items-center justify-center p-3">
-          <img src="${esc(src)}" alt="${alt}" class="h-full w-full object-contain rounded-xl">
-          <div class="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#dce2d4] bg-white/92 px-3 py-1.5 text-[11px] text-[#3c4d35] shadow-xs">
-            <span class="truncate">${note}</span>
+        <div class="relative w-full h-full flex flex-col items-center justify-center p-3 pb-12">
+          <img src="${esc(src)}" alt="${alt}" class="max-h-full max-w-full h-full w-full object-contain rounded-xl">
+          <div class="absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#dce2d4] bg-white/95 px-3 py-1.5 text-[11px] text-[#3c4d35] shadow-xs">
+            <span class="truncate font-medium">${note}</span>
             <button type="button" onclick="${switchFnName}('2d')" class="shrink-0 rounded-lg bg-[#e8f5e9] px-2.5 py-1 font-bold text-[#173727] hover:bg-[#d1fae5] cursor-pointer">${btnLabel}</button>
           </div>
         </div>`;
     }
 
+    nbSet3dControlsVisible(pane3d, true);
     const mountQv3d = () => {
           if (!viewport || !viewport.isConnected || State.quickViewMode !== "3d") return;
           if (window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {
@@ -4847,6 +4859,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         const viewport = document.getElementById("nbDetail3dViewport");
         const panelEl = document.getElementById("nbDetail3dPanel");
         const hotspotLayerEl = document.getElementById("nbDetailHotspotsLayer");
+        nbSet3dControlsVisible(pane3d, true);
         const mountDetail3d = () => {
           if (!viewport || !viewport.isConnected || !p || State.detailViewMode !== "3d") return;
           if (window.NBFood3D && typeof window.NBFood3D.mountQuickView3D === "function") {

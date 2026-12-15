@@ -1467,6 +1467,11 @@
     fcState.open = true;
     document.addEventListener("keydown", onKeyDown);
     renderModal();
+    const root = document.getElementById("nbFridgeChefModal");
+    if (root) {
+      if (!root.isConnected) document.body.appendChild(root);
+      root.style.zIndex = "70";
+    }
     if (typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
   }
 
