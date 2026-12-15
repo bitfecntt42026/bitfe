@@ -18,6 +18,7 @@ supabase/.temp/
 supabase/.branches/
 
 # Local backup snapshots (kept on disk / Google Drive, not in git)
+*.zip
 _backup_daily/
 _backup_overnight/
 _backup_pre_perf/
