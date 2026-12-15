@@ -59,6 +59,16 @@
     }
   }
 
+  let _nbIsScrolling = false;
+  let _nbScrollIdleTimer = null;
+  if (typeof window !== "undefined") {
+    window.addEventListener("scroll", () => {
+      _nbIsScrolling = true;
+      if (_nbScrollIdleTimer) clearTimeout(_nbScrollIdleTimer);
+      _nbScrollIdleTimer = setTimeout(() => { _nbIsScrolling = false; }, 150);
+    }, { passive: true });
+  }
+
   function mountHero() {
     const heroEl = document.getElementById("nbHero3d");
     if (!heroEl) {
@@ -67,7 +77,7 @@
     }
     if (_heroParallaxSession && _heroParallaxSession.heroEl === heroEl) return;
     unmountHero();
-    if (!isFinePointer() || prefersReducedMotion()) return;
+    if (window.innerWidth < 768 || !isFinePointer() || prefersReducedMotion()) return;
 
     const session = { heroEl };
     let cachedHeroRect = null;
@@ -75,6 +85,7 @@
     window.addEventListener("scroll", session.onInvalidateRect, { passive: true });
     window.addEventListener("resize", session.onInvalidateRect, { passive: true });
     session.onPointerMove = (e) => {
+      if (_nbIsScrolling) return;
       const rect = cachedHeroRect || (cachedHeroRect = heroEl.getBoundingClientRect());
       if (!rect.width || !rect.height) return;
       const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width) * 2 - 1));
@@ -312,10 +323,12 @@
       }
     };
 
+    if (window.innerWidth < 768 || !isFinePointer()) return;
+
     document.addEventListener(
       "pointermove",
       (e) => {
-        if (e.pointerType !== "mouse" || isEcoMode() || !isFinePointer() || prefersReducedMotion()) {
+        if (_nbIsScrolling || e.pointerType !== "mouse" || isEcoMode() || !isFinePointer() || prefersReducedMotion()) {
           if (_currentHoveredCard || _activeMagBtn) releaseHover();
           return;
         }

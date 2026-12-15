@@ -61,8 +61,6 @@
 /* Sticky Glass Header Dynamic Scroll Depth */
 header.nb-header-scrolled {
   background-color: rgba(250, 250, 245, 0.88) !important;
-  backdrop-filter: blur(10px) saturate(1.18) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(1.18) !important;
   border-bottom-color: rgba(35, 77, 56, 0.16) !important;
   box-shadow:
     inset 0 -1px 0 rgba(255, 255, 255, 0.65),
@@ -107,8 +105,6 @@ header.nb-header-scrolled {
 
 .nb-glass-card {
   background: var(--nb-glass-bg);
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
   border: 1px solid var(--nb-glass-rim);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -372,8 +368,6 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
 .nb-spatial-ring-card {
   position: relative;
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 249, 242, 0.86) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(35, 77, 56, 0.15);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
@@ -513,7 +507,7 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
     inset -8px -12px 24px rgba(23, 55, 39, 0.12),
     inset 6px 8px 16px rgba(255, 255, 255, 0.85),
     0 20px 36px -14px rgba(35, 77, 56, 0.2);
-  animation: nbOrbFloat 8s ease-in-out infinite;
+  animation: none;
 }
 
 .nb-orb-3d--citrus {
@@ -527,7 +521,7 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
     inset -6px -8px 18px rgba(234, 88, 12, 0.14),
     inset 4px 6px 12px rgba(255, 255, 255, 0.88),
     0 16px 28px -12px rgba(234, 88, 12, 0.22);
-  animation: nbOrbFloat 10s ease-in-out -3s infinite;
+  animation: none;
 }
 
 .nb-orb-3d--dew {
@@ -540,7 +534,7 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
   box-shadow:
     inset 3px 4px 10px rgba(255, 255, 255, 0.95),
     0 12px 22px -10px rgba(35, 77, 56, 0.16);
-  animation: nbOrbFloat 7.5s ease-in-out -1.5s infinite;
+  animation: none;
 }
 
 @keyframes nbOrbFloat {
@@ -622,8 +616,6 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
 /* Hero Right Floating Spatial Showcase Card */
 .nb-hero-showcase-card {
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(244, 249, 242, 0.78) 100%);
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
@@ -698,7 +690,6 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
   transform-style: preserve-3d;
 }
 .nb-tilt-card.nb-tilting {
-  will-change: transform;
   border-color: rgba(35, 77, 56, 0.42);
   box-shadow:
     var(--nb-sh-x) var(--nb-sh-y) 34px -10px rgba(23, 55, 39, 0.25),
@@ -942,7 +933,6 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
   opacity: 0;
   transition: opacity 0.24s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
-  will-change: transform, opacity;
 }
 
 .nb-qv-hotspot-pill:hover {
@@ -1030,7 +1020,6 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
 .nb-qv-card-3d {
   position: relative;
   transform-style: preserve-3d;
-  will-change: transform;
   --nb-qv-rx: 0deg;
   --nb-qv-ry: 0deg;
   --nb-qv-gx: 50%;
@@ -1198,7 +1187,6 @@ model-viewer.nb-model-viewer {
   box-shadow:
     0 12px 24px -6px rgba(23, 55, 39, 0.36),
     0 0 0 3px rgba(234, 88, 12, 0.25);
-  will-change: transform, opacity;
   transform-style: preserve-3d;
 }
 
@@ -1291,7 +1279,6 @@ model-viewer.nb-model-viewer {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s ease, background 0.45s ease;
-  will-change: transform, opacity;
   z-index: 30;
 }
 
@@ -1497,7 +1484,6 @@ header.nb-header-scrolled.nb-header-golden {
   .nb-card-hover.nb-tilt-card:hover {
     transform: none !important;
     transform-style: flat !important;
-    will-change: auto;
   }
   .nb-tilt-glare-wrap {
     display: none !important;
@@ -1684,7 +1670,6 @@ header.nb-header-scrolled.nb-header-golden {
     animation: none !important;
     transform: none !important;
     transition: none !important;
-    will-change: auto !important;
   }
   .nb-reveal-3d {
     opacity: 1 !important;
@@ -1861,8 +1846,6 @@ body::after {
   border-radius: 1.5rem;
   border: 1px solid rgba(255, 255, 255, 0.85);
   background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 12px 30px -16px rgba(23, 55, 39, 0.18);
 }
 .nb-page-hero-banner > * {
@@ -1915,8 +1898,6 @@ body::after {
 }
 .nb-hero-glass-panel {
   background: rgba(250, 250, 245, 0.76);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: 1.5rem;
   box-shadow: 0 18px 40px -22px rgba(18, 42, 30, 0.42);
@@ -2018,7 +1999,6 @@ body::after {
   .nb-intro-morph-card,
   .nb-intro-morph-text,
   .nb-menu-morph-sheet {
-    will-change: auto !important;
     transform: none !important;
     opacity: 1 !important;
   }
@@ -2052,7 +2032,6 @@ body::after {
   .nb-tactile-btn:hover,
   .nb-tactile-btn-light:hover {
     transform: none !important;
-    will-change: auto !important;
   }
   .nb-tilt-glare-wrap,
   .nb-tilt-glare {
@@ -2121,4 +2100,24 @@ body::after {
 }
 .nb-faq-bg-section #nbPolicyFaqList {
   background: rgba(250, 251, 247, 0.92);
+}
+
+/* ============================================================================
+   CHẶNG 18: GPU & Content-Visibility Optimization (PC + Mobile)
+   ============================================================================ */
+.nb-glass-card,
+.nb-hero-glass-panel,
+.nb-hero-showcase-card,
+.nb-pill-3d,
+.nb-page-hero-banner {
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#nbShopDefaultCarousels,
+#nbPromoBannerBox,
+.nb-tilt-card,
+footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
 }

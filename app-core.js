@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215x");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215y");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215x");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215y");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215x")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215y")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -75,6 +75,32 @@
     }
     window.nbEnsureNutritionAi = nbEnsureNutritionAi;
 
+    let _nbCheckoutFlowLoaded = false;
+    let _nbCheckoutFlowPromise = null;
+    function nbEnsureCheckoutFlow() {
+      if (_nbCheckoutFlowLoaded || window.__nbCheckoutFlowLoaded) {
+        _nbCheckoutFlowLoaded = true;
+        return Promise.resolve(true);
+      }
+      if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215y")
+        .then(() => {
+          _nbCheckoutFlowLoaded = true;
+          window.__nbCheckoutFlowLoaded = true;
+          const r = typeof State !== "undefined" ? State.route : "";
+          if (["cart", "checkout", "orders", "account"].includes(r) && typeof window.renderAll === "function") {
+            try { window.renderAll(); } catch (_) {}
+          }
+          return true;
+        })
+        .catch((err) => {
+          _nbCheckoutFlowPromise = null;
+          throw err;
+        });
+      return _nbCheckoutFlowPromise;
+    }
+    window.nbEnsureCheckoutFlow = nbEnsureCheckoutFlow;
+
     let _nb3dViewerLoaded = false;
     let _nb3dViewerPromise = null;
     function nbEnsure3dViewer() {
@@ -83,7 +109,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215x")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215y")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +130,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215x")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215y")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +768,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215x`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215y`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -869,7 +895,11 @@
       if (s.includes("images.unsplash.com")) {
         const base = s.split("?")[0];
         if (size === 'thumb') return `${base}?auto=format&fit=crop&w=160&q=75`;
-        if (size === 'card') return `${base}?auto=format&fit=crop&w=500&q=80`;
+        if (size === 'card') {
+          return (typeof window !== "undefined" && window.innerWidth < 768)
+            ? `${base}?auto=format&fit=crop&w=360&q=75`
+            : `${base}?auto=format&fit=crop&w=500&q=80`;
+        }
         if (size === 'detail') return `${base}?auto=format&fit=crop&w=900&q=85`;
       }
       return s;
@@ -2265,7 +2295,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215x")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215y")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -7255,6 +7285,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const sellerReady = nbSellerRoute(route) ? nbEnsureSellerOps() : null;
       if (["diary", "advice", "account", "policy", "cart"].includes(route)) {
         nbEnsureNutritionAi().catch(() => {});
+      }
+      if (["cart", "checkout", "orders", "account"].includes(route)) {
+        nbEnsureCheckoutFlow().catch(() => {});
       }
       State.route = route;
       if (route === "detail" && param !== null) {

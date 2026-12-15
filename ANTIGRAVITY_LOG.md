@@ -526,6 +526,25 @@
 - **Nút Chat nổi Mobile (`app-core.js`)**: Thu gọn về `44px × 44px` (`size-11`), đặt `right-3` (`12px`) và `bottom-[76px]` cách rõ thanh điều hướng đáy.
 - **Đồng bộ & QA**: Nâng `?v=20261215x`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 18 (`?v=20261215y`, 2026-12-15) — Đại phẫu hiệu năng toàn diện PC & Mobile
+- **WebGL 3D & On-Demand Rendering (`food-3d-viewer.js`)**: Tắt hẳn `#nbHeroCanvas` (`mountHeroCaustics`), gỡ `PMREMGenerator`/`RoomEnvironment` khỏi Hero Showcase & Smart Combos (chỉ cache 1 envMap duy nhất trên PC mạnh ở Quick View), tắt `transmission` 2-pass (dùng `transmission: 0, transparent: true, opacity: 0.44–0.48, roughness: 0.12`), tạm dừng vòng lặp WebGL rAF khi đang cuộn trang (`_nb3dScrolling`, debounce 150ms), và nối `webglcontextlost` thẳng vào `onReady(false)` -> `nbRender3dFallback2d()`.
+- **GPU Compositor (`3d-effects.css`, `index.html`)**: Gỡ `24/24` lớp `backdrop-filter: blur` và `9/9` `will-change` tĩnh trong `3d-effects.css` (chỉ giữ `lg:backdrop-blur-xs` trên `<header>` Desktop `>= 1024px`), tắt animation vô hạn trang trí, thêm `content-visibility: auto; contain-intrinsic-size: auto 340px` cho các khối ngoài viewport đầu tiên.
+- **Cuộn mượt & Băng thông (`3d-engine.js`, `app-core.js`, `index.html`, `assets/media-manifest.json`)**: Chặn hoàn toàn `pointermove`/Tilt/Magnetic trên thiết bị `< 768px` / cảm ứng và tạm dừng khi `_nbIsScrolling` trên Desktop; chuyển `features/nb-checkout-flow.js` (`113 KB`) sang lazy-load qua `nbEnsureCheckoutFlow()`; tối ưu ảnh Mobile `safeImgUrl()` xuống `w=360&q=75`; xóa bỏ `assets/bg/hero-bg.mp4` & `assets/bg/hero-poster.webp` không còn dùng.
+
+| Hạng mục | Trước Chặng 18 | Sau Chặng 18 (`?v=20261215y`) |
+|---|---|---|
+| JS tải lúc boot `#/` | Có `nb-checkout-flow.js` (+113 KB) | **Giảm 113 KB** (lazy-load qua `nbEnsureCheckoutFlow()`) |
+| `backdrop-filter: blur` trong `3d-effects.css` | 24 lớp | **0 lớp** (chỉ giữ `lg:backdrop-blur-xs` ở `<header>` Desktop) |
+| `will-change` tĩnh trong `3d-effects.css` | 9 lớp | **0 lớp** |
+| WebGL context `#nbHeroCanvas` (PC/Mobile) | 1 context caustics | **0 context** (tắt hẳn) |
+| `PMREMGenerator` / `transmission` 2-pass | 3 chỗ / 2 vật liệu | **0** ở Hero & Combo / **0** 2-pass `transmission` |
+| File nền thừa (`hero-bg.mp4`, `hero-poster.webp`) | Còn trong `assets/bg/` | **Đã xóa sạch** khỏi repo & manifest |
+
+- **Đồng bộ & QA**: Nâng `?v=20261215y`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
 

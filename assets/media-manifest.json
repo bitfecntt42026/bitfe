@@ -1,6 +1,6 @@
 {
-  "heroVideo": "./assets/bg/hero-bg.mp4",
-  "heroPoster": "./assets/bg/hero-poster.webp",
+  "heroVideo": "",
+  "heroPoster": "",
   "heroModel": "",
   "models": {
     "1": "./assets/models/product-1.glb",

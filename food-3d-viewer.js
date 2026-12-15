@@ -248,7 +248,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215x")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215y")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -814,7 +814,24 @@
     if (s.renderer) { try { s.renderer.dispose(); } catch (_) {} }
   }
 
-  function mountHeroCaustics(THREE) {
+  function mountHeroCaustics() {
+    // Stage 18: Disabled #nbHeroCanvas caustics WebGLRenderer on both PC & Mobile
+    // (Hero uses clean organic gradient + farm-meadow background with 0 extra WebGL context).
+    unmountHeroCaustics();
+    return false;
+  }
+
+  let _nb3dScrolling = false;
+  let _nb3dScrollTimer = null;
+  if (typeof window !== "undefined") {
+    window.addEventListener("scroll", () => {
+      _nb3dScrolling = true;
+      if (_nb3dScrollTimer) clearTimeout(_nb3dScrollTimer);
+      _nb3dScrollTimer = setTimeout(() => { _nb3dScrolling = false; }, 150);
+    }, { passive: true });
+  }
+
+  function _mountHeroCausticsLegacy(THREE) {
     if (nbIsEcoMode()) return false;
     if (typeof window !== "undefined" && (window.innerWidth < 768 || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4))) {
       return false;
@@ -4501,20 +4518,20 @@
       new THREE.LatheGeometry(glassPts, 44),
       new THREE.MeshPhysicalMaterial({
         color: isSpray ? 0xcce0a3 : (isOil ? 0xe5f0cb : 0xf4fff7),
-        roughness: useLightGlass ? 0.05 : (glassCondensePbr ? 0.07 : 0.04),
+        roughness: 0.12,
         metalness: 0.02,
-        transmission: useLightGlass ? 0 : (isSpray ? 0.42 : 0.56),
+        transmission: 0,
         transparent: true,
-        opacity: useLightGlass ? 0.34 : (isSpray ? 0.32 : 0.36),
+        opacity: isSpray ? 0.44 : 0.48,
         depthWrite: false,
         ior: 1.45,
-        thickness: useLightGlass ? 0 : 0.32,
+        thickness: 0,
         bumpMap: glassCondensePbr ? glassCondensePbr.bumpMap : null,
         bumpScale: glassCondensePbr ? 0.015 : 0,
         roughnessMap: glassCondensePbr ? glassCondensePbr.roughnessMap : null,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        envMapIntensity: useLightGlass ? 1.35 : 1.25
+        clearcoatRoughness: 0.08,
+        envMapIntensity: 1.25
       })
     );
     glassMesh.renderOrder = 2;
@@ -4970,17 +4987,17 @@
       new THREE.LatheGeometry(jarPts, 44),
       new THREE.MeshPhysicalMaterial({
         color: 0xf8fffb,
-        roughness: 0.05,
+        roughness: 0.12,
         metalness: 0.02,
-        transmission: useLightGlass ? 0 : 0.48,
+        transmission: 0,
         transparent: true,
-        opacity: useLightGlass ? 0.34 : 0.32,
+        opacity: 0.45,
         depthWrite: false,
-        ior: useLightGlass ? 1.45 : 1.5,
-        thickness: useLightGlass ? 0 : 0.24,
+        ior: 1.45,
+        thickness: 0,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        envMapIntensity: useLightGlass ? 1.35 : 1.0
+        clearcoatRoughness: 0.08,
+        envMapIntensity: 1.2
       })
     );
     jarGlassMesh.renderOrder = 2;
@@ -6073,16 +6090,7 @@
         const scene = new THREE.Scene();
         session.scene = scene;
 
-        if (RoomEnvironment) {
-          const pmrem = new THREE.PMREMGenerator(renderer);
-          const env = new RoomEnvironment();
-          session.envRT = pmrem.fromScene(env, 0.04);
-          scene.environment = session.envRT.texture;
-          if ("environmentIntensity" in scene) scene.environmentIntensity = 0.64;
-          env.dispose();
-          pmrem.dispose();
-        }
-
+        // Stage 18: Skip heavy PMREMGenerator/RoomEnvironment in Hero Showcase; use lightweight 3-point studio lighting
         const lighting = createStudioLighting(THREE, scene, { contactRadius: 1.95, contactOpacity: 0.48, shadowMapSize: 512 });
         session.lighting = lighting;
 
@@ -6091,13 +6099,6 @@
         volGlow.mesh.position.set(0.15, 1.38, -2.15);
         scene.add(volGlow.mesh);
         session.volGlow = volGlow;
-
-        // Mount lightweight GLSL Dappled Sunlight Caustics background shader or Hero Background Video
-        if (manifest && isValidMediaUrl(manifest.heroVideo, /\.(mp4|webm)(\?.*)?$/i)) {
-          mountHeroBgVideo(heroEl, manifest.heroVideo.trim(), isValidMediaUrl(manifest.heroPoster) ? manifest.heroPoster.trim() : "");
-        } else {
-          mountHeroCaustics(THREE);
-        }
 
         const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 40);
         session.camera = camera;
@@ -6496,6 +6497,10 @@
             juiceBottle.userData.causticUniforms.uMood.value = moodVal;
           }
 
+          if (_nb3dScrolling) {
+            session.rafId = requestAnimationFrame(tick);
+            return;
+          }
           instancedFX.update(elapsed);
           renderer.render(scene, camera);
           session.rafId = requestAnimationFrame(tick);
@@ -6796,16 +6801,7 @@
         const scene = new THREE.Scene();
         session.scene = scene;
 
-        if (RoomEnvironment) {
-          const pmrem = new THREE.PMREMGenerator(renderer);
-          const env = new RoomEnvironment();
-          session.envRT = pmrem.fromScene(env, 0.04);
-          scene.environment = session.envRT.texture;
-          if ("environmentIntensity" in scene) scene.environmentIntensity = 0.64;
-          env.dispose();
-          pmrem.dispose();
-        }
-
+        // Stage 18: Skip heavy PMREMGenerator/RoomEnvironment in Smart Combos; use lightweight 3-point studio lighting
         const lighting = createStudioLighting(THREE, scene, { contactRadius: 2.2, contactOpacity: 0.45, shadowExtent: 4.2, shadowMapSize: 512 });
         session.lighting = lighting;
 
@@ -6986,6 +6982,10 @@
           }
           if (session.comboSteam && session.hasWarmCombo) {
             session.comboSteam.update(elapsed, cMoodVal);
+          }
+          if (_nb3dScrolling) {
+            session.rafId = requestAnimationFrame(tickCombo);
+            return;
           }
           if (comboAmbient) comboAmbient.update(elapsed);
 
@@ -7342,17 +7342,15 @@
           try { ev.preventDefault(); } catch (_) {}
           try {
             const p = _qvActive && _qvActive.product;
-            const host = _qvRenderer && _qvRenderer.domElement ? _qvRenderer.domElement.parentNode : null;
-            if (host) {
-              const fallbackUrl = p && (p.image_url || p.img) ? (p.image_url || p.img) : "./assets/bg/hero-poster.webp";
-              host.innerHTML = `<div class="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center"><img src="${fallbackUrl}" alt="" class="max-h-[200px] w-auto rounded-2xl object-cover shadow-sm"><p class="text-[11px] font-medium text-[#526348]">Hiển thị ảnh 2D (thiết bị đã tạm dừng 3D để giữ ổn định).</p></div>`;
+            if (typeof onReady === "function") {
+              onReady(false);
             }
           } catch (_) {}
           if (_qvActive) _qvActive.destroyed = true;
           _qvRenderer = null;
         }, false);
 
-        if (RoomEnvironment) {
+        if (RoomEnvironment && !nbIsMobile3D() && !isWeakDevice()) {
           const pmrem = new THREE.PMREMGenerator(_qvRenderer);
           const env = new RoomEnvironment();
           _qvEnvRT = pmrem.fromScene(env, 0.04);
