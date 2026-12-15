@@ -775,13 +775,13 @@
             <!-- Khay thực phẩm 3D tương tác (Woven Rattan / Oak Tray — Machine 1 3D Stage + Loop #47 Mood Toggle preserved 100%) -->
             <div id="nbCombo3dStage" class="nb-combo-3d-stage">
               <canvas id="nbCombo3dCanvas" class="nb-combo-3d-canvas" aria-label="Interactive 3D Smart Combo Tray"></canvas>
-              <div id="nbComboMobilePreview" class="flex md:hidden items-center justify-center gap-3 py-1.5">
+              <div id="nbComboMobilePreview" class="flex md:hidden items-start justify-center gap-3 sm:gap-5 py-1.5">
                 ${activeCombo.items.slice(0, 3).map(p => {
                   const thumbUrl = typeof window.imgSrc === "function" ? window.imgSrc(p, "thumb") : M2.escHtml(p.image_url || "");
                   return `
-                    <div class="w-24 shrink-0 text-center">
-                      <img src="${thumbUrl}" alt="${M2.escHtml(nameOf(p))}" loading="lazy" decoding="async" class="mx-auto size-20 rounded-2xl object-cover border border-white shadow-sm">
-                      <p class="mt-1 text-[10px] font-semibold text-[#234d38] truncate">${M2.escHtml(nameOf(p))}</p>
+                    <div class="w-28 sm:w-40 shrink-0 text-center">
+                      <img src="${thumbUrl}" alt="${M2.escHtml(nameOf(p))}" loading="lazy" decoding="async" class="mx-auto size-20 sm:size-24 rounded-2xl object-cover border border-white shadow-sm">
+                      <p class="mt-1.5 text-[10px] sm:text-xs font-semibold text-[#234d38] line-clamp-2 leading-tight">${M2.escHtml(nameOf(p))}</p>
                     </div>`;
                 }).join("")}
               </div>
@@ -2827,7 +2827,7 @@
             // Earlier script tag may have executed before window.NBM2 was ready; reload cleanly.
             try { existing.remove(); } catch (_) {}
             const s = document.createElement("script");
-            s.src = "./features/nb-fridge-chef.js?v=20261215ae";
+            s.src = "./features/nb-fridge-chef.js?v=20261215af";
             s.async = true;
             s.onload = () => waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
               _fridgeChefPromise = null;
@@ -2842,7 +2842,7 @@
         return;
       }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261215ae";
+      s.src = "./features/nb-fridge-chef.js?v=20261215af";
       s.async = true;
       s.onload = () => {
         waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
@@ -2890,7 +2890,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261215ae";
+      s.src = "./features/nb-cheat-rescue.js?v=20261215af";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

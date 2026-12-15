@@ -149,6 +149,9 @@ html.nb-eco-mode #nbCombo3dStage > div.absolute,
 #nbCombo3dStage.nb-combo-fallback-2d > div.absolute {
   display: none !important;
 }
+#nbCombo3dStage.nb-combo-fallback-2d #nbCombo3dCanvas {
+  display: none !important;
+}
 html.nb-eco-mode #nbCombo3dStage,
 #nbCombo3dStage.nb-combo-fallback-2d {
   height: auto !important;

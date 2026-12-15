@@ -592,6 +592,16 @@
 - **[P3] Nhãn Nutri-Score `A`/`B` trên thẻ sản phẩm (`app-core.js`)**: Dùng `flex-nowrap min-w-0` + `truncate max-w-[105px] sm:max-w-[130px]` cho nhãn danh mục, giữ Nutri-Score luôn nằm cùng 1 hàng với sao đánh giá.
 - **Đồng bộ & QA**: Nâng `?v=20261215ae`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 25 (`?v=20261215af`, 2026-12-15) — Sửa 4 lỗi P1–P3 sau Chặng 24
+- **[P1] Đầu bếp AI (`#nbTopFridgeChefBtn`)**: Đồng bộ guard khởi tạo trong `features/nb-fridge-chef.js` bảo đảm không bỏ qua gán `M2.openFridgeChef`.
+- **[P2] Reset cuộn khi chuyển trang (`app-core.js`)**: Gọi `nbScrollTopInstant()` trước, trong `startViewTransition`, ở `vt.ready`/`vt.finished`, và `rAF + setTimeout(60ms)` để `#/health` luôn mở ở `top = 0`.
+- **[P3] Fallback 2D Combo Desktop (`3d-effects.css`, `app-core.js`, `features/nb-shop-ux.js`)**: Ẩn `<canvas id="nbCombo3dCanvas">` khi có `.nb-combo-fallback-2d` (xóa khoảng trắng thừa) và mở rộng tên món sang `line-clamp-2` (`w-28 sm:w-40`) để không bị cắt cụt.
+- **[P3] Nhãn `"MÓN NẤU CHÍN"` (`app-core.js`)**: Bỏ `max-w` cắt chữ & giảm `tracking-normal` trên badge danh mục, giữ nguyên chữ `"MÓN NẤU CHÍN"` và Nutri-Score `A`/`B` trên cùng 1 hàng.
+- **Đồng bộ & QA**: Nâng `?v=20261215af`, `./build-css.sh` (`108K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
 
