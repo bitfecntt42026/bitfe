@@ -553,6 +553,15 @@
 - **Tăng FPS 3D PC & rút gọn Font (`food-3d-viewer.js`, `3d-engine.js`, `index.html`)**: Tắt `shadowMap` ở `mountHeroShowcase` & `mountComboTray` (đã có đĩa bóng tiếp xúc mềm), hoãn `mountHeroShowcase` vào `requestIdleCallback`, rút gọn Google Fonts bỏ `italic` và weight `500` dư của Be Vietnam Pro.
 - **Đồng bộ & QA**: Nâng `?v=20261215z`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 20 (`?v=20261215aa`, 2026-12-15) — Nâng cấp thẩm mỹ 3D chuẩn Studio Food Photography (0 tụt FPS)
+- **Studio EnvMap siêu nhẹ `64×32` (`food-3d-viewer.js`)**: Tạo `getLightweightStudioEnvTex(THREE)` (`64×32` px, `EquirectangularReflectionMapping`, cache dùng chung `_sharedTexCache.studioEnv`), thay thế hoàn toàn `PMREMGenerator`/`RoomEnvironment` (`0` lần gọi `new THREE.PMREMGenerator()` trên toàn dự án). Gắn cho cả Hero Showcase, Smart Combos và Quick View 3D (`environmentIntensity` `0.68` Nắng sớm / `0.58` Nắng chiều).
+- **Chuẩn hóa vật liệu PBR & độ nét 12 model `.glb` (`food-3d-viewer.js`)**: Trong `normalizeGlbModel()` bật `anisotropy = 4` + `SRGBColorSpace` cho `mat.map`, kẹp `metalness <= 0.06` (tránh xám kim loại), giữ `roughness` thực phẩm tươi trong `0.42–0.65`, tăng nhẹ độ tươi màu bão hòa, `envMapIntensity = 1.15`, đặt đáy model khít đĩa xoay tại `y = 0.015`.
+- **Ánh sáng 3 điểm & Đĩa gốm sứ Studio (`food-3d-viewer.js`, `3d-effects.css`)**: Tăng tương phản Key/Fill/Rim Light và `toneMappingExposure` (`1.18` Nắng sớm / `1.22` Nắng chiều) với `ACESFilmicToneMapping`; nâng cấp đế xoay Quick View thành gốm sứ trắng ngà (`#faf8f2`) viền xanh rừng mảnh (`#234d38`); tinh chỉnh quầng sáng studio nền `.nb-qv-3d-viewport` & `.nb-hero-food-stage` (không `backdrop-filter`).
+- **Đồng bộ & QA**: Nâng `?v=20261215aa`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
 

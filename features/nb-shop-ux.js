@@ -2817,7 +2817,7 @@
             // Earlier script tag may have executed before window.NBM2 was ready; reload cleanly.
             try { existing.remove(); } catch (_) {}
             const s = document.createElement("script");
-            s.src = "./features/nb-fridge-chef.js?v=20261215z";
+            s.src = "./features/nb-fridge-chef.js?v=20261215aa";
             s.async = true;
             s.onload = () => waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
               _fridgeChefPromise = null;
@@ -2832,7 +2832,7 @@
         return;
       }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261215z";
+      s.src = "./features/nb-fridge-chef.js?v=20261215aa";
       s.async = true;
       s.onload = () => {
         waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
@@ -2880,7 +2880,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261215z";
+      s.src = "./features/nb-cheat-rescue.js?v=20261215aa";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

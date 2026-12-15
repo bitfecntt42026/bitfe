@@ -248,7 +248,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215z")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215aa")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -344,37 +344,64 @@
     return tex;
   }
 
+  function getLightweightStudioEnvTex(THREE) {
+    if (_sharedTexCache.studioEnv) return _sharedTexCache.studioEnv;
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 32;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 32);
+    grad.addColorStop(0.0, "#fff8e8");
+    grad.addColorStop(0.28, "#fffdf8");
+    grad.addColorStop(0.50, "#ffffff");
+    grad.addColorStop(0.66, "#eef6ea");
+    grad.addColorStop(1.0, "#bdd8b7");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 32);
+    // Two soft studio softboxes for natural appetizing specular sheen
+    ctx.fillStyle = "rgba(255, 253, 245, 0.85)";
+    ctx.fillRect(10, 4, 14, 7);
+    ctx.fillStyle = "rgba(255, 246, 224, 0.72)";
+    ctx.fillRect(42, 6, 12, 6);
+    const tex = markSharedTex(new THREE.CanvasTexture(c));
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    if ("colorSpace" in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    _sharedTexCache.studioEnv = tex;
+    return tex;
+  }
+
   const LIGHTING_MOODS = {
     morning: {
       ambientColor: 0xfffdf6,
-      ambientIntensity: 0.42,
+      ambientIntensity: 0.44,
       hemiSky: 0xfffef8,
-      hemiGround: 0x264e38,
-      hemiIntensity: 0.88,
-      keyColor: 0xfff3dc,
-      keyIntensity: 1.92,
-      fillColor: 0xd4f3e0,
-      fillIntensity: 0.58,
-      rimColor: 0xffdfa8,
-      rimIntensity: 1.32,
-      exposure: 1.12,
-      envIntensity: 0.64,
+      hemiGround: 0x2b5a40,
+      hemiIntensity: 0.92,
+      keyColor: 0xfff4df,
+      keyIntensity: 2.08,
+      fillColor: 0xd6f5e3,
+      fillIntensity: 0.68,
+      rimColor: 0xffe2b0,
+      rimIntensity: 1.55,
+      exposure: 1.18,
+      envIntensity: 0.68,
       moodVal: 0.0
     },
     golden: {
       ambientColor: 0xfff0d4,
       ambientIntensity: 0.48,
-      hemiSky: 0xffe4b5,
-      hemiGround: 0x3b4d2b,
-      hemiIntensity: 0.86,
-      keyColor: 0xffc67d,
-      keyIntensity: 2.12,
-      fillColor: 0xffe5bd,
-      fillIntensity: 0.48,
-      rimColor: 0xff9238,
-      rimIntensity: 1.72,
-      exposure: 1.15,
-      envIntensity: 0.5,
+      hemiSky: 0xffe6ba,
+      hemiGround: 0x3f532f,
+      hemiIntensity: 0.88,
+      keyColor: 0xffc880,
+      keyIntensity: 2.25,
+      fillColor: 0xffe7c2,
+      fillIntensity: 0.56,
+      rimColor: 0xff963d,
+      rimIntensity: 1.88,
+      exposure: 1.22,
+      envIntensity: 0.58,
       moodVal: 1.0
     }
   };
@@ -569,13 +596,13 @@
       turntableDisc.position.y = 0.003;
       scene.add(turntableDisc);
 
-      // Sculpted 3D frosted-ceramic studio turntable plinth + brushed champagne-gold outer bezel
+      // Sculpted ivory-ceramic studio turntable plinth + slender forest-green glazed rim
       plinthMat = new THREE.MeshPhysicalMaterial({
-        color: _lightingMood === "golden" ? 0xfdf0d5 : 0xf3f7f0,
-        roughness: 0.28,
-        metalness: 0.04,
-        clearcoat: 0.65,
-        clearcoatRoughness: 0.22
+        color: _lightingMood === "golden" ? 0xfdf3dc : 0xfaf8f2,
+        roughness: 0.22,
+        metalness: 0.02,
+        clearcoat: 0.72,
+        clearcoatRoughness: 0.18
       });
       const plinthBody = new THREE.Mesh(new THREE.CylinderGeometry(1.345, 1.375, 0.064, 64), plinthMat);
       plinthBody.position.y = -0.032;
@@ -584,7 +611,7 @@
 
       const plinthBezel = new THREE.Mesh(
         new THREE.TorusGeometry(1.346, 0.011, 10, 64),
-        new THREE.MeshPhysicalMaterial({ color: 0xc9a86a, roughness: 0.24, metalness: 0.8, clearcoat: 0.55 })
+        new THREE.MeshPhysicalMaterial({ color: 0x234d38, roughness: 0.26, metalness: 0.15, clearcoat: 0.65 })
       );
       plinthBezel.rotation.x = Math.PI / 2;
       plinthBezel.position.y = 0.001;
@@ -5618,7 +5645,8 @@
     const maxDim = Math.max(size.x, size.y, size.z, 0.001);
     const scale = (targetRadius * 2.0) / maxDim;
     model.scale.setScalar(scale);
-    model.position.set(-center.x * scale, 0.02 - box.min.y * scale, -center.z * scale);
+    model.position.set(-center.x * scale, 0.015 - box.min.y * scale, -center.z * scale);
+    const hslTmp = { h: 0, s: 0, l: 0 };
     model.traverse((obj) => {
       if (!obj.isMesh) return;
       obj.castShadow = true;
@@ -5627,9 +5655,25 @@
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         mats.forEach((mat) => {
           if (!mat) return;
-          if (mat.map && "colorSpace" in mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+          if (mat.map) {
+            if ("colorSpace" in mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+            mat.map.anisotropy = 4;
+            mat.map.needsUpdate = true;
+          }
           if (mat.emissiveMap && "colorSpace" in mat.emissiveMap) mat.emissiveMap.colorSpace = THREE.SRGBColorSpace;
-          if ("envMapIntensity" in mat) mat.envMapIntensity = Math.max(mat.envMapIntensity || 1.0, 1.32);
+          if (typeof mat.metalness === "number") {
+            mat.metalness = Math.min(mat.metalness, 0.06);
+          }
+          if (typeof mat.roughness === "number") {
+            mat.roughness = Math.max(0.42, Math.min(0.65, mat.roughness));
+          }
+          if (mat.color && typeof mat.color.getHSL === "function") {
+            mat.color.getHSL(hslTmp);
+            if (hslTmp.s > 0.05 && hslTmp.s < 0.78) {
+              mat.color.setHSL(hslTmp.h, Math.min(0.85, hslTmp.s + 0.07), Math.min(0.92, hslTmp.l + 0.02));
+            }
+          }
+          if ("envMapIntensity" in mat) mat.envMapIntensity = 1.15;
           mat.needsUpdate = true;
         });
       }
@@ -6091,7 +6135,9 @@
         const scene = new THREE.Scene();
         session.scene = scene;
 
-        // Stage 18: Skip heavy PMREMGenerator/RoomEnvironment in Hero Showcase; use lightweight 3-point studio lighting
+        // Stage 20: Ultra-light 64x32 Studio EnvMap (0 PMREMGenerator cost) + 3-point studio lighting
+        scene.environment = getLightweightStudioEnvTex(THREE);
+        if ("environmentIntensity" in scene) scene.environmentIntensity = (LIGHTING_MOODS[_lightingMood] || LIGHTING_MOODS.morning).envIntensity;
         const lighting = createStudioLighting(THREE, scene, { contactRadius: 1.95, contactOpacity: 0.48, shadowMapSize: 512 });
         session.lighting = lighting;
 
@@ -6803,7 +6849,9 @@
         const scene = new THREE.Scene();
         session.scene = scene;
 
-        // Stage 18: Skip heavy PMREMGenerator/RoomEnvironment in Smart Combos; use lightweight 3-point studio lighting
+        // Stage 20: Ultra-light 64x32 Studio EnvMap (0 PMREMGenerator cost) + 3-point studio lighting
+        scene.environment = getLightweightStudioEnvTex(THREE);
+        if ("environmentIntensity" in scene) scene.environmentIntensity = (LIGHTING_MOODS[_lightingMood] || LIGHTING_MOODS.morning).envIntensity;
         const lighting = createStudioLighting(THREE, scene, { contactRadius: 2.2, contactOpacity: 0.45, shadowExtent: 4.2, shadowMapSize: 512 });
         session.lighting = lighting;
 
@@ -7351,14 +7399,6 @@
           if (_qvActive) _qvActive.destroyed = true;
           _qvRenderer = null;
         }, false);
-
-        if (RoomEnvironment && !nbIsMobile3D() && !isWeakDevice()) {
-          const pmrem = new THREE.PMREMGenerator(_qvRenderer);
-          const env = new RoomEnvironment();
-          _qvEnvRT = pmrem.fromScene(env, 0.04);
-          env.dispose();
-          pmrem.dispose();
-        }
       }
 
       _qvRenderer.setPixelRatio(nbCapPixelRatio());
@@ -7369,9 +7409,9 @@
 
       const scene = new THREE.Scene();
       session.scene = scene;
-      if (_qvEnvRT) {
-        scene.environment = _qvEnvRT.texture;
-        if ("environmentIntensity" in scene) scene.environmentIntensity = 0.64;
+      scene.environment = getLightweightStudioEnvTex(THREE);
+      if ("environmentIntensity" in scene) {
+        scene.environmentIntensity = (LIGHTING_MOODS[_lightingMood] || LIGHTING_MOODS.morning).envIntensity;
       }
 
       const lighting = createStudioLighting(THREE, scene, { turntable: true, contactRadius: 1.32, contactOpacity: 0.56 });
