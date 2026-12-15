@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215ad");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215ae");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215ad");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215ae");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215ad")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215ae")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215ad")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215ae")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215ad")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215ae")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215ad")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215ae")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215ad`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215ae`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2314,7 +2314,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215ad")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215ae")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -5107,11 +5107,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
           <div class="p-2.5 sm:p-4 flex-1 flex flex-col">
             <div class="flex items-center justify-between gap-1 mb-1">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="inline-flex items-center whitespace-nowrap rounded-full bg-[#f4f6f0] px-2.5 py-0.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#526348]">${esc(categoryName(p.category))}</span>
+              <div class="flex items-center gap-1 flex-nowrap min-w-0">
+                <span class="inline-flex items-center whitespace-nowrap truncate max-w-[105px] sm:max-w-[130px] rounded-full bg-[#f4f6f0] px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#526348]">${esc(categoryName(p.category))}</span>
                 ${nbNutriBadge(p)}
               </div>
-              <div class="flex items-center gap-1">
+              <div class="flex items-center gap-1 shrink-0">
                 ${p.avg_rating ? `<span class="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 mr-0.5">${nbSvg("star", "size-3 text-amber-500 fill-amber-500")} ${Number(p.avg_rating).toFixed(1)}</span>` : ""}
                 <button type="button" data-nb-cmp-btn="${p.id}" onclick="event.stopPropagation(); toggleCompare(${p.id})" class="inline-flex size-8 sm:size-8 items-center justify-center rounded-full bg-[#f4f6f0] text-[#234d38] hover:bg-[#edf2e7] hover:scale-110 transition-all" title="${cmp ? tr("Bỏ so sánh", "Remove compare", "取消对比") : tr("Thêm vào so sánh", "Compare", "对比")}">
                   ${nbSvg("scale", "size-3.5 " + (cmp ? "text-[#ea580c] font-bold" : "text-[#526348]"))}
@@ -7321,6 +7321,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     function nbScrollTopInstant() {
       try { window.scrollTo({ top: 0, behavior: "instant" }); } catch (_) { window.scrollTo(0, 0); }
+      try {
+        if (document.documentElement) document.documentElement.scrollTop = 0;
+        if (document.body) document.body.scrollTop = 0;
+      } catch (_) {}
     }
 
     function navigate(route, param = null) {
@@ -7409,6 +7413,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         rootEl.classList.remove("nb-view-enter");
         void rootEl.offsetWidth;
         rootEl.classList.add("nb-view-enter");
+      }
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => nbScrollTopInstant());
       }
 
       const still = fn => () => { if (State.route === route) fn(); };

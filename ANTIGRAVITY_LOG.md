@@ -583,6 +583,16 @@
 - **Sửa lỗi P0 TDZ (`app-core.js`)**: Đổi `let _nbScrollRevealObs = null;` thành `var _nbScrollRevealObs = null;` để tránh lỗi `ReferenceError: Cannot access '_nbScrollRevealObs' before initialization` khi `nbBoot()` gọi `renderAll()` → `nbInitScrollReveal()` ở lần vẽ đầu tiên. Đưa Console về **0 lỗi tuyệt đối** trên cả Desktop & Mobile.
 - **Đồng bộ & QA**: Nâng `?v=20261215ad`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 24 (`?v=20261215ae`, 2026-12-15) — Sửa 4 lỗi P1–P3 từ đánh giá Gemini
+- **[P1] Gia cố `#nbTopFridgeChefBtn` / `#nbOpenFridgeChefBtn` (`features/nb-fridge-chef.js`)**: Bảo đảm không bỏ qua khởi tạo nếu `M2.openFridgeChef` chưa được gán.
+- **[P2] Reset cuộn về `top = 0` khi chuyển trang (`app-core.js`)**: `nbScrollTopInstant()` đặt đồng bộ `window.scrollTo(0, 0)`, `documentElement.scrollTop = 0`, `body.scrollTop = 0` và gọi lại trong `requestAnimationFrame()` sau `navigate()`.
+- **[P3] Fallback `#nbCombo3dStage` trên Desktop khi bật Eco Mode / thiếu WebGL (`3d-effects.css`, `food-3d-viewer.js`)**: Gắn class `.nb-combo-fallback-2d` và hiển thị `#nbComboMobilePreview` (3 ảnh món ăn của combo) thay vì khung trắng trống.
+- **[P3] Nhãn Nutri-Score `A`/`B` trên thẻ sản phẩm (`app-core.js`)**: Dùng `flex-nowrap min-w-0` + `truncate max-w-[105px] sm:max-w-[130px]` cho nhãn danh mục, giữ Nutri-Score luôn nằm cùng 1 hàng với sao đánh giá.
+- **Đồng bộ & QA**: Nâng `?v=20261215ae`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
 

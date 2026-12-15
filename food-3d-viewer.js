@@ -248,7 +248,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215ad")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261215ae")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -6772,19 +6772,27 @@
   }
 
   function mountComboTray(initialComboId, initialItems) {
-    if (nbIsEcoMode() || nbIsMobile3D()) return false;
     const stageEl = document.getElementById("nbCombo3dStage");
     const canvas = document.getElementById("nbCombo3dCanvas");
+    if (nbIsEcoMode() || nbIsMobile3D()) {
+      if (stageEl && !nbIsMobile3D()) stageEl.classList.add("nb-combo-fallback-2d");
+      return false;
+    }
     if (!stageEl || !canvas) {
       unmountComboTray();
       return;
     }
     if (_comboSession && _comboSession.canvas === canvas) {
+      stageEl.classList.remove("nb-combo-fallback-2d");
       if (initialComboId && initialItems) setComboTray(initialComboId, initialItems);
       return;
     }
     unmountComboTray();
-    if (!hasWebGL()) return;
+    if (!hasWebGL()) {
+      stageEl.classList.add("nb-combo-fallback-2d");
+      return;
+    }
+    stageEl.classList.remove("nb-combo-fallback-2d");
 
     const session = {
       stageEl,

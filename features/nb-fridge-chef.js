@@ -15,7 +15,7 @@
   "use strict";
 
   const M2 = window.NBM2;
-  if (!M2 || M2.modules.fridgeChef) return;
+  if (!M2 || (M2.modules.fridgeChef && typeof M2.openFridgeChef === "function")) return;
   M2.modules.fridgeChef = true;
 
   // Cấu hình Video ID YouTube (chỉ cần dán YouTube Video ID 11 ký tự thật vào là tự bật iframe trong modal)

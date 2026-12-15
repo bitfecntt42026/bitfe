@@ -136,6 +136,25 @@ html.nb-eco-mode #nbCombo3dCanvas,
 html.nb-eco-mode .nb-leaf-bg {
   display: none !important;
 }
+/* Stage 24: Show 3-dish preview on Desktop #nbCombo3dStage when Eco Mode is on or WebGL is unavailable */
+html.nb-eco-mode #nbComboMobilePreview,
+#nbCombo3dStage.nb-combo-fallback-2d #nbComboMobilePreview {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.75rem 0.5rem;
+}
+html.nb-eco-mode #nbCombo3dStage > div.absolute,
+#nbCombo3dStage.nb-combo-fallback-2d > div.absolute {
+  display: none !important;
+}
+html.nb-eco-mode #nbCombo3dStage,
+#nbCombo3dStage.nb-combo-fallback-2d {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 12px !important;
+}
 html.nb-eco-mode .nb-tilt-card,
 html.nb-eco-mode .nb-tilt-card:hover {
   transform: none !important;
