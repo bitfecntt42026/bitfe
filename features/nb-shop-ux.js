@@ -2790,10 +2790,32 @@
     }
     if (_fridgeChefPromise) return _fridgeChefPromise;
     _fridgeChefPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[src*="nb-fridge-chef.js"]');
+      if (existing) {
+        let tries = 0;
+        const t = setInterval(() => {
+          tries++;
+          if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
+            clearInterval(t);
+            resolve();
+          } else if (tries >= 80) {
+            clearInterval(t);
+            _fridgeChefPromise = null;
+            reject(new Error("Timed out waiting for nb-fridge-chef.js"));
+          }
+        }, 50);
+        return;
+      }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261215s";
+      s.src = "./features/nb-fridge-chef.js?v=20261215t";
       s.async = true;
-      s.onload = () => resolve();
+      s.onload = () => {
+        if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
+          resolve();
+        } else {
+          setTimeout(() => resolve(), 30);
+        }
+      };
       s.onerror = () => {
         _fridgeChefPromise = null;
         reject(new Error("Failed to load nb-fridge-chef.js"));
@@ -2834,7 +2856,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261215s";
+      s.src = "./features/nb-cheat-rescue.js?v=20261215t";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

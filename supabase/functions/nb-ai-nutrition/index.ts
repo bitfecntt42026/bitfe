@@ -68,11 +68,14 @@ function langLabel(code: string): string {
   return map[code] || "Vietnamese";
 }
 
-function summarizeCatalog(catalog: unknown): string {
+function summarizeCatalog(catalog: unknown, language = "vi"): string {
   if (!Array.isArray(catalog) || catalog.length === 0) return "[]";
+  const preferEn = language !== "vi";
   const compact = catalog.slice(0, 40).map((item: Record<string, unknown>) => ({
     id: item.id,
-    name: item.name_vi || item.name_en || item.name || "",
+    name: preferEn
+      ? (item.name_en || item.name || item.name_vi || "")
+      : (item.name_vi || item.name || item.name_en || ""),
     name_en: item.name_en || "",
     category: item.category || "",
     kcal: item.calories_kcal ?? item.kcal ?? null,
@@ -233,7 +236,8 @@ Deno.serve(async (req: Request) => {
     }
     const language = String(body?.language || "vi");
     const targetLang = langLabel(language);
-    const catalogJson = summarizeCatalog(body?.catalog);
+    const langRule = `CRITICAL LANGUAGE RULE: Write 100% of your reply strictly in ${targetLang} (matching the user's selected UI language), unless the user explicitly writes their latest message in a different language—in which case reply strictly in the language of the user's latest message. NEVER mix Vietnamese words into English/Chinese/Korean/Japanese answers.`;
+    const catalogJson = summarizeCatalog(body?.catalog, language);
     const healthJson = JSON.stringify(body?.health || {});
     const imageBase64 = typeof body?.imageBase64 === "string" ? body.imageBase64.replace(/^data:[^;]+;base64,/, "") : "";
     if (imageBase64.length > 3_500_000) {
@@ -246,6 +250,7 @@ Deno.serve(async (req: Request) => {
         return respond({ error: "imageBase64 is required for visual_search mode." }, 400);
       }
       const sys = [
+        langRule,
         "You are a visual food recognition assistant for NourishBitfe Organics.",
         `Respond strictly in JSON and write "detectedFood" and "summary" in ${targetLang}.`,
         'Schema: {"matchedIds":[number],"detectedFood":string,"summary":string}',
@@ -267,6 +272,7 @@ Deno.serve(async (req: Request) => {
     if (mode === "fridge_chef") {
       const ingredientsText = String(body?.ingredientsText || "");
       const sys = [
+        langRule,
         "You are an executive clean-eating chef for NourishBitfe Organics.",
         "Strictly respect user health targets and exclude ALL user allergens listed in health.allergens.",
         `Write all text fields in ${targetLang}, except youtube_query which should be concise English/Vietnamese search keywords.`,
@@ -301,6 +307,7 @@ Deno.serve(async (req: Request) => {
     const history = Array.isArray(body?.history) ? body.history.slice(-8) : [];
     const diaryTodayJson = JSON.stringify(body?.diary_today || {});
     const sys = [
+      langRule,
       "You are the NourishBitfe Organics AI Nutrition Assistant.",
       "Directly answer the user's actual question and intent first — do NOT steer the conversation to weight maintenance or generic TDEE advice unless the user asks about weight/calories/goals/diary.",
       "Handle negations strictly: e.g., 'no sugar / không đường' means low/zero sugar (sugar_g <= 5); 'no fish / không cá' excludes fish; 'under 70k / dưới 70k' filters price_vnd <= 70000.",

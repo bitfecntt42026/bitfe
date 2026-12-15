@@ -420,7 +420,17 @@
     });
   }
 
+  let _speakTimer = null;
+  let _speakToken = 0;
+  let _activeUtterance = null;
+
   function stopVoice() {
+    _speakToken++;
+    if (_speakTimer) {
+      clearTimeout(_speakTimer);
+      _speakTimer = null;
+    }
+    _activeUtterance = null;
     fcState.speaking = false;
     if (window.speechSynthesis && typeof window.speechSynthesis.cancel === "function") {
       try { window.speechSynthesis.cancel(); } catch (_) {}
@@ -796,6 +806,42 @@
     updateStepsSectionOnly();
   }
 
+  function getVoicesSafe() {
+    return new Promise((resolve) => {
+      const synth = window.speechSynthesis;
+      if (!synth || typeof synth.getVoices !== "function") {
+        resolve([]);
+        return;
+      }
+      const initial = synth.getVoices();
+      if (initial && initial.length > 0) {
+        resolve(initial);
+        return;
+      }
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        try { synth.removeEventListener("voiceschanged", done); } catch (_) {}
+        resolve(synth.getVoices() || []);
+      };
+      try { synth.addEventListener("voiceschanged", done, { once: true }); } catch (_) {}
+      setTimeout(done, 450);
+    });
+  }
+
+  function pickBestVoice(voices, langCode, locale) {
+    if (!Array.isArray(voices) || !voices.length) return { voice: null, matched: false };
+    const locLower = String(locale || "vi-VN").toLowerCase();
+    const prefix = String(langCode || "vi").toLowerCase();
+    const exact = voices.find((v) => String(v.lang || "").toLowerCase() === locLower);
+    if (exact) return { voice: exact, matched: true };
+    const byPrefix = voices.find((v) => String(v.lang || "").toLowerCase().startsWith(prefix));
+    if (byPrefix) return { voice: byPrefix, matched: true };
+    const fallback = voices.find((v) => v.default) || voices[0] || null;
+    return { voice: fallback, matched: false };
+  }
+
   function speakCurrentStep() {
     const rec = getActiveRecipe();
     if (!rec || !rec.steps || !rec.steps.length) return;
@@ -811,18 +857,87 @@
       return;
     }
     const step = rec.steps[fcState.activeStepIdx] || rec.steps[0];
-    const utt = new SpeechSynthesisUtterance(step.text || "");
-    utt.lang = SPEECH_LOCALE[M2.lang()] || "vi-VN";
-    utt.onend = () => { fcState.speaking = false; updateStepsSectionOnly(); };
-    utt.onerror = () => { fcState.speaking = false; updateStepsSectionOnly(); };
+    const stepText = String(step.text || "").trim();
+    if (!stepText) return;
+
+    const langCode = M2.lang() || "vi";
+    const locale = SPEECH_LOCALE[langCode] || "vi-VN";
+    const token = ++_speakToken;
     fcState.speaking = true;
+    updateStepsSectionOnly();
+
     try {
       window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utt);
-    } catch (_) {
-      fcState.speaking = false;
-    }
-    updateStepsSectionOnly();
+    } catch (_) {}
+
+    _speakTimer = setTimeout(async () => {
+      _speakTimer = null;
+      if (token !== _speakToken || !fcState.speaking) return;
+
+      const voices = await getVoicesSafe();
+      if (token !== _speakToken || !fcState.speaking) return;
+
+      if (!voices.length) {
+        fcState.speaking = false;
+        updateStepsSectionOnly();
+        if (typeof window.showToast === "function") {
+          window.showToast(
+            t5(
+              "Thiết bị chưa cài gói giọng nói cho trình duyệt. Hãy bật Text-to-Speech trong cài đặt máy.",
+              "No speech voices found on this device. Please enable system Text-to-Speech voices.",
+              "当前设备未安装浏览器语音包，请在系统设置中启用语音朗读。",
+              "기기에 음성 패키지가 없습니다. 시스템 설정에서 TTS 음성을 활성화해 주세요.",
+              "端末に音声パックが見つかりません。システム設定で音声読み上げを有効にしてください。"
+            ),
+            "info"
+          );
+        }
+        return;
+      }
+
+      const picked = pickBestVoice(voices, langCode, locale);
+      if (!picked.matched && typeof window.showToast === "function") {
+        window.showToast(
+          t5(
+            "Máy chưa có gói giọng tiếng Việt, đang đọc bằng giọng mặc định của thiết bị.",
+            "No matching language voice found on this device; using system default voice.",
+            "设备未找到对应语言语音包，正在使用系统默认语音朗读。",
+            "해당 언어 음성이 없어 기기 기본 음성으로 읽어드립니다.",
+            "対象言語の音声が見つからないため、端末の既定音声で読み上げます。"
+          ),
+          "info"
+        );
+      }
+
+      const utt = new SpeechSynthesisUtterance(stepText);
+      utt.lang = (picked.voice && picked.voice.lang) ? picked.voice.lang : locale;
+      if (picked.voice) utt.voice = picked.voice;
+      utt.rate = 1.0;
+      utt.onend = () => {
+        if (token !== _speakToken) return;
+        _activeUtterance = null;
+        fcState.speaking = false;
+        updateStepsSectionOnly();
+      };
+      utt.onerror = () => {
+        if (token !== _speakToken) return;
+        _activeUtterance = null;
+        fcState.speaking = false;
+        updateStepsSectionOnly();
+      };
+      _activeUtterance = utt;
+
+      try {
+        if (typeof window.speechSynthesis.resume === "function") {
+          window.speechSynthesis.resume();
+        }
+        window.speechSynthesis.speak(utt);
+      } catch (_) {
+        _activeUtterance = null;
+        fcState.speaking = false;
+        updateStepsSectionOnly();
+      }
+    }, 80);
   }
 
   async function logRecipeToDiary() {

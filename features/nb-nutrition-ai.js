@@ -1508,6 +1508,7 @@
   function buildActiveCatalog() {
     const st = getState();
     const list = (st && Array.isArray(st.products)) ? st.products : [];
+    const lang = curLang();
     return list
       .filter((p) => {
         if (!p || !p.is_active) return false;
@@ -1523,8 +1524,12 @@
         const origPrice = (exp && Number(exp.discountPct) > 0 && basePrice > effPrice)
           ? basePrice
           : (p.original_price_vnd && Number(p.original_price_vnd) > effPrice ? Number(p.original_price_vnd) : null);
+        const localizedName = lang !== "vi"
+          ? (p.name_en || p.name_vi || "")
+          : (p.name_vi || p.name_en || "");
         return {
           id: Number(p.id),
+          name: localizedName,
           name_vi: p.name_vi || "",
           name_en: p.name_en || "",
           category: p.category || "",

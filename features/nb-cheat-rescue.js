@@ -372,9 +372,9 @@
     const dayVal = metrics.dayTarget;
     const maxVal = Math.max(tdee * 1.15, 2000);
     const W = 340;
-    const H = 148;
+    const H = 156;
     const padB = 28;
-    const padT = 18;
+    const padT = 26;
     const chartH = H - padB - padT;
     const yFor = (v) => padT + chartH - Math.round((Math.min(v, maxVal) / maxVal) * chartH);
     const tdeeY = yFor(tdee);
@@ -393,19 +393,26 @@
         return `
           <g>
             <rect x="${x}" y="${y}" width="54" height="${h}" rx="8" fill="#234d38" opacity="0.9"></rect>
-            <text x="${x + 27}" y="${y - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#173727">${d.val}</text>
+            <text x="${x + 27}" y="${Math.max(14, y - 6)}" text-anchor="middle" font-size="11" font-weight="700" fill="#173727">${d.val}</text>
             <text x="${x + 27}" y="${H - 9}" text-anchor="middle" font-size="11" font-weight="600" fill="#526348">${esc(d.label)}</text>
           </g>`;
       })
       .join("");
 
     return `
-      <svg id="nbCr3DayChart" viewBox="0 0 ${W} ${H}" class="w-full max-w-[360px] h-auto mx-auto block" role="img" aria-label="${esc(t5("Biểu đồ cân bằng 3 ngày", "3-Day Calorie Balance Chart", "3天热量平衡柱状图", "3일 칼로리 균형 차트", "3日間カロリー調整チャート"))}">
-        <line x1="18" y1="${padT + chartH}" x2="${W - 14}" y2="${padT + chartH}" stroke="#dce2d4" stroke-width="1.5"></line>
-        <line x1="18" y1="${tdeeY}" x2="${W - 14}" y2="${tdeeY}" stroke="#ea580c" stroke-width="1.6" stroke-dasharray="5 4"></line>
-        <text x="${W - 16}" y="${Math.max(12, tdeeY - 4)}" text-anchor="end" font-size="10" font-weight="700" fill="#ea580c">TDEE ${tdee} kcal</text>
-        ${bars}
-      </svg>`;
+      <div class="w-full max-w-[360px] mx-auto">
+        <div class="flex items-center justify-end gap-2 mb-1.5 px-1">
+          <span class="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-[#ea580c] tabular-nums">
+            <span class="inline-block w-3.5 border-t-2 border-dashed border-[#ea580c]"></span>
+            TDEE ${tdee} kcal
+          </span>
+        </div>
+        <svg id="nbCr3DayChart" viewBox="0 0 ${W} ${H}" class="w-full h-auto block" role="img" aria-label="${esc(t5("Biểu đồ cân bằng 3 ngày", "3-Day Calorie Balance Chart", "3天热量平衡柱状图", "3일 칼로리 균형 차트", "3日間カロリー調整チャート"))}">
+          <line x1="18" y1="${padT + chartH}" x2="${W - 14}" y2="${padT + chartH}" stroke="#dce2d4" stroke-width="1.5"></line>
+          <line x1="18" y1="${tdeeY}" x2="${W - 14}" y2="${tdeeY}" stroke="#ea580c" stroke-width="1.6" stroke-dasharray="5 4"></line>
+          ${bars}
+        </svg>
+      </div>`;
   }
 
   function buildAnalysisSectionHtml() {

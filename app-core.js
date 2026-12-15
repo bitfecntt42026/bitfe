@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215s");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261215t");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215s");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215t");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215s")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215t")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215s")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215t")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -104,7 +104,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215s")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215t")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -742,7 +742,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215s`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215t`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2189,28 +2189,41 @@
       }
     }
 
+    let _nbFridgeChefWaitTimer = null;
     window.nbTriggerFridgeChef = function (btnEl) {
       const btn = btnEl || document.getElementById("nbTopFridgeChefBtn");
+      if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
+        window.NBM2.openFridgeChef();
+        return;
+      }
       if (typeof window.nbOpenFridgeChef === "function") {
         window.nbOpenFridgeChef();
         return;
       }
       if (btn) btn.setAttribute("aria-busy", "true");
+      if (_nbFridgeChefWaitTimer) return;
       let tries = 0;
-      const timer = setInterval(() => {
+      _nbFridgeChefWaitTimer = setInterval(() => {
         tries++;
-        if (typeof window.nbOpenFridgeChef === "function") {
-          clearInterval(timer);
+        if (window.NBM2 && typeof window.NBM2.openFridgeChef === "function") {
+          clearInterval(_nbFridgeChefWaitTimer);
+          _nbFridgeChefWaitTimer = null;
+          if (btn) btn.removeAttribute("aria-busy");
+          window.NBM2.openFridgeChef();
+        } else if (typeof window.nbOpenFridgeChef === "function") {
+          clearInterval(_nbFridgeChefWaitTimer);
+          _nbFridgeChefWaitTimer = null;
           if (btn) btn.removeAttribute("aria-busy");
           window.nbOpenFridgeChef();
-        } else if (tries >= 100) {
-          clearInterval(timer);
+        } else if (tries >= 150) {
+          clearInterval(_nbFridgeChefWaitTimer);
+          _nbFridgeChefWaitTimer = null;
           if (btn) btn.removeAttribute("aria-busy");
           if (typeof window.showToast === "function") {
             window.showToast(tr("Đầu bếp AI đang tải, bạn thử bấm lại sau giây lát nhé.", "AI Chef is still loading, please try again in a moment.", "AI 大厨正在加载，请稍后再试。", "AI 셰프가 로딩 중입니다. 잠시 후 다시 시도해 주세요.", "AIシェフを読み込み中です。少々お待ちください。"), "info");
           }
         }
-      }, 60);
+      }, 40);
     };
 
     function renderShop() {
