@@ -601,6 +601,14 @@
 - **[P3] Nhãn `"MÓN NẤU CHÍN"` (`app-core.js`)**: Bỏ `max-w` cắt chữ & giảm `tracking-normal` trên badge danh mục, giữ nguyên chữ `"MÓN NẤU CHÍN"` và Nutri-Score `A`/`B` trên cùng 1 hàng.
 - **Đồng bộ & QA**: Nâng `?v=20261215af`, `./build-css.sh` (`108K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 26 (`?v=20261215ag`, 2026-12-15) — Sửa 2 lỗi bố cục Mobile 390×844 (Thẻ lưới 2 cột & Khung Combo)
+- **Thẻ sản phẩm lưới 2 cột Mobile (`app-core.js`)**: Thêm `flex-wrap sm:flex-nowrap` + `ml-auto` cho hàng trên cùng chứa `"MÓN NẤU CHÍN"` + Nutri-Score `A`/`B` và sao đánh giá `★` + nút so sánh/yêu thích, hết hoàn toàn tình trạng đè chữ hoặc che mất Nutri-Score trên thẻ rộng `166px` ở màn hình điện thoại (giữ nguyên 1 hàng trên Desktop `>= 640px`).
+- **Khung `#nbComboMobilePreview` (`app-core.js`, `features/nb-shop-ux.js`)**: Đổi sang `grid grid-cols-3 gap-2 w-full` (`min-w-0` + ảnh `size-16`), bảo đảm cả 3 ảnh món ăn và tên đầy đủ nằm gọn trong `302px` của `#nbCombo3dStage` trên điện thoại, 0 bị cắt mép trái/phải.
+- **Đồng bộ & QA**: Nâng `?v=20261215ag`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
+
+
 
 
 
