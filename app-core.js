@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261216a");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261216b");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261216a");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261216b");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261216a")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261216b")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261216a")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261216b")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261216a")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261216b")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261216a")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261216b")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261216a`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261216b`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1671,6 +1671,9 @@
         btn.classList.toggle("text-[#234d38]", !active);
         btn.classList.toggle("border-[#dce2d4]", !active);
       });
+      if (window.NB3D && typeof window.NB3D.syncSlidingPills === "function") {
+        window.NB3D.syncSlidingPills();
+      }
     }
     window.nbSwitchShowcaseTab = nbSwitchShowcaseTab;
 
@@ -2357,7 +2360,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261216a")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261216b")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2390,6 +2393,7 @@
         const target = e.target && e.target.closest ? e.target.closest("#nbTopFridgeChefBtn, #nbOpenFridgeChefBtn") : null;
         if (!target) return;
         e.preventDefault();
+        e.stopPropagation();
         window.nbTriggerFridgeChef(target);
       }, true);
     }
@@ -5185,8 +5189,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           </div>
 
           <div class="p-2.5 sm:p-4 flex-1 flex flex-col">
-            <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1 mb-1">
-              <div class="flex items-center gap-1 flex-nowrap min-w-0">
+            <div class="nb-card-meta-row flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 mb-1">
+              <div class="nb-card-meta-left flex items-center gap-1.5 flex-nowrap min-w-0">
                 <span class="inline-flex items-center whitespace-nowrap shrink-0 rounded-full bg-[#f4f6f0] px-2 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-normal text-[#526348]">${esc(categoryName(p.category))}</span>
                 ${nbNutriBadge(p)}
               </div>

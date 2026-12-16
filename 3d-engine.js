@@ -1160,7 +1160,86 @@
     initScrollReveal3D();
     updateHeroScrollParallax();
     animateMarkedNumbers();
+    syncAllSlidingPills();
+    injectBotanicalAccents();
+    triggerSpaMorph();
   }
+
+  // ---- Chặng 28: GPU Sliding Pill Morph, Botanical Accents & SPA Morph ------
+  const NB_BOTANICAL_SVG = `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M98 16C70 18 44 38 28 70c-6 12-10 24-12 34"/><path d="M98 16c-6 26-24 50-54 66-10 5-20 8-28 10"/><path d="M74 36c-12-2-22 2-30 10"/><path d="M56 54c-12-2-22 2-30 10"/><path d="M74 36c4 10 2 20-4 30"/><path d="M56 54c4 10 2 20-4 28"/></svg>`;
+
+  function updatePillIndicator(container, activeSelector) {
+    if (!container || prefersReducedMotion() || window.innerWidth < 768) return;
+    container.classList.add("nb-morph-pill-track");
+    let ind = container.querySelector(":scope > .nb-morph-indicator");
+    if (!ind) {
+      ind = document.createElement("span");
+      ind.className = "nb-morph-indicator";
+      ind.setAttribute("aria-hidden", "true");
+      container.insertBefore(ind, container.firstChild);
+    }
+    const active = container.querySelector(activeSelector);
+    if (!active) {
+      ind.classList.remove("nb-morph-ready");
+      return;
+    }
+    const cRect = container.getBoundingClientRect();
+    const aRect = active.getBoundingClientRect();
+    if (!aRect.width || !aRect.height) return;
+    const x = Math.round((aRect.left - cRect.left + container.scrollLeft) * 10) / 10;
+    const y = Math.round((aRect.top - cRect.top + container.scrollTop) * 10) / 10;
+    ind.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${aRect.width}, ${aRect.height})`;
+    ind.classList.add("nb-morph-ready");
+  }
+
+  function syncAllSlidingPills() {
+    if (prefersReducedMotion() || window.innerWidth < 768) return;
+    requestAnimationFrame(() => {
+      const mainNav = document.getElementById("mainNav");
+      if (mainNav) {
+        updatePillIndicator(mainNav, 'button[aria-current="page"], a[aria-current="page"], button.bg-\\[\\#234d38\\], a.bg-\\[\\#234d38\\]');
+      }
+      const showcaseTabs = document.querySelector('#nbShowcaseCarouselSection [role="tablist"]');
+      if (showcaseTabs) {
+        updatePillIndicator(showcaseTabs, '[role="tab"][aria-selected="true"]');
+      }
+    });
+  }
+
+  function injectBotanicalAccents() {
+    if (prefersReducedMotion() || window.innerWidth < 768) return;
+    const hero = document.getElementById("nbHero3d");
+    if (hero && !hero.querySelector(":scope > .nb-botanical-accent")) {
+      const tr = document.createElement("div");
+      tr.className = "nb-botanical-accent nb-botanical-accent--tr";
+      tr.setAttribute("aria-hidden", "true");
+      tr.innerHTML = NB_BOTANICAL_SVG;
+      hero.appendChild(tr);
+    }
+    const combo = document.getElementById("nbSmartComboSection");
+    if (combo && !combo.querySelector(":scope > .nb-botanical-accent")) {
+      const tr = document.createElement("div");
+      tr.className = "nb-botanical-accent nb-botanical-accent--tr";
+      tr.setAttribute("aria-hidden", "true");
+      tr.innerHTML = NB_BOTANICAL_SVG;
+      combo.appendChild(tr);
+    }
+  }
+
+  function triggerSpaMorph() {
+    if (prefersReducedMotion() || window.scrollY > 40) return;
+    const appEl = document.getElementById("app");
+    if (!appEl) return;
+    appEl.classList.remove("nb-spa-morph-in");
+    void appEl.offsetWidth;
+    appEl.classList.add("nb-spa-morph-in");
+  }
+
+  window.addEventListener("click", (e) => {
+    const tab = e.target && e.target.closest ? e.target.closest("#mainNav button, #mainNav a, [data-nb-showcase-tab]") : null;
+    if (tab) setTimeout(syncAllSlidingPills, 20);
+  }, { passive: true });
+  window.addEventListener("resize", syncAllSlidingPills, { passive: true });
 
   window.nbAnimateNumber = nbAnimateNumber;
   window.NB3D = {
@@ -1173,6 +1252,7 @@
     spawnOrganicConfetti3D,
     pulseCartVisual,
     initScrollReveal3D,
+    syncSlidingPills: syncAllSlidingPills,
     animateNumber: nbAnimateNumber,
     onRouteRender,
     setBackgroundPaused: (paused) => {

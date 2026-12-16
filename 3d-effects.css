@@ -2151,3 +2151,266 @@ footer {
   content-visibility: auto;
   contain-intrinsic-size: auto 340px;
 }
+
+/* ============================================================================
+   CHẶNG 28: UI/UX Pro Max — Biomimetic Organic 2.0 & 60fps GPU Morph System
+   ============================================================================ */
+:root {
+  --nb-forest: #234d38;
+  --nb-forest-deep: #173727;
+  --nb-lime: #d4f259;
+  --nb-terracotta: #ea580c;
+  --nb-cream: #fafbf7;
+  --nb-sage-tint: #eef5e8;
+  --nb-spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nb-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 1. Sliding Pill Morph (GPU transform-only active indicator) */
+.nb-morph-pill-track {
+  position: relative;
+}
+.nb-morph-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, rgba(35, 77, 56, 0.14), rgba(212, 242, 89, 0.30));
+  box-shadow: inset 0 0 0 1px rgba(35, 77, 56, 0.16);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform-origin: left top;
+  transition:
+    transform 340ms var(--nb-spring-ease),
+    opacity 200ms ease;
+}
+.nb-morph-indicator.nb-morph-ready {
+  opacity: 1;
+}
+.nb-morph-pill-track > button,
+.nb-morph-pill-track > a {
+  position: relative;
+  z-index: 1;
+}
+
+/* Pastel category circle active morph ring */
+.nb-cat-circle-item {
+  transition:
+    transform 260ms var(--nb-spring-ease),
+    box-shadow 260ms ease;
+}
+.nb-cat-circle-item:active {
+  transform: scale(0.95);
+}
+
+/* 2. Organic Scroll Morph (Desktop >= 1024px, transform & opacity only, NO sticky) */
+@media (min-width: 1024px) {
+  .nb-intro-morph-card {
+    transform: translate3d(0, calc(var(--nb-morph, 0) * -4px), 0)
+      scale(calc(1 - var(--nb-morph, 0) * 0.025));
+    opacity: calc(1 - var(--nb-morph, 0) * 0.08);
+    transition: transform 90ms linear, opacity 90ms linear;
+  }
+  .nb-menu-morph-sheet {
+    transform: translate3d(0, calc((1 - var(--nb-morph, 1)) * 8px), 0);
+    transition: transform 120ms linear;
+  }
+}
+
+/* 3. Modal, Quick View & Drawer Spring Morph (GPU transform + opacity) */
+@keyframes nbModalSpringIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes nbDrawerSpringIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes nbSpaMorphIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+#nbQuickViewModal:not(.hidden) > div,
+#nbFridgeChefModal:not(.hidden) .nb-fc-dialog,
+#nbFridgeChefModal:not(.hidden) > div,
+#nbCheatRescueModal:not(.hidden) > div {
+  animation: nbModalSpringIn 280ms var(--nb-spring-ease) both;
+}
+
+#nbQuickBagDrawer:not(.hidden) aside,
+#nbQuickBagDrawer:not(.hidden) .nb-qb-panel {
+  animation: nbDrawerSpringIn 280ms var(--nb-spring-ease) both;
+}
+
+.nb-spa-morph-in {
+  animation: nbSpaMorphIn 260ms var(--nb-spring-ease) both;
+}
+
+/* 4. Product Card Hover Depth & + Thêm Morph (Desktop hover devices only) */
+@media (hover: hover) and (min-width: 768px) {
+  #nbShopGridArea article[data-product-id],
+  #nbShowcaseCarouselTrack article[data-product-id] {
+    box-shadow:
+      0 1px 2px rgba(23, 55, 39, 0.04),
+      0 6px 16px -8px rgba(23, 55, 39, 0.08);
+    transition:
+      transform 280ms var(--nb-spring-ease),
+      box-shadow 280ms ease,
+      border-color 220ms ease;
+  }
+  #nbShopGridArea article[data-product-id]:hover,
+  #nbShowcaseCarouselTrack article[data-product-id]:hover {
+    border-color: rgba(35, 77, 56, 0.34);
+    box-shadow:
+      0 4px 10px -2px rgba(23, 55, 39, 0.07),
+      0 18px 34px -14px rgba(23, 55, 39, 0.16),
+      0 0 0 1px rgba(212, 242, 89, 0.45);
+  }
+  article[data-product-id]:hover .nb-tactile-btn {
+    background-color: var(--nb-forest-deep);
+    box-shadow: 0 6px 14px -4px rgba(23, 55, 39, 0.32);
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+/* 5. Micro-interactions: Tactile Press, Cart Bounce & Smooth Progress Bars */
+.nb-tactile-btn,
+.nb-tactile-btn-light,
+button[data-nb-showcase-tab] {
+  transition:
+    transform 180ms var(--nb-spring-ease),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.nb-tactile-btn:active:not(:disabled),
+.nb-tactile-btn-light:active:not(:disabled) {
+  transform: scale(0.95) !important;
+}
+
+@keyframes nbCartSpringBounce {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.18) rotate(-4deg); }
+  65% { transform: scale(0.94) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.nb-cart-bounce {
+  animation: nbCartSpringBounce 420ms var(--nb-spring-bounce);
+}
+
+/* Smooth Kcal / Protein / Freeship progress bar transitions */
+.nb-progress-bar-fill,
+#nbFreeshipBarFill,
+[data-nb-progress-bar] {
+  transition: width 380ms var(--nb-spring-ease), transform 380ms var(--nb-spring-ease);
+}
+
+/* 6. Organic 2.0 Visual Hierarchy & Botanical SVG Corner Accents */
+.nb-botanical-accent {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.22;
+  color: var(--nb-forest);
+  z-index: 0;
+  transition: transform 600ms var(--nb-spring-ease), opacity 300ms ease;
+}
+.nb-botanical-accent--tr {
+  top: -6px;
+  right: -4px;
+  width: 96px;
+  height: 96px;
+}
+.nb-botanical-accent--bl {
+  bottom: -8px;
+  left: -6px;
+  width: 84px;
+  height: 84px;
+  transform: rotate(180deg);
+}
+
+/* Subtle section heading underline accent */
+.nb-section-organic-title {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* 7. Showcase Carousel Nutri-Score breathing room (Chặng 28 fix) */
+#nbShowcaseCarouselSection article[data-product-id] .nb-card-meta-row {
+  flex-wrap: wrap !important;
+  row-gap: 4px;
+  column-gap: 8px;
+}
+#nbShowcaseCarouselSection article[data-product-id] .nb-card-meta-left {
+  gap: 6px;
+  padding-right: 4px;
+}
+
+/* 8. Strict Eco Mode, Reduced Motion & Mobile (< 768px) Guards */
+@media (max-width: 767px) {
+  .nb-botanical-accent,
+  .nb-morph-indicator {
+    display: none !important;
+  }
+  #nbShopGridArea article[data-product-id],
+  #nbShowcaseCarouselTrack article[data-product-id] {
+    box-shadow: 0 3px 10px -4px rgba(23, 55, 39, 0.08) !important;
+  }
+}
+
+html.nb-eco-mode .nb-morph-indicator,
+html.nb-eco-mode .nb-botanical-accent {
+  display: none !important;
+}
+html.nb-eco-mode #nbQuickViewModal > div,
+html.nb-eco-mode #nbFridgeChefModal > div,
+html.nb-eco-mode #nbCheatRescueModal > div,
+html.nb-eco-mode #nbQuickBagDrawer aside,
+html.nb-eco-mode .nb-spa-morph-in,
+html.nb-eco-mode .nb-cart-bounce {
+  animation: none !important;
+}
+html.nb-eco-mode .nb-intro-morph-card,
+html.nb-eco-mode .nb-menu-morph-sheet {
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-morph-indicator,
+  .nb-botanical-accent {
+    transition: none !important;
+  }
+  #nbQuickViewModal > div,
+  #nbFridgeChefModal > div,
+  #nbCheatRescueModal > div,
+  #nbQuickBagDrawer aside,
+  .nb-spa-morph-in,
+  .nb-cart-bounce {
+    animation: none !important;
+  }
+}

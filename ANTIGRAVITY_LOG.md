@@ -655,3 +655,27 @@
 
 
 
+
+---
+
+## CHẶNG 28 (16/12/2026) — Nâng cấp Giao diện Organic 2.0 & Chuyển động Morph 60fps (`ui-ux-pro-max`)
+
+### 1. Nâng cấp Giao diện & Chuyển động Morph 60fps (GPU `transform`/`opacity`)
+- **Sliding Pill Morph (`3d-effects.css`, `3d-engine.js`):** Bổ sung `.nb-morph-indicator` trượt và co giãn mượt mà bằng `transform: translate3d(...) scale(...)` với spring easing `cubic-bezier(0.22, 1, 0.36, 1)` trên `#mainNav` và thanh tab Showcase (`#nbShowcaseCarouselSection [role="tablist"]`).
+- **Organic Scroll Morph (Desktop `>= 1024px`, không dùng `position: sticky`):** Nâng cấp chuyển động cuộn tự nhiên cho `.nb-intro-morph-card` và `.nb-menu-morph-sheet` chỉ dùng `transform`/`opacity`, giữ tĩnh sạch trên Mobile `< 768px`.
+- **Spring Morph cho Modal/Drawer & Chuyển trang SPA:** Áp dụng `nbModalSpringIn` / `nbDrawerSpringIn` cho `#nbQuickViewModal`, `#nbFridgeChefModal`, `#nbCheatRescueModal`, `#nbQuickBagDrawer`; áp dụng `nbSpaMorphIn` cho `#app` khi ở đầu trang (`scrollY <= 40`) đồng thời giữ cơ chế nhảy ngay về `top = 0` khi chuyển từ vị trí cuộn sâu.
+- **Thẩm mỹ Organic 2.0 & Micro-interactions:** Bổ sung token bảng màu hữu cơ (`#234d38`, `#d4f259`, `#ea580c`, `#fafbf7`), họa tiết lá thực vật SVG nét mảnh (`.nb-botanical-accent`) ở góc Hero & Smart Combo (ẩn trên Mobile/Eco Mode/`prefers-reduced-motion`), bóng đổ nhiều tầng mềm mại khi hover thẻ sản phẩm trên Desktop, hiệu ứng nhấn xúc giác (`tactile press`) và nảy giỏ hàng (`nb-cart-bounce`).
+
+### 2. Sửa 2 điểm nhỏ từ Chặng 27 & Đồng bộ Cache-busting
+- **1-click `🍳 Đầu bếp AI` (`app-core.js`, `features/nb-fridge-chef.js`):** Thêm `e.stopPropagation()` trên listener bắt click `#nbTopFridgeChefBtn, #nbOpenFridgeChefBtn` và khóa chống đóng ngược 250ms (`fcState._openedAt`) khi vừa mở modal.
+- **Khoảng thoáng Nutri-Score trong dải *"Bán chạy tuần này"* (`app-core.js`, `3d-effects.css`):** Bổ sung `.nb-card-meta-row` / `.nb-card-meta-left` cho phép xuống dòng gọn trong `#nbShowcaseCarouselSection` để vòng tròn Nutri-Score (`A`/`B`) cách thoáng `★` và nút chiếc cân, giữ nhãn `"MÓN NẤU CHÍN"` hiển thị đủ 100%.
+- **Cache-busting:** Nâng đồng bộ `?v=20261216b` trên `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`.
+
+### 3. Kết quả Kiểm thử
+- `./build-css.sh` (`108K`) & `node scripts/qa-check.mjs`: **PASS 27/27**, 0 lỗi cú pháp/invariant.
+- **Trình duyệt thực Chrome (Desktop `1440×900` + Mobile `390×844`):**
+  - **0 lỗi Console** trên cả Desktop & Mobile.
+  - `.nb-morph-indicator` trượt mượt trên `#mainNav` & `#nbShowcaseCarouselSection`; `.nb-botanical-accent` hiển thị tinh tế trên `#nbHero3d`.
+  - Bấm 1 lần `🍳 Đầu bếp AI` mở `#nbFridgeChefModal` ngay lập tức và đóng êm; Quick View mở/đóng không kẹt scroll lock; Nutri-Score tách thoáng `★` và nút chiếc cân, `"MÓN NẤU CHÍN"` không bị cắt.
+  - Bật/tắt Chế độ Nhẹ (`#nbEcoModeBtn` / `html.nb-eco-mode`) ẩn/hiện gọn hiệu ứng động, không vỡ bố cục.
+  - Mobile `390×844`: **0px tràn ngang**, cuộn sâu chuyển sang `#/health` / `#/policy` nhảy về đúng `top = 0`.

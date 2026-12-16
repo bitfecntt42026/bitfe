@@ -1058,6 +1058,7 @@
       el.setAttribute("role", "dialog");
       el.setAttribute("aria-modal", "true");
       el.addEventListener("click", (e) => {
+        if (Date.now() - (fcState._openedAt || 0) < 250) return;
         if (e.target === el) closeFridgeChef();
       });
       document.body.appendChild(el);
@@ -1485,6 +1486,7 @@
 
   function openFridgeChef() {
     fcState.open = true;
+    fcState._openedAt = Date.now();
     document.addEventListener("keydown", onKeyDown);
     renderModal();
     const root = document.getElementById("nbFridgeChefModal");
