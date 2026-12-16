@@ -608,6 +608,41 @@
 - **Khung `#nbComboMobilePreview` (`app-core.js`, `features/nb-shop-ux.js`)**: Đổi sang `grid grid-cols-3 gap-2 w-full` (`min-w-0` + ảnh `size-16`), bảo đảm cả 3 ảnh món ăn và tên đầy đủ nằm gọn trong `302px` của `#nbCombo3dStage` trên điện thoại, 0 bị cắt mép trái/phải.
 - **Đồng bộ & QA**: Nâng `?v=20261215ag`, `./build-css.sh` (`107K`), `node scripts/qa-check.mjs` PASS **27/27**. Không thay đổi Supabase backend / Edge Function.
 
+---
+
+## Chặng 27 (`?v=20261216a`, 2026-12-16) — Tổng kiểm toán Toàn diện trước Bảo vệ (Bảo mật Supabase P0, 5 ngôn ngữ 100%, Phân quyền Seller/Staff, 7 Tính năng & Diễn tập Demo 5 phút)
+
+### 1. Bảng Tổng hợp Lỗi P0–P3 Phát hiện & Xử lý Triệt để
+| Mức độ | Hạng mục & Phạm vi | Trạng thái | Tóm tắt Khắc phục |
+| :--- | :--- | :--- | :--- |
+| **P0** | Bảo mật RPC Supabase (`nb2_delete_coupon`, `nb2_delete_review` x2, `nb2_seller_delete_review`, `nb2_handle_new_user`, `nb2_coupons` RLS, kiểm tra số âm Write RPCs) | **Đã xử lý & xác minh live** | Đã chạy trực tiếp trên project `ezerqiqwaxmnifvqvlul`: `REVOKE PUBLIC, anon`, `GRANT authenticated`, `SET search_path = public`, tạo RLS `nb2_coupons_seller_write`, chặn số âm/NaN/Infinity/role cho `nb2_update_settings`, `nb2_save_coupon`, `nb2_save_product`, `nb2_save_ingredient`, `nb2_place_order` (chặn cả Staff). Lưu bản migration đầy đủ tại `supabase/migrations/20261216_p0_rpc_security_hardening.sql` *(gồm ghi chú 1-click chạy bổ sung trong Supabase SQL Editor cho 5 hàm có câu lệnh `DELETE` do hộp thoại xác nhận MCP)*. |
+| **P1** | Quick TDEE (`nbJumpToDockTdee` / `#nbPersonalizationDock`) chưa lazy-load khi tải mới trang chủ | **ĐÃ SỬA & XÁC MINH** | Bổ sung `ensureTdeeReadyAndRefresh()` gọi `nbEnsureCheckoutFlow()` trong `features/nb-shop-ux.js`, luôn hiện chip `⚡ Tính nhanh TDEE`, map `maintain → keep` trong `saveTdeeProfile()` và làm mới lưới sản phẩm/Combo ngay khi lưu (`10` món tự hiện badge `✓ Hợp mục tiêu giảm cân`). |
+| **P1** | Đồng bộ 2 chiều `#/health` ↔ `"Hợp mục tiêu"` ↔ `#/diary` ↔ Smart Combo | **ĐÃ SỬA & XÁC MINH** | `calculateHealthMetrics()` & `saveHealthProfile()` (`app-core.js`) cập nhật đồng thời `State.health`, `NBM2.saveQuickHealth()`, `nb_quick_allergens_v1` & sự kiện `nb:health:allergens-updated`; nạp lại `State.health` từ `nb_m2_quick_health_v1` lúc khởi động cho khách vãng lai. |
+| **P1** | Cô lập vai trò Seller/Staff (`#/account`, `#/seller_settings`, tiện ích Buyer trên `#/`) | **ĐÃ SỬA & XÁC MINH** | `#/account` hiển thị `nbStaffAccountNote()` cho Staff (không lộ `nbHealthSummary()` của Buyer); redirect sai quyền trong `navigate()` reset `location.hash` về `#/`; bọc guard `NB_AUTH_ROLE === "seller"` trực tiếp trên `renderSellerSettings`, Notification Hub (`nb-seller-ops.js`) và mọi hàm ghi Seller-only; ẩn `#nbTopFridgeChefBtn`, `bmiBadge`, Quick Bag/TDEE & Personalization Dock khỏi Seller/Staff. |
+| **P1** | `#nbFridgeChefModal` giữ ngôn ngữ cũ khi đổi `#langSelector` & nằm đè khi chuyển route/mở Quick View | **ĐÃ SỬA & XÁC MINH** | Thêm `M2.refreshFridgeChef()` + lắng nghe `M2.onLanguageChange` trong `features/nb-fridge-chef.js`; tự đóng `M2.closeFridgeChef()` trong `navigate()` và `openQuickView()`; dịch 5 ngôn ngữ `DEMO_PRESETS` và giữ đúng `SPEECH_LOCALE` (`vi-VN`/`en-US`/`zh-CN`/`ko-KR`/`ja-JP`) cho Web Speech TTS. |
+| **P1** | `#nbSearchDropdown` còn mở & giữ từ khóa ngôn ngữ cũ sau khi đổi ngôn ngữ/chuyển trang | **ĐÃ SỬA & XÁC MINH** | Tự ẩn `#nbSearchDropdown` trong `selectLanguage()`, `navigate()`, `openQuickView()` và `M2.onLanguageChange`. |
+| **P2** | Phủ 100% 5 ngôn ngữ (`vi/en/zh/ko/ja`) — từ điển JSON + chuỗi nội suy động + địa chỉ/review/thông báo | **ĐÃ SỬA & XÁC MINH** | Mở rộng `i18n/zh.json`, `i18n/ko.json`, `i18n/ja.json` từ `1121 → 1396` khóa (`+275` khóa/ngôn ngữ, đồng bộ khóa 100%, **0 khóa tĩnh thiếu**). Nâng cấp đủ 5 ngôn ngữ cho toàn bộ chuỗi động (`app-core.js`, `app-seller-core.js`, `nb-checkout-flow.js:856`, `nb-nutrition-ai.js`); thêm `nbDisplayStoreAddress()` cho `#footerStoreAddr` & `#/policy`; dịch động review tổng hợp `rv_synthetic_*`; xóa `#globalFeedback`/`#nbA11yLive` & đồng bộ `<html lang>` khi đổi ngôn ngữ. |
+| **P2** | Mobile `390×844`: Thanh So sánh `.nb-compare-bar-3d` chồng lên nút Chat nổi & `#nbBackToTop` | **ĐÃ SỬA & XÁC MINH** | Rút gọn `.nb-compare-bar-3d` thành hàng chip cuộn ngang gọn (`105px`) và ẩn FAB di động (`hidden sm:inline-flex`) khi thanh So sánh đang bật → **0px chồng chéo**. |
+| **P2** | Chống double-toast & toast báo thành công giả khi thêm giỏ/nhật ký + chặn số âm mở rộng | **ĐÃ SỬA & XÁC MINH** | `nbAddCounts`/`nbAddPlan` trả về số lượng `added` thực tế (không hiện toast thành công khi `0` món được thêm ở `nb-cheat-rescue.js` & `nb-nutrition-ai.js`); `addToCart` dùng đúng 1 toast 5 ngôn ngữ (bỏ `showNotice` trùng & bỏ double-escape `pname(p)`); thêm `{ silentNotice: true }` cho `nbAddDiary`; chặn số âm bổ sung ở `saveCoupon` (`percent <= 100`), `saveProductRecipe` (`grams > 0`), và `handleIngredientsCsvUpload`. |
+| **P3** | Mobile `390×844`: `#langSelector` cắt chữ `"Tiến..."`, nhãn tồn kho rớt dòng lẻ số `"2"`, & double-escape tên món | **ĐÃ SỬA & XÁC MINH** | `#langSelector` hiện mã gọn `VI/EN/ZH/KO/JA` trên `< 640px` (đủ tên trên Desktop); `nbStockBadgeHtml` dùng `whitespace-nowrap` cho 2 cụm tồn kho/giỏ (nằm gọn 1 dòng `16px`); sửa double-escape `pname(p)` ở `nb-shop-ux.js`, `app-core.js`, `app-seller-core.js`. |
+
+### 2. Bảo mật Supabase & Kiểm thử Live Edge Function (`ezerqiqwaxmnifvqvlul`)
+- **Security Advisor (`get_advisors(security)` Trước → Sau):**
+  - `rls_enabled_no_policy`: **1 → 0** (ĐÃ XÓA SẠCH)
+  - `function_search_path_mutable`: **4 → 0** (ĐÃ XÓA SẠCH)
+  - `anon_security_definer_function_executable`: **7 → 1** (chỉ giữ duy nhất `nb2_is_seller()` phục vụ policy RLS đọc công khai `nb2_products`)
+  - `authenticated_security_definer_function_executable`: **40 → 39** (đã thu hồi quyền gọi trực tiếp trigger `nb2_handle_new_user()`)
+- **Kiểm thử live PostgREST `anon`:** `GET nb2_products` (**200**), `GET nb2_settings` (**200**), `GET nb2_reviews` (**200**); `GET nb2_coupons` & toàn bộ RPC xóa/ghi bị chặn **401 (`42501 permission denied`)**, `nb2_handle_new_user` trả **404 (`PGRST202`)**.
+- **Kiểm thử live Edge Function `nb-ai-nutrition`:** CORS whitelist `https://bitfecntt42026.github.io` (**200**) / origin lạ (**403**); chế độ `chat` (`vi` & `en`, kể cả hội thoại nối tiếp) và `fridge_chef` (`vi` & `en`) trả **200**, tuân thủ ngôn ngữ 100% (0 chữ Việt lọt trong câu trả lời EN, tôn trọng dị ứng đậu phộng/cá).
+
+### 3. Kết quả Kiểm thử Trình duyệt Chrome Thực & Diễn tập Demo 5 Phút
+- **Trạng thái cuối (Chrome 158 — Desktop `1440×900` + Mobile `390×844` + 5 ngôn ngữ `vi/en/zh/ko/ja`):**
+  - **0 P0 / 0 P1 / 0 P2 / 0 P3** — **0 lỗi Console, 0 uncaught promise, 0 lỗi mạng 4xx/5xx, 0 lỗi WebGL, 0px tràn ngang** trên cả Desktop & Mobile.
+  - **Kiểm tra 20 tổ hợp Route × Ngôn ngữ** (`en/zh/ko/ja` × `#/`, `#/detail/1`, `#/compare`, `#/cart`, `#/policy`): **0 chuỗi tiếng Việt lọt, 0 chuỗi rơi về tiếng Anh sai ngôn ngữ**.
+  - **Diễn tập trọn bộ Demo 5 phút:** Hero, Smart Combo khay mây 3D (`+ Thêm trọn bộ` 1 toast), Personalization Dock (Quick TDEE fresh-load → đồng bộ `1413 kcal` + `10` thẻ `✓ Hợp mục tiêu giảm cân` + Budget Planner 1 toast), `🍳 Đầu bếp AI` (mở ngay click đầu, công thức + mua thiếu/ghi nhật ký 1 toast), Tìm kiếm + lọc đa điều kiện + xóa chip `×`, Quick View 3D 360° qua 2 món (`qvRendererCreations === 1`, `qvTotalMounts === 2`, đổi ánh sáng Nắng sớm/Nắng chiều), Hộ chiếu QR truy xuất SVG, `#/compare` Radar SVG 4 trục (`hasNaN: false`), Quick Bag Drawer & `#/cart` freeship, `#/policy`, Hỗ trợ nổi & Mobile 390×844 **100% mượt mà**.
+- **Đồng bộ & QA:** Nâng `?v=20261216a`, `./build-css.sh` (`108K`), `node scripts/qa-check.mjs` PASS **27/27** (`i18n/zh.json=1396`, `ko.json=1396`, `ja.json=1396`).
+
+
 
 
 

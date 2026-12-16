@@ -3039,28 +3039,31 @@
   window.nbAddPlannedComboToCart = function () {
     const plan = computeMealPlan(_prefs.budget, _prefs.kcalTarget, _prefs.goal, _prefs.variant);
     if (!plan.items.length) return;
+    let addedCount = 0;
     if (typeof window.nbAddPlan === "function") {
-      window.nbAddPlan(plan.items.map((p) => Number(p.id)), { silentToast: true });
+      addedCount = Number(window.nbAddPlan(plan.items.map((p) => Number(p.id)), { silentToast: true }) || 0);
     } else if (typeof window.addToCart === "function") {
-      plan.items.forEach((p) => window.addToCart(p.id, 1));
+      plan.items.forEach((p) => { if (window.addToCart(p.id, 1, { silentToast: true })) addedCount++; });
     }
+    if (addedCount <= 0) return;
     try {
       window.dispatchEvent(new CustomEvent("nb:cart:smart-reorder", {
-        detail: { productIds: plan.items.map((p) => p.id), count: plan.items.length }
+        detail: { productIds: plan.items.map((p) => p.id), count: addedCount }
       }));
     } catch (_) {}
     const st = getState();
     const onShopOrDetail = st && (st.route === "shop" || st.route === "detail");
+    const msg = tr5(
+      `Đã thêm trọn bộ ${addedCount} món (${fmtMoney(plan.totalCost)}) vào giỏ!`,
+      `Added all ${addedCount} dishes (${fmtMoney(plan.totalCost)}) to bag!`,
+      `已将 ${addedCount} 道菜加入购物车！`,
+      `${addedCount}개 메뉴를 장바구니에 담았습니다!`,
+      `${addedCount}品をカートに追加しました！`
+    );
     if (onShopOrDetail && typeof window.showToast === "function") {
-      window.showToast(
-        tr5(`Đã thêm trọn bộ ${plan.items.length} món (${fmtMoney(plan.totalCost)}) vào giỏ!`, `Added all ${plan.items.length} dishes (${fmtMoney(plan.totalCost)}) to bag!`, `已将 ${plan.items.length} 道菜加入购物车！`, `${plan.items.length}개 메뉴를 장바구니에 담았습니다!`, `${plan.items.length}品をカートに追加しました！`),
-        "success"
-      );
+      window.showToast(msg, "success");
     } else if (typeof window.showNotice === "function") {
-      window.showNotice(
-        `Đã thêm trọn bộ ${plan.items.length} món (${fmtMoney(plan.totalCost)}) vào giỏ hàng!`,
-        `Added all ${plan.items.length} planned dishes (${fmtMoney(plan.totalCost)}) to your bag!`
-      );
+      window.showNotice(msg, msg);
     }
   };
 
@@ -3083,32 +3086,33 @@
         added++;
       }
     });
+    let actuallyAdded = 0;
     if (added && typeof window.nbAddCounts === "function") {
-      window.nbAddCounts(counts, { silentToast: true });
+      actuallyAdded = Number(window.nbAddCounts(counts, { silentToast: true }) || 0);
     } else if (added && typeof window.addToCart === "function") {
-      Object.entries(counts).forEach(([pid, q]) => window.addToCart(Number(pid), q));
+      Object.entries(counts).forEach(([pid, q]) => { if (window.addToCart(Number(pid), q, { silentToast: true })) actuallyAdded += q; });
     }
+    if (actuallyAdded <= 0) return;
     _sharedPlan.dismissed = true;
     try {
       window.dispatchEvent(new CustomEvent("nb:cart:smart-reorder", {
-        detail: { productIds: _sharedPlan.items.map((x) => x.id), count: added }
+        detail: { productIds: _sharedPlan.items.map((x) => x.id), count: actuallyAdded }
       }));
     } catch (_) {}
     const banner = document.getElementById("nbSharedPlanBanner");
     if (banner) banner.remove();
     const onShopOrDetail = st && (st.route === "shop" || st.route === "detail");
-    if (added) {
-      if (onShopOrDetail && typeof window.showToast === "function") {
-        window.showToast(
-          tr5(`Đã thêm ${added} món từ thực đơn nhóm vào giỏ!`, `Added ${added} group dishes to bag!`, `已将团队菜单 ${added} 道菜加入购物车！`, `공유 식단 ${added}개 메뉴를 장바구니에 담았습니다!`, `共有メニュー${added}品をカートに追加しました！`),
-          "success"
-        );
-      } else if (typeof window.showNotice === "function") {
-        window.showNotice(
-          `Đã thêm ${added} món từ thực đơn nhóm vào giỏ hàng!`,
-          `Added ${added} shared group dishes to your bag!`
-        );
-      }
+    const sharedMsg = tr5(
+      `Đã thêm ${actuallyAdded} món từ thực đơn nhóm vào giỏ!`,
+      `Added ${actuallyAdded} group dishes to bag!`,
+      `已将团队菜单 ${actuallyAdded} 道菜加入购物车！`,
+      `공유 식단 ${actuallyAdded}개 메뉴를 장바구니에 담았습니다!`,
+      `共有メニュー${actuallyAdded}品をカートに追加しました！`
+    );
+    if (onShopOrDetail && typeof window.showToast === "function") {
+      window.showToast(sharedMsg, "success");
+    } else if (typeof window.showNotice === "function") {
+      window.showNotice(sharedMsg, sharedMsg);
     }
   };
 

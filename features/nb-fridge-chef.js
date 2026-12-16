@@ -910,8 +910,8 @@
       }
 
       const utt = new SpeechSynthesisUtterance(stepText);
-      utt.lang = (picked.voice && picked.voice.lang) ? picked.voice.lang : locale;
-      if (picked.voice) utt.voice = picked.voice;
+      utt.lang = (picked.matched && picked.voice && picked.voice.lang) ? picked.voice.lang : locale;
+      if (picked.matched && picked.voice) utt.voice = picked.voice;
       utt.rate = 1.0;
       utt.onend = () => {
         if (token !== _speakToken) return;
@@ -959,8 +959,16 @@
     };
     const st = M2.getState();
     if (st && st.signedIn && typeof window.nbAddDiary === "function") {
-      await window.nbAddDiary(entry);
-      markLoggedBtn();
+      const ok = await window.nbAddDiary(entry, { silentNotice: true });
+      if (ok !== false) {
+        markLoggedBtn();
+        if (typeof window.showToast === "function") {
+          window.showToast(
+            t5(`Đã ghi "${rec.title}" (${entry.kcal} kcal) vào Nhật ký hôm nay!`, `Logged "${rec.title}" (${entry.kcal} kcal) to today's diary!`, `已将“${rec.title}”（${entry.kcal} 千卡）记入今日日记！`, `"${rec.title}" (${entry.kcal} kcal) 오늘 식단 일기에 기록됨!`, `「${rec.title}」（${entry.kcal} kcal）を本日の記録に追加しました！`),
+            "success"
+          );
+        }
+      }
       return;
     }
     const date = (st && st.diaryDate) || (typeof window.nbTodayVN === "function" ? window.nbTodayVN() : new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10));
@@ -993,7 +1001,11 @@
       ko: "닭가슴살 + 케일",
       ja: "鶏むね肉 + ケール",
       chips: ["chicken", "kale"],
-      text: "ức gà, cải kale"
+      text_vi: "ức gà, cải kale",
+      text_en: "chicken breast, kale",
+      text_zh: "鸡胸肉、羽衣甘蓝",
+      text_ko: "닭가슴살, 케일",
+      text_ja: "鶏むね肉、ケール"
     },
     {
       id: "avo_egg_bread",
@@ -1003,7 +1015,11 @@
       ko: "아보카도 + 달걀 + 빵",
       ja: "アボカド + 卵 + パン",
       chips: ["avocado", "egg"],
-      text: "bánh mì nguyên cám"
+      text_vi: "bánh mì nguyên cám",
+      text_en: "whole wheat bread",
+      text_zh: "全麦面包",
+      text_ko: "통밀빵",
+      text_ja: "全粒粉パン"
     },
     {
       id: "light_dinner",
@@ -1013,7 +1029,11 @@
       ko: "가벼운 저녁 < 450 kcal",
       ja: "軽め夕食 < 450 kcal",
       chips: ["salad", "avocado"],
-      text: "bữa tối nhẹ dưới 450 kcal"
+      text_vi: "bữa tối nhẹ dưới 450 kcal",
+      text_en: "light dinner under 450 kcal",
+      text_zh: "450千卡以下轻食晚餐",
+      text_ko: "450kcal 이하 가벼운 저녁",
+      text_ja: "450kcal以下の軽め夕食"
     }
   ];
 
@@ -1397,7 +1417,7 @@
         const preset = DEMO_PRESETS.find(x => x.id === pid);
         if (!preset) return;
         fcState.selectedChips = new Set(preset.chips || []);
-        fcState.customText = preset.text || "";
+        fcState.customText = t5(preset.text_vi, preset.text_en, preset.text_zh, preset.text_ko, preset.text_ja) || "";
         analyzeFridgeIngredients();
       };
     });
@@ -1484,6 +1504,17 @@
     if (typeof M2.syncBodyScrollLock === "function") M2.syncBodyScrollLock();
   }
 
+  function refreshFridgeChef() {
+    if (fcState.open) {
+      stopVoice();
+      renderModal();
+    }
+  }
+
   M2.openFridgeChef = openFridgeChef;
   M2.closeFridgeChef = closeFridgeChef;
+  M2.refreshFridgeChef = refreshFridgeChef;
+  if (typeof M2.onLanguageChange === "function") {
+    M2.onLanguageChange(refreshFridgeChef);
+  }
 })();

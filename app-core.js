@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261215ag");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261216a");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261215ag");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261216a");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261215ag")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261216a")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261215ag")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261216a")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261215ag")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261216a")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261215ag")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261216a")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261215ag`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261216a`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1040,12 +1040,29 @@
     async function selectLanguage(lang) {
       const next = ["vi", "en", "zh", "ko", "ja"].includes(lang) ? lang : "vi";
       State.language = next;
+      if (document.documentElement) document.documentElement.lang = next;
       saveStorage();
       if (["zh", "ko", "ja"].includes(next) && !_nbLoadedDicts[next]) {
         await nbLoadLangDict(next);
         if (State.language !== next) return;
       }
+      // Clear stale search dropdown, stale notice banner, live a11y region & footer cache
+      const searchDd = document.getElementById("nbSearchDropdown");
+      if (searchDd) searchDd.classList.add("hidden");
+      const feedbackBox = document.getElementById("globalFeedback");
+      if (feedbackBox) feedbackBox.innerHTML = "";
+      const a11yLive = document.getElementById("nbA11yLive");
+      if (a11yLive) a11yLive.textContent = "";
+      _nbLastFooterSig = "";
       renderAll();
+      // Refresh open overlays (AI Fridge Chef / Quick View) into the newly selected language
+      if (window.NBM2 && typeof window.NBM2.refreshFridgeChef === "function") {
+        try { window.NBM2.refreshFridgeChef(); } catch (_) {}
+      }
+      const qvModal = document.getElementById("nbQuickViewModal");
+      if (qvModal && !qvModal.classList.contains("hidden") && State.quickViewId) {
+        try { openQuickView(State.quickViewId, State.quickViewMode || "2d"); } catch (_) {}
+      }
     }
 
     // ============================================================================
@@ -1126,10 +1143,36 @@
       }
     }
 
+    function nbSyncLangSelectorLabels() {
+      const langSel = document.getElementById("langSelector");
+      if (!langSel) return;
+      const isMob = typeof window !== "undefined" && window.innerWidth < 640;
+      const labels = {
+        vi: isMob ? "VI" : "Tiếng Việt (VI)",
+        en: isMob ? "EN" : "English (EN)",
+        zh: isMob ? "ZH" : "简体中文 (ZH)",
+        ko: isMob ? "KO" : "한국어 (KO)",
+        ja: isMob ? "JA" : "日本語 (JA)"
+      };
+      Array.from(langSel.options || []).forEach(opt => {
+        if (labels[opt.value] && opt.textContent !== labels[opt.value]) {
+          opt.textContent = labels[opt.value];
+        }
+      });
+    }
+    if (typeof window !== "undefined" && !window._nbLangLabelResizeBound) {
+      window._nbLangLabelResizeBound = true;
+      window.addEventListener("resize", () => { nbSyncLangSelectorLabels(); }, { passive: true });
+    }
+
     var _nbHeaderNavSig = "";
     function renderHeader() {
       const langSel = document.getElementById("langSelector");
-      if (langSel) langSel.value = State.language || "vi";
+      if (langSel) {
+        langSel.value = State.language || "vi";
+        nbSyncLangSelectorLabels();
+      }
+      if (document.documentElement) document.documentElement.lang = State.language || "vi";
 
       const searchInput = document.getElementById("headerSearch");
       if (searchInput) {
@@ -2314,7 +2357,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261215ag")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261216a")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2507,12 +2550,12 @@
               ${tr("Chọn nhanh món sạch hợp mục tiêu", "Pick clean meals for your goal", "快速挑选符合目标的健康餐", "목표에 맞는 클린 식단 선택", "目標に合うヘルシーメニュー")}
             </h2>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          ${nbIsStaffOrSeller() ? "" : `<div class="flex items-center gap-2 shrink-0">
             <button id="nbTopFridgeChefBtn" type="button"
                     class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#16a34a] to-[#ea580c] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer whitespace-nowrap">
               🍳 <span>${tr("Đầu bếp AI", "AI Chef", "AI 冰箱大厨", "AI 셰프", "AIシェフ")}</span>
             </button>
-          </div>
+          </div>`}
         </div>
       `, "relative z-10 mb-3.5 px-4 py-3.5 sm:px-6 sm:py-4")}
 
@@ -3019,7 +3062,17 @@
                 <div class="h-full rounded-full bg-[#234d38] transition-all duration-300 nb-bar-grow" style="width: ${Math.min(100, Math.round(((Number(p.calories_kcal) || 0) / Number(State.health.target)) * 100))}%"></div>
               </div>
               <p class="mt-1.5 text-[11px] text-[#526348]">
-                ${tr(`Món này chiếm ${Math.min(100, Math.round(((Number(p.calories_kcal) || 0) / Number(State.health.target)) * 100))}% mục tiêu năng lượng ${fmtNum(State.health.target)} kcal/ngày của bạn.`, `This item accounts for ${Math.min(100, Math.round(((Number(p.calories_kcal) || 0) / Number(State.health.target)) * 100))}% of your ${fmtNum(State.health.target)} kcal/day target.`, `该餐品占您每日 ${fmtNum(State.health.target)} kcal 目标的 ${Math.min(100, Math.round(((Number(p.calories_kcal) || 0) / Number(State.health.target)) * 100))}％。`)}
+                ${(() => {
+                  const pct = Math.min(100, Math.round(((Number(p.calories_kcal) || 0) / Number(State.health.target)) * 100));
+                  const tgt = fmtNum(State.health.target);
+                  return tr(
+                    `Món này chiếm ${pct}% mục tiêu năng lượng ${tgt} kcal/ngày của bạn.`,
+                    `This item accounts for ${pct}% of your ${tgt} kcal/day target.`,
+                    `该餐品占您每日 ${tgt} kcal 目标的 ${pct}%。`,
+                    `이 메뉴는 하루 목표 ${tgt} kcal의 ${pct}%를 차지합니다.`,
+                    `このメニューは1日の目標 ${tgt} kcal の ${pct}% に相当します。`
+                  );
+                })()}
               </p>
             </div>
           ` : ''}
@@ -3340,7 +3393,13 @@
             ${nbCartNutrition(selected)}
             <p class="mt-3 text-xs leading-5 text-[#526348] flex items-center gap-1.5">
               <svg class="size-4 text-[#234d38] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
-              <span>${nbT("Phí giao hàng " + money(State.settings.shipping_fee) + "; miễn phí từ " + money(State.settings.free_shipping_min) + ".", money(State.settings.shipping_fee) + " delivery; free over " + money(State.settings.free_shipping_min) + ".", "运费 " + money(State.settings.shipping_fee) + "；满 " + money(State.settings.free_shipping_min) + " 享包邮。")}</span>
+              <span>${nbT(
+                "Phí giao hàng " + money(State.settings.shipping_fee) + "; miễn phí từ " + money(State.settings.free_shipping_min) + ".",
+                money(State.settings.shipping_fee) + " delivery; free over " + money(State.settings.free_shipping_min) + ".",
+                "运费 " + money(State.settings.shipping_fee) + "；满 " + money(State.settings.free_shipping_min) + " 享包邮。",
+                "배송비 " + money(State.settings.shipping_fee) + " · " + money(State.settings.free_shipping_min) + " 이상 무료배송.",
+                "配送料 " + money(State.settings.shipping_fee) + "（" + money(State.settings.free_shipping_min) + "以上で送料無料）。"
+              )}</span>
             </p>
             <button data-nb-magnetic onclick="navigate('checkout')" ${selected.length === 0 ? 'disabled' : ''} 
                     class="nb-btn-shine nb-tactile-btn mt-5 inline-flex min-h-[46px] w-full items-center justify-center rounded-xl bg-[#234d38] px-6 py-3 text-sm font-bold text-white hover:bg-[#193a2a] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
@@ -3355,7 +3414,13 @@
         <!-- Sticky bottom bar khi xem trên điện thoại -->
         <div class="fixed bottom-0 inset-x-0 z-40 bg-[#fafaf5]/90 backdrop-blur-md border-t border-[#234d38]/10 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-8px_24px_rgba(35,77,56,0.12)] sm:hidden flex items-center justify-between gap-3" style="padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));">
           <div>
-            <span class="text-xs text-[#526348] block">${tr("Tổng cộng (" + selected.length + " món):", "Total (" + selected.length + " items):", "合计 (" + selected.length + " 件)：")}</span>
+            <span class="text-xs text-[#526348] block">${tr(
+              "Tổng cộng (" + selected.length + " món):",
+              "Total (" + selected.length + " items):",
+              "合计 (" + selected.length + " 件)：",
+              "총 합계 (" + selected.length + "개):",
+              "合計 (" + selected.length + "点):"
+            )}</span>
             <span class="text-lg font-extrabold text-[#ea580c] leading-tight">${money(pr.total)}</span>
           </div>
           <button onclick="navigate('checkout')" ${selected.length === 0 ? 'disabled' : ''} 
@@ -3568,7 +3633,7 @@
             <input id="pf_postal" value="${esc(p.shipping_postal_code || '')}" class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-4 py-2.5 text-sm"></div>
         </div>
 
-        ${isSeller ? nbSellerAccountNote() : nbHealthSummary()}
+        ${isSeller ? nbSellerAccountNote() : (NB_AUTH_ROLE === "staff" ? nbStaffAccountNote() : nbHealthSummary())}
 
         <button type="submit" id="pf_save_btn" class="inline-flex min-h-[48px] items-center justify-center rounded-full bg-[#234d38] px-7 py-3 text-sm font-semibold text-white hover:bg-[#173a29] transition-colors">
           ${tr("Lưu hồ sơ", "Save profile")}
@@ -4188,6 +4253,15 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     (async function nbBoot() {
       nbLoadUserScopedStorage();
+      // Hydrate guest quick health profile into State.health so Shop "Hợp mục tiêu" & Diary sync across reloads
+      if (!nbIsStaffOrSeller() && !State.health) {
+        try {
+          const qh = JSON.parse(localStorage.getItem("nb_m2_quick_health_v1") || "null");
+          if (qh && typeof qh === "object" && (qh.target || qh.tdee || qh.bmi)) {
+            State.health = qh;
+          }
+        } catch (_) {}
+      }
       State.route = "shop";
       let swrBootSig = null;
       const swr = nbReadSwrCache();
@@ -4353,7 +4427,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           </div>
         </div>`;
       }
-      return `<p class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-[#2f5b42] tabular-nums">📦 ${tr(`Còn ${stock} phần`, `${stock} left`, `剩余 ${stock} 份`, `재고 ${stock}개`, `残り${stock}点`)}${inCart > 0 ? ` · ${tr(`trong giỏ: ${inCart}`, `in bag: ${inCart}`, `购物车: ${inCart}`, `장바구니: ${inCart}`, `カート: ${inCart}`)}` : ""}</p>`;
+      return `<p class="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[10.5px] sm:text-[11px] font-medium text-[#2f5b42] tabular-nums"><span class="whitespace-nowrap">📦 ${tr(`Còn ${stock} phần`, `${stock} left`, `剩余 ${stock} 份`, `재고 ${stock}개`, `残り${stock}点`)}</span>${inCart > 0 ? `<span class="whitespace-nowrap">· ${tr(`trong giỏ: ${inCart}`, `in bag: ${inCart}`, `购物车: ${inCart}`, `장바구니: ${inCart}`, `カート: ${inCart}`)}</span>` : ""}</p>`;
     }
         function updateDetailQty(delta, maxStock, productId) {
       const pid = Number(productId || State.detailId || 0);
@@ -4423,6 +4497,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     }
 
     function openQuickView(id, initialMode = "2d") {
+      if (window.NBM2 && typeof window.NBM2.closeFridgeChef === "function") {
+        try { window.NBM2.closeFridgeChef(); } catch (_) {}
+      }
+      const searchDd = document.getElementById("nbSearchDropdown");
+      if (searchDd) searchDd.classList.add("hidden");
       State.quickViewId = id;
       State.quickViewQty = 1;
       State.quickViewMode = initialMode === "3d" ? "3d" : "2d";
@@ -5201,15 +5280,15 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       _nbCompareBarSig = cSig;
       const items = State.compare.map(id => State.products.find(p => p.id === id)).filter(Boolean);
       box.innerHTML = `
-        <div class="nb-compare-bar-3d fixed inset-x-0 bottom-[68px] sm:bottom-0 z-40 border-t border-[#234d38]/15 bg-[#fafaf5]/95 nb-specular-edge px-4 pt-3 pb-3 sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-10px_28px_rgba(23,55,39,0.14)] backdrop-blur-md" style="padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));">
-          <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs sm:text-sm font-semibold text-[#234d38]">${nbSvg('scale')} ${tr("So sánh", "Compare", "营养对比", "영양 비교", "栄養比較")} (${items.length}/3):</span>
-              ${items.map(p => `<span class="nb-pill-3d inline-flex items-center gap-1 rounded-full bg-[#edf2e7] border border-[#234d38]/10 pl-3 pr-1 py-0.5 text-xs font-medium text-[#173727]"><span class="max-w-[140px] sm:max-w-[200px] truncate">${pname(p)}</span><button type="button" data-nb-open-3d="${p.id}" onclick="openQuickView(${p.id}, '3d')" title="${tr("Xem 3D 360°", "View 3D 360°", "3D 360° 查看", "3D 360° 보기", "3D 360° 表示")}" class="inline-flex h-6 items-center gap-0.5 rounded-full border border-[#234d38]/15 bg-white/90 px-2 text-[10px] font-bold text-[#234d38] hover:bg-[#234d38] hover:text-white transition-colors cursor-pointer">${nbSvg("cube", "size-3")}<span>3D</span></button><button type="button" onclick="toggleCompare(${p.id})" aria-label="remove" class="inline-flex min-h-[34px] min-w-[28px] items-center justify-center text-sm text-[#526348] hover:text-red-700 cursor-pointer">✕</button></span>`).join("")}
+        <div class="nb-compare-bar-3d fixed inset-x-0 bottom-[68px] sm:bottom-0 z-40 border-t border-[#234d38]/15 bg-[#fafaf5]/95 nb-specular-edge px-3 sm:px-4 pt-2 sm:pt-3 pb-2.5 sm:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] shadow-[0_-10px_28px_rgba(23,55,39,0.14)] backdrop-blur-md" style="padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));">
+          <div class="mx-auto flex max-w-[1440px] flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2 sm:gap-3">
+            <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
+              <span class="shrink-0 text-xs sm:text-sm font-semibold text-[#234d38]">${nbSvg('scale')} ${tr("So sánh", "Compare", "营养对比", "영양 비교", "栄養比較")} (${items.length}/3):</span>
+              ${items.map(p => `<span class="nb-pill-3d shrink-0 inline-flex items-center gap-1 rounded-full bg-[#edf2e7] border border-[#234d38]/10 pl-2.5 sm:pl-3 pr-1 py-0.5 text-xs font-medium text-[#173727]"><span class="max-w-[110px] sm:max-w-[200px] truncate">${pname(p)}</span><button type="button" data-nb-open-3d="${p.id}" onclick="openQuickView(${p.id}, '3d')" title="${tr("Xem 3D 360°", "View 3D 360°", "3D 360° 查看", "3D 360° 보기", "3D 360° 表示")}" class="inline-flex h-6 items-center gap-0.5 rounded-full border border-[#234d38]/15 bg-white/90 px-2 text-[10px] font-bold text-[#234d38] hover:bg-[#234d38] hover:text-white transition-colors cursor-pointer">${nbSvg("cube", "size-3")}<span>3D</span></button><button type="button" onclick="toggleCompare(${p.id})" aria-label="remove" class="inline-flex min-h-[30px] sm:min-h-[34px] min-w-[26px] sm:min-w-[28px] items-center justify-center text-sm text-[#526348] hover:text-red-700 cursor-pointer">✕</button></span>`).join("")}
             </div>
-            <div class="flex items-center gap-2 ml-auto">
-              <button type="button" onclick="navigate('compare')" data-nb-magnetic ${items.length < 2 ? "disabled" : ""} class="nb-tactile-btn nb-btn-shine inline-flex min-h-[42px] items-center justify-center rounded-full bg-[#234d38] px-4 sm:px-5 py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer">${tr("Xem so sánh", "Compare now", "立即对比", "비교하기", "比較する")}</button>
-              <button type="button" onclick="State.compare=[];renderAll()" class="nb-tactile-btn-light inline-flex min-h-[42px] items-center justify-center rounded-full border border-[#dce2d4] bg-white/90 px-3.5 text-xs font-medium text-[#526348] hover:text-red-700 cursor-pointer">${tr("Xóa", "Clear", "清空", "지우기", "クリア")}</button>
+            <div class="flex items-center justify-end gap-2 sm:ml-auto shrink-0">
+              <button type="button" onclick="navigate('compare')" data-nb-magnetic ${items.length < 2 ? "disabled" : ""} class="nb-tactile-btn nb-btn-shine inline-flex min-h-[38px] sm:min-h-[42px] items-center justify-center rounded-full bg-[#234d38] px-4 sm:px-5 py-1.5 sm:py-2 text-xs font-bold text-white disabled:opacity-40 cursor-pointer">${tr("Xem so sánh", "Compare now", "立即对比", "비교하기", "比較する")}</button>
+              <button type="button" onclick="State.compare=[];renderAll()" class="nb-tactile-btn-light inline-flex min-h-[38px] sm:min-h-[42px] items-center justify-center rounded-full border border-[#dce2d4] bg-white/90 px-3.5 text-xs font-medium text-[#526348] hover:text-red-700 cursor-pointer">${tr("Xóa", "Clear", "清空", "지우기", "クリア")}</button>
             </div>
           </div>
         </div>`;
@@ -5417,8 +5496,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             order_id: null,
             product_id: pId,
             rating: Math.round(Number(p.avg_rating) || 5),
-            comment: tr("Đánh giá sản phẩm chất lượng cao từ khách hàng thân thiết của NourishBitfe.", "Verified customer rating from NourishBitfe regular buyers.", "来自NourishBitfe忠实顾客的优质好评。"),
-            text: tr("Đánh giá sản phẩm chất lượng cao từ khách hàng thân thiết của NourishBitfe.", "Verified customer rating from NourishBitfe regular buyers.", "来自NourishBitfe忠实顾客的优质好评。"),
+            _synthetic: true,
+            comment: tr("Đánh giá sản phẩm chất lượng cao từ khách hàng thân thiết của NourishBitfe.", "Verified customer rating from NourishBitfe regular buyers.", "来自NourishBitfe忠实顾客的优质好评。", "NourishBitfe 단골 고객의 검증된 고품질 상품 후기입니다.", "NourishBitfeの常連のお客様による高評価レビューです。"),
+            text: tr("Đánh giá sản phẩm chất lượng cao từ khách hàng thân thiết của NourishBitfe.", "Verified customer rating from NourishBitfe regular buyers.", "来自NourishBitfe忠实顾客的优质好评。", "NourishBitfe 단골 고객의 검증된 고품질 상품 후기입니다.", "NourishBitfeの常連のお客様による高評価レビューです。"),
             buyer_name: tr("Khách hàng thân thiết", "Valued Customer", "忠实顾客", "우수 고객", "お得意様"),
             created_at: new Date().toISOString(),
             seller_reply: "",
@@ -5513,10 +5593,18 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           </div>
         ` : ""}
 
-        ${filteredList.length ? `<ul class="mt-4 space-y-3">${filteredList.map(r => `<li class="rounded-xl border border-[#dce2d4] bg-white p-4 text-sm nb-scroll-reveal">
+        ${filteredList.length ? `<ul class="mt-4 space-y-3">${filteredList.map(r => {
+          const isSynth = r._synthetic || String(r.id || "").startsWith("rv_synthetic_");
+          const dispBuyer = isSynth
+            ? tr("Khách hàng thân thiết", "Valued Customer", "忠实顾客", "우수 고객", "お得意様")
+            : (r.buyer_name || tr("Khách", "Guest", "访客", "고객", "お客様"));
+          const dispComment = isSynth
+            ? tr("Đánh giá sản phẩm chất lượng cao từ khách hàng thân thiết của NourishBitfe.", "Verified customer rating from NourishBitfe regular buyers.", "来自NourishBitfe忠实顾客的优质好评。", "NourishBitfe 단골 고객의 검증된 고품질 상품 후기입니다.", "NourishBitfeの常連のお客様による高評価レビューです。")
+            : r.comment;
+          return `<li class="rounded-xl border border-[#dce2d4] bg-white p-4 text-sm nb-scroll-reveal">
             <div class="flex items-center justify-between gap-3">
               <span class="font-semibold text-[#30382e] flex items-center gap-1.5 flex-wrap">
-                <span>${esc(r.buyer_name || tr("Khách", "Guest", "访客", "고객", "お客様"))}</span>
+                <span>${esc(dispBuyer)}</span>
                 <span class="inline-flex items-center gap-1 rounded-full bg-[#edf4e7] px-2 py-0.5 text-[10px] font-bold text-[#234d38]">${tr("✓ Đã mua hàng", "✓ Verified Purchase", "✓ 已购买", "✓ 구매 인증", "✓ 購入済み")}</span>
               </span>
               <div class="flex items-center gap-2">
@@ -5529,7 +5617,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               </div>
             </div>
             <div class="mt-1 text-sm font-bold text-amber-600">${nbStars(r.rating)}</div>
-            ${r.comment ? `<p class="mt-1 text-[#434f3d]">${esc(r.comment)}</p>` : ""}
+            ${dispComment ? `<p class="mt-1 text-[#434f3d]">${esc(dispComment)}</p>` : ""}
             ${r.seller_reply ? `<div class="mt-3 rounded-xl border border-[#cfe8d5] bg-[#f4f7ef] p-3 text-xs">
               <div class="flex items-center justify-between gap-2 font-semibold text-[#234d38]">
                 <span>${nbSvg('leaf')} ${nbT("Phản hồi của cửa hàng", "Shop reply")}</span>
@@ -5547,7 +5635,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                 <button type="button" onclick="State.replyEditId=${r.id};renderAll()" class="underline font-semibold text-[#234d38] cursor-pointer">${r.seller_reply ? nbT("Sửa trả lời", "Edit reply") : nbT("Trả lời", "Reply")}</button>
                 ${r.seller_reply ? `<button type="button" onclick="deleteSellerReviewReply(${r.id}, ${p.id})" class="underline text-red-700 cursor-pointer">${nbT("Xóa trả lời", "Delete reply")}</button>` : ""}
               </div>`) : ""}
-          </li>`).join("")}</ul>`
+          </li>`; }).join("")}</ul>`
           : `<p class="mt-4 text-xs text-[#526348]">${totalRev > 0 ? tr("Không có đánh giá nào phù hợp với bộ lọc.", "No reviews match the current filter.", "没有符合当前筛选条件的评价。") : nbT("Chưa có đánh giá nào. Hãy là người đầu tiên trải nghiệm và chia sẻ cảm nhận!", "No reviews yet. Be the first to share your experience!")}</p>`}
       </section>`;
     }
@@ -5651,8 +5739,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     }
 
     function nbAddCounts(counts, opts = {}) {
-      if (State.demo) { showNotice("Cửa hàng đang ở chế độ xem thử, chưa đặt mua được.", "The shop is in preview mode; ordering is not available yet.", true); return; }
-      if (NB_AUTH_ROLE === "seller" || NB_AUTH_ROLE === "staff") { showNotice("Tài khoản chủ cửa hàng không đặt mua được. Hãy dùng tài khoản khách để thử mua hàng.", "Seller accounts cannot place orders. Use a buyer account to test purchasing.", true); return; }
+      if (State.demo) { showNotice("Cửa hàng đang ở chế độ xem thử, chưa đặt mua được.", "The shop is in preview mode; ordering is not available yet.", true); return 0; }
+      if (NB_AUTH_ROLE === "seller" || NB_AUTH_ROLE === "staff") { showNotice("Tài khoản chủ cửa hàng không đặt mua được. Hãy dùng tài khoản khách để thử mua hàng.", "Seller accounts cannot place orders. Use a buyer account to test purchasing.", true); return 0; }
       let added = 0;
       Object.entries(counts).forEach(([id, qty]) => {
         const p = State.products.find(x => x.id === Number(id));
@@ -5679,16 +5767,24 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         } catch (_) {}
       }
       if (added > 0 && !(opts && opts.silentToast)) {
+        const msg = tr(
+          `Đã thêm ${added} món vào giỏ hàng`,
+          `Added ${added} items to bag`,
+          `已添加 ${added} 件商品到购物车`,
+          `${added}개 상품을 장바구니에 담았습니다`,
+          `${added}品をカートに追加しました`
+        );
         if (State.route === "shop" || State.route === "detail") {
-          showToast(tr(`Đã thêm ${added} món vào giỏ hàng`, `Added ${added} items to bag`, `已添加 ${added} 件商品到购物车`, `${added}개 상품을 장바구니에 담았습니다`, `${added}品をカートに追加しました`), "success");
+          showToast(msg, "success");
         } else {
-          showNotice(`Đã thêm ${added} sản phẩm vào giỏ hàng.`, `Added ${added} items to your bag.`);
+          showNotice(msg, msg);
         }
       }
-      nbTriggerCartBump();
+      if (added > 0) nbTriggerCartBump();
+      return added;
     }
-    function nbAddPlan(ids, opts = {}) { const c = {}; ids.forEach(id => { c[id] = (c[id] || 0) + 1; }); nbAddCounts(c, opts); }
-    function nbAddWeek() { if (State.weekPlan) nbAddCounts(State.weekPlan.usage); }
+    function nbAddPlan(ids, opts = {}) { const c = {}; ids.forEach(id => { c[id] = (c[id] || 0) + 1; }); return nbAddCounts(c, opts); }
+    function nbAddWeek() { if (State.weekPlan) return nbAddCounts(State.weekPlan.usage); return 0; }
 
     function nbMealPlanHtml(res) {
       const avoid = res.allergens || [];
@@ -5700,7 +5796,13 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const week = State.weekPlan;
       const weekCost = week ? Object.entries(week.usage).reduce((s, [id, q]) => { const p = State.products.find(x => x.id === Number(id)); return s + (p ? nbExpiryInfo(p).effectivePrice * q : 0); }, 0) : 0;
       return `<div class="${box}"><h3 class="text-base font-semibold text-[#234d38]">${nbSvg("bowl", "size-4 inline-block align-middle")} ${nbT("Thực đơn gợi ý 1 ngày", "Suggested 1-day menu")} · ${esc(goalName)}</h3>
-        <p class="mt-1 text-xs text-[#526348]">${nbT(`Mục tiêu ${res.target} kcal/ngày · thực đơn ≈ ${plan.kcal} kcal, ${plan.pro.toFixed(0)}g đạm · ${money(cost)}`, `Target ${res.target} kcal/day · menu ≈ ${plan.kcal} kcal, ${plan.pro.toFixed(0)}g protein · ${money(cost)}`)}</p>
+        <p class="mt-1 text-xs text-[#526348]">${nbT(
+          `Mục tiêu ${res.target} kcal/ngày · thực đơn ≈ ${plan.kcal} kcal, ${plan.pro.toFixed(0)}g đạm · ${money(cost)}`,
+          `Target ${res.target} kcal/day · menu ≈ ${plan.kcal} kcal, ${plan.pro.toFixed(0)}g protein · ${money(cost)}`,
+          `目标 ${res.target} kcal/天 · 菜单 ≈ ${plan.kcal} kcal，${plan.pro.toFixed(0)}g 蛋白 · ${money(cost)}`,
+          `목표 ${res.target} kcal/일 · 식단 ≈ ${plan.kcal} kcal, 단백질 ${plan.pro.toFixed(0)}g · ${money(cost)}`,
+          `目標 ${res.target} kcal/日 · メニュー ≈ ${plan.kcal} kcal・たんぱく質 ${plan.pro.toFixed(0)}g · ${money(cost)}`
+        )}</p>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">${plan.set.map(p => `<div class="flex items-center justify-between rounded-xl border border-[#dce2d4] bg-white p-3.5"><div><a href="#/products/${p.id}" onclick="event.preventDefault(); navigate('detail', ${p.id})" class="text-sm font-semibold text-[#234d38] hover:underline">${pname(p)}</a><p class="text-xs text-[#526348]">${fmtNum(p.calories_kcal)} kcal · ${fmtNum(p.protein_g)}g ${nbT("đạm", "protein")}</p></div><span class="text-xs font-semibold text-[#234d38]">${money(nbExpiryInfo(p).effectivePrice)}</span></div>`).join("")}</div>
         <button onclick="nbAddPlan(${JSON.stringify(plan.set.map(p => p.id))})" class="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#234d38] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#173a29] transition-colors">+ ${nbT("Thêm cả thực đơn vào giỏ", "Add the whole menu to bag")}</button>
         ${week && week.days.length ? `
@@ -5893,8 +5995,22 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         proLow: targets.proLow, proHigh: targets.proHigh, proTarget: targets.proTarget,
         waterL: targets.waterL, waterMl: targets.waterMl
       };
+      const syncedHealth = {
+        age, sex, height: hCm, weight: wKg, activity: act, goal, allergens: allergens.slice(),
+        bmi: Number(bmiNum.toFixed(1)), bmr, tdee, target, updatedAt: Date.now()
+      };
+      State.health = syncedHealth;
       State.avoid = allergens.slice();
       State.weekPlan = nbWeekPlan(target, goal, allergens);
+      if (window.NBM2 && typeof window.NBM2.saveQuickHealth === "function") {
+        window.NBM2.saveQuickHealth(syncedHealth);
+      } else {
+        try { localStorage.setItem("nb_m2_quick_health_v1", JSON.stringify(syncedHealth)); } catch (_) {}
+      }
+      try {
+        localStorage.setItem("nb_quick_allergens_v1", JSON.stringify(allergens.slice()));
+        window.dispatchEvent(new CustomEvent("nb:health:allergens-updated", { detail: { allergens: allergens.slice() } }));
+      } catch (_) {}
       renderAll();
     }
 
@@ -6018,6 +6134,15 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         .update({ health, updated_at: new Date().toISOString() }).eq("id", NB_AUTH_USER.id);
       if (error) { nbFail(error); return; }
       State.health = health;
+      if (window.NBM2 && typeof window.NBM2.saveQuickHealth === "function") {
+        window.NBM2.saveQuickHealth(health);
+      } else {
+        try { localStorage.setItem("nb_m2_quick_health_v1", JSON.stringify(health)); } catch (_) {}
+      }
+      try {
+        localStorage.setItem("nb_quick_allergens_v1", JSON.stringify(Array.isArray(health.allergens) ? health.allergens : []));
+        window.dispatchEvent(new CustomEvent("nb:health:allergens-updated", { detail: { allergens: health.allergens || [] } }));
+      } catch (_) {}
       showNotice("Đã lưu hồ sơ sức khỏe. Cửa hàng sẽ cảnh báo dị ứng và gợi ý món hợp mục tiêu của bạn.", "Health profile saved. The shop will now warn about allergens and suggest goal-matched items.");
       renderAll();
     }
@@ -6146,7 +6271,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           return;
         }
         State.coupon = r.code; State.couponInfo = r; renderAll();
-        showNotice("Đã áp dụng mã " + r.code, "Applied " + r.code);
+        const appliedMsg = tr(
+          `Đã áp dụng mã ${r.code}`,
+          `Applied ${r.code}`,
+          `已应用优惠码 ${r.code}`,
+          `쿠폰 ${r.code} 적용 완료`,
+          `クーポン ${r.code} を適用しました`
+        );
+        showNotice(appliedMsg, appliedMsg);
         nbSpawnConfetti(document.getElementById("cp_code"));
       } catch (e) { nbFail(e); }
     }
@@ -6407,8 +6539,22 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         if (window.NB3D && typeof window.NB3D.spawnOrganicConfetti3D === "function") {
           window.NB3D.spawnOrganicConfetti3D();
         }
-        showNotice(`Đặt đơn ${order.number} thành công! ${order.method === "bank_transfer" ? "Vui lòng chuyển khoản theo hướng dẫn trong đơn." : "Cửa hàng sẽ xác nhận sớm."}`,
-          `Order ${order.number} placed! ${order.method === "bank_transfer" ? "Please transfer as shown in the order." : "The shop will confirm shortly."}`);
+        const placedMsg = order.method === "bank_transfer"
+          ? tr(
+              `Đặt đơn ${order.number} thành công! Vui lòng chuyển khoản theo hướng dẫn trong đơn.`,
+              `Order ${order.number} placed! Please transfer as shown in the order.`,
+              `订单 ${order.number} 下单成功！请按订单提示完成转账。`,
+              `주문 ${order.number}이 완료되었습니다! 주문 안내에 따라 계좌이체를 진행해 주세요.`,
+              `注文 ${order.number} を受け付けました！案内に沿ってお振込みください。`
+            )
+          : tr(
+              `Đặt đơn ${order.number} thành công! Cửa hàng sẽ xác nhận sớm.`,
+              `Order ${order.number} placed! The shop will confirm shortly.`,
+              `订单 ${order.number} 下单成功！门店将尽快确认。`,
+              `주문 ${order.number}이 완료되었습니다! 매장에서 곧 확인하겠습니다.`,
+              `注文 ${order.number} を受け付けました！店舗よりまもなく確認いたします。`
+            );
+        showNotice(placedMsg, placedMsg);
       } catch (err) {
         State.busy = false;
         nbFail(err);
@@ -6538,7 +6684,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         if (box) {
           box.innerHTML = `
             <div role="status" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d4dfcb] bg-[#edf4e7] p-3.5 text-sm text-[#234d38] shadow-sm">
-              <span class="font-medium">✓ ${esc(tr(msgVi, msgEn, msgZh))}</span>
+              <span class="font-medium">✓ ${esc(tr(msgVi, msgEn, msgZh, msgKo, msgJa))}</span>
               <div class="flex items-center gap-2">
                 <button onclick="navigate('diary')" class="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#234d38] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#183728] transition-colors">
                   ${nbSvg('book', 'size-3.5 inline-block')} ${tr("Xem nhật ký ăn uống", "View food diary", "查看饮食日记")} →
@@ -6567,8 +6713,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       });
       saveStorage();
       State.route = "cart"; renderAll(); window.scrollTo({ top: 0, behavior: "smooth" });
-      showNotice(`Đã thêm ${added} sản phẩm từ đơn cũ vào giỏ.${skipped ? " " + skipped + " món không còn bán hoặc hết hàng." : ""}`,
-        `Added ${added} items from your old order.${skipped ? " " + skipped + " item(s) unavailable." : ""}`);
+      const reMsg = tr(
+        `Đã thêm ${added} sản phẩm từ đơn cũ vào giỏ.${skipped ? " " + skipped + " món không còn bán hoặc hết hàng." : ""}`,
+        `Added ${added} items from your old order.${skipped ? " " + skipped + " item(s) unavailable." : ""}`,
+        `已从历史订单添加 ${added} 件商品至购物车。${skipped ? " " + skipped + " 件商品已下架或售罄。" : ""}`,
+        `이전 주문에서 ${added}개 상품을 장바구니에 담았습니다.${skipped ? " " + skipped + "개 상품은 품절/판매 중지입니다." : ""}`,
+        `過去の注文から${added}点をカートに追加しました。${skipped ? " " + skipped + "点は在庫切れまたは販売終了です。" : ""}`
+      );
+      showNotice(reMsg, reMsg);
     }
 
     function printInvoice(orderId) {
@@ -6861,7 +7013,21 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             <div class="flex flex-wrap items-center gap-2">
               ${deadline ? (deadline.overdue
               ? `<span class="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">${nbSvg('clock')} ${nbT("Quá hạn", "Overdue")}</span>`
-              : `<span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">${nbSvg('clock')} ${deadline.hrs > 0 ? nbT(`Còn ${deadline.hrs} giờ ${deadline.mins}p để thanh toán`, `${deadline.hrs}h ${deadline.mins}m left to pay`) : nbT(`Còn ${deadline.mins} phút để thanh toán`, `${deadline.mins}m left to pay`)}</span>`) : ""}
+              : `<span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">${nbSvg('clock')} ${deadline.hrs > 0
+                ? nbT(
+                    `Còn ${deadline.hrs} giờ ${deadline.mins}p để thanh toán`,
+                    `${deadline.hrs}h ${deadline.mins}m left to pay`,
+                    `剩余付款时间 ${deadline.hrs}小时${deadline.mins}分`,
+                    `결제 마감까지 ${deadline.hrs}시간 ${deadline.mins}분 남음`,
+                    `支払い期限まで残り ${deadline.hrs}時間${deadline.mins}分`
+                  )
+                : nbT(
+                    `Còn ${deadline.mins} phút để thanh toán`,
+                    `${deadline.mins}m left to pay`,
+                    `剩余付款时间 ${deadline.mins}分钟`,
+                    `결제 마감까지 ${deadline.mins}분 남음`,
+                    `支払い期限まで残り ${deadline.mins}分`
+                  )}</span>`) : ""}
               <span class="rounded-full border ${statusBadgeCls} px-3.5 py-1 text-xs font-semibold shadow-2xs">${esc(statusLabel(o.status))}</span>
             </div>
           </div>
@@ -7328,6 +7494,11 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     }
 
     function navigate(route, param = null) {
+      if (window.NBM2 && typeof window.NBM2.closeFridgeChef === "function") {
+        try { window.NBM2.closeFridgeChef(); } catch (_) {}
+      }
+      const searchDd = document.getElementById("nbSearchDropdown");
+      if (searchDd) searchDd.classList.add("hidden");
       const knownRoute = nbPublicRoute(route) || nbBuyerRoute(route) || nbSellerRoute(route);
       if (!knownRoute) {
         State.route = "shop";
@@ -7351,19 +7522,25 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         return;
       }
       if ((isSeller || isStaff) && nbBuyerRoute(route) && route !== "account") {
-        State.route = "shop"; renderAll();
+        State.route = "shop";
+        try { history.replaceState(null, "", "#/"); } catch (e) { window.location.hash = "#/"; }
+        renderAll();
         nbScrollTopInstant();
         showNotice("Chức năng này dành cho Buyer.", "This feature is for Buyer accounts.", true);
         return;
       }
       if (isBuyer && nbSellerRoute(route)) {
-        State.route = "shop"; renderAll();
+        State.route = "shop";
+        try { history.replaceState(null, "", "#/"); } catch (e) { window.location.hash = "#/"; }
+        renderAll();
         nbScrollTopInstant();
         showNotice("Chức năng này dành cho Seller.", "This feature is for Seller accounts.", true);
         return;
       }
       if (isStaff && route === "seller_settings") {
-        State.route = "shop"; renderAll();
+        State.route = "shop";
+        try { history.replaceState(null, "", "#/"); } catch (e) { window.location.hash = "#/"; }
+        renderAll();
         nbScrollTopInstant();
         showNotice("Chỉ chủ cửa hàng mới xem được Cài đặt.", "Only the store owner can access Settings.", true);
         return;
@@ -7866,9 +8043,17 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         try {
           window.dispatchEvent(new CustomEvent("nb:cart-added", { detail: { productId: id, quantity: qty } }));
         } catch (_) {}
-        showNotice(`Đã thêm "${p.name_vi}" vào giỏ hàng.`, `Added "${p.name_en}" to your bag.`);
       }
-      showToast(tr(`Đã thêm "${pname(p)}" vào giỏ hàng`, `Added "${pname(p)}" to bag`, `已加入购物车："${pname(p)}"`), "success");
+      const rawName = trf(p.name_vi, p.name_en, p.name_zh, p.name_ko, p.name_ja) || p.name_vi || "";
+      if (!(opts && opts.silentToast)) {
+        showToast(tr(
+          `Đã thêm "${rawName}" vào giỏ hàng`,
+          `Added "${rawName}" to bag`,
+          `已加入购物车："${rawName}"`,
+          `"${rawName}" 장바구니에 담았습니다`,
+          `「${rawName}」をカートに追加しました`
+        ), "success");
+      }
       nbTriggerCartBump();
       return true;
     }
@@ -8055,7 +8240,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       if (State.route === "diary") renderAll();
     }
 
-    async function nbAddDiary(entry) {
+    async function nbAddDiary(entry, opts = {}) {
       if (!NB_AUTH_USER) {
         const date = State.diaryDate || nbTodayVN();
         const all = nbLoadGuestDiaryRows();
@@ -8063,8 +8248,10 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         nbSaveGuestDiaryRows(all);
         nbSyncDiaryState(all);
         if (State.route === "diary") renderAll();
-        showToast(tr("Đã thêm vào nhật ký.", "Added to your diary.", "已添加到饮食日记。", "식단 일기에 추가되었습니다.", "食事記録に追加しました。"), "success");
-        return;
+        if (!(opts && opts.silentNotice)) {
+          showToast(tr("Đã thêm vào nhật ký.", "Added to your diary.", "已添加到饮食日记。", "식단 일기에 추가되었습니다.", "食事記録に追加しました。"), "success");
+        }
+        return true;
       }
       const row = { user_id: NB_AUTH_USER.id, log_date: State.diaryDate || nbTodayVN(), ...entry };
       let { error } = await NB_SUPABASE.from("nb2_food_log").insert(row);
@@ -8072,9 +8259,12 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         const { meal_type: _drop, ...fallbackRow } = row;
         ({ error } = await NB_SUPABASE.from("nb2_food_log").insert(fallbackRow));
       }
-      if (error) { nbFail(error); return; }
+      if (error) { nbFail(error); return false; }
       await nbLoadDiary();
-      showNotice("Đã thêm vào nhật ký.", "Added to your diary.");
+      if (!(opts && opts.silentNotice)) {
+        showNotice("Đã thêm vào nhật ký.", "Added to your diary.");
+      }
+      return true;
     }
 
     function nbDefaultMealByHour() {
@@ -8485,19 +8675,48 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         // ============================================================================
     // TRANG CHÍNH SÁCH & LIÊN HỆ KÈM GOOGLE MAPS VÀ BIỂU MẪU LIÊN HỆ
     // ============================================================================
+    function nbDisplayStoreAddress(rawAddr) {
+      const s = String(rawAddr || "").trim();
+      if (!s || /123\s+đường\s+hữu\s+cơ|128\s+nguyễn\s+huệ/i.test(s)) {
+        return tr(
+          "123 Đường Hữu Cơ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh",
+          "123 Organic St., Ben Nghe Ward, District 1, Ho Chi Minh City",
+          "胡志明市第一郡滨艺坊有机街123号",
+          "호치민시 1군 벤응에동 오가닉길 123",
+          "ホーチミン市1区ベンゲー有機通り123"
+        );
+      }
+      if (/227\s+nguy[eêễ]n\s+v[aă]n\s+c[uừ]/i.test(s)) {
+        return tr(
+          s,
+          "227 Nguyen Van Cu St., Cho Quan Ward, Ho Chi Minh City",
+          "胡志明市堤岸坊阮文渠路227号 (227 Nguyen Van Cu, HCMC)",
+          "호치민시 쩌꽌동 응우옌반끄 227 (227 Nguyen Van Cu, HCMC)",
+          "ホーチミン市チョークアン区グエンヴァンクー通り227 (227 Nguyen Van Cu, HCMC)"
+        );
+      }
+      return s;
+    }
+
     function handleContactSubmit(e) {
       e.preventDefault();
       const name = (document.getElementById("ct_name") || {}).value || "";
-      showToast(tr("Cảm ơn " + name + "! Cửa hàng đã nhận thông tin và sẽ phản hồi trong 15 phút.", "Thank you " + name + "! We received your message and will reply in 15 minutes.", "感谢 " + name + "！我们已收到您的留言，将在15分钟内回复。"), "success");
+      showToast(tr(
+        `Cảm ơn ${name}! Cửa hàng đã nhận thông tin và sẽ phản hồi trong 15 phút.`,
+        `Thank you ${name}! We received your message and will reply in 15 minutes.`,
+        `感谢 ${name}！我们已收到您的留言，将在15分钟内回复。`,
+        `${name}님, 감사합니다! 문의가 접수되었으며 15분 이내에 답변드리겠습니다.`,
+        `${name}様、ありがとうございます！お問い合わせを受け付けました。15分以内にご返信いたします。`
+      ), "success");
       e.target.reset();
     }
 
     // ---- Trang Chính sách, Liên hệ & Google Maps trực quan ----
     function copyStoreAddress() {
-      const addr = (State.settings && State.settings.store_address) || "123 Đường Hữu Cơ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh";
+      const addr = nbDisplayStoreAddress(State.settings && State.settings.store_address);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(addr).then(() => {
-          showToast(tr("Đã sao chép địa chỉ cửa hàng vào bộ nhớ tạm!", "Store address copied to clipboard!", "已复制门店地址至剪贴板！"), "success");
+          showToast(tr("Đã sao chép địa chỉ cửa hàng vào bộ nhớ tạm!", "Store address copied to clipboard!", "已复制门店地址至剪贴板！", "매장 주소가 클립보드에 복사되었습니다!", "店舗住所をクリップボードにコピーしました！"), "success");
         }).catch(() => {
           showToast(addr, "success");
         });
@@ -8508,7 +8727,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
     function renderPolicy() {
       const s = State.settings;
-      const storeAddr = s.store_address || "123 Đường Hữu Cơ, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh";
+      const storeAddr = nbDisplayStoreAddress(s && s.store_address);
       const storePhone = s.store_phone || "0987.654.321";
       const storeEmail = s.store_email || "organics@nourishbitfe.vn";
 
@@ -8793,6 +9012,9 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     function nbSellerAccountNote() {
       return `<div class="border-t border-[#dce2d4] pt-5 text-sm text-[#434f3d]">${nbSvg('bank')} ${nbT("Số tài khoản nhận chuyển khoản, phí giao hàng, hoa hồng và mã giảm giá được quản lý ở", "Bank details, delivery fee, commission and coupons are managed in")} <a href="#/seller_settings" onclick="event.preventDefault(); navigate('seller_settings')" class="font-semibold underline">${nbT("Cài đặt cửa hàng", "Store settings")}</a>.</div>`;
     }
+    function nbStaffAccountNote() {
+      return `<div class="border-t border-[#dce2d4] pt-5 text-sm text-[#434f3d]">${nbSvg('box')} ${nbT("Tài khoản Nhân viên (Staff) dùng để xử lý đơn hàng và cập nhật tồn kho; không sử dụng hồ sơ sức khỏe cá nhân hay cài đặt cửa hàng.", "Staff accounts are for order processing and stock updates; personal health profiles and store settings are not available.", "员工账号仅用于订单处理与库存更新，不包含个人健康档案及店铺设置。", "직원 계정은 주문 처리 및 재고 관리 전용이며, 개인 건강 프로필과 매장 설정은 제공되지 않습니다.", "スタッフアカウントは注文処理と在庫管理専用です。個人健康プロフィールや店舗設定は利用できません。")}</div>`;
+    }
 
     async function saveProfile(e) {
       e.preventDefault();
@@ -8844,17 +9066,18 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const rawPhone = String((State.settings && State.settings.store_phone) || "").trim();
       const hotline = (!rawPhone || /^(0{6,}|0?9{6,})$/.test(rawPhone.replace(/[^0-9]/g, ""))) ? "1900 6868" : rawPhone;
       const ecoOn = !!(window.NBM2 && typeof window.NBM2.isEcoMode === "function" && window.NBM2.isEcoMode());
-      const sig = `${isOpen}|${hasBottomBar}|${State.language || "vi"}|${hotline}|${ecoOn}`;
+      const sig = `${isOpen}|${hasCompareBar}|${hasBottomBar}|${State.language || "vi"}|${hotline}|${ecoOn}`;
       if (sig === _nbFloatSig && box.childElementCount > 0) return;
       _nbFloatSig = sig;
       const popupBottom = hasBottomBar ? "bottom-[204px] sm:bottom-24" : "bottom-[132px] sm:bottom-24";
       const btnBottom = hasBottomBar ? "bottom-36 sm:bottom-6" : "bottom-[76px] sm:bottom-6";
       const bttBottom = hasBottomBar ? "bottom-52 sm:bottom-24" : "bottom-[132px] sm:bottom-24";
+      const mobHideForCompare = hasCompareBar ? "hidden sm:inline-flex" : "inline-flex";
       const showBttNow = (window.scrollY || window.pageYOffset || 0) > 450;
       box.innerHTML = `
         ${isOpen ? `<div onclick="toggleSupportMenu()" class="fixed inset-0 z-30 bg-black/15 backdrop-blur-[1px]"></div>` : ""}
         <!-- Nút cuộn lên đầu trang -->
-        <button id="nbBackToTop" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="nb-glass-card nb-specular-edge fixed right-2.5 sm:right-4 ${bttBottom} z-30 inline-flex size-10 sm:size-11 items-center justify-center rounded-full border border-[#dce2d4] bg-white/90 text-[#234d38] shadow-md hover:bg-[#edf4e7] hover:scale-105 active:scale-95 transition-all duration-300 ${showBttNow ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-2'} focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2" title="${tr("Cuộn lên đầu trang", "Back to top", "返回顶部", "맨 위로", "トップに戻る")}" aria-label="Back to top">
+        <button id="nbBackToTop" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="nb-glass-card nb-specular-edge fixed right-2.5 sm:right-4 ${bttBottom} z-30 ${mobHideForCompare} size-10 sm:size-11 items-center justify-center rounded-full border border-[#dce2d4] bg-white/90 text-[#234d38] shadow-md hover:bg-[#edf4e7] hover:scale-105 active:scale-95 transition-all duration-300 ${showBttNow ? 'opacity-100 pointer-events-auto translate-y-0' : 'opacity-0 pointer-events-none translate-y-2'} focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2" title="${tr("Cuộn lên đầu trang", "Back to top", "返回顶部", "맨 위로", "トップに戻る")}" aria-label="Back to top">
           <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m18 15-6-6-6 6"/></svg>
         </button>
         <!-- Menu popup -->
@@ -8898,7 +9121,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         </div>
 
         <!-- Nút tròn nổi -->
-        <button type="button" onclick="toggleSupportMenu()" class="nb-tactile-btn fixed right-2.5 sm:right-4 ${btnBottom} z-30 inline-flex size-10 sm:size-14 items-center justify-center rounded-full bg-[#234d38] text-white shadow-lg ring-1 ring-white/25 hover:bg-[#193a2a] hover:scale-105 active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2 cursor-pointer" title="${tr("Hỗ trợ nhanh", "Quick Support", "快速支持", "빠른 지원", "クイックサポート")}" aria-label="Support">
+        <button type="button" onclick="toggleSupportMenu()" class="nb-tactile-btn fixed right-2.5 sm:right-4 ${btnBottom} z-30 ${mobHideForCompare} size-10 sm:size-14 items-center justify-center rounded-full bg-[#234d38] text-white shadow-lg ring-1 ring-white/25 hover:bg-[#193a2a] hover:scale-105 active:scale-95 transition-all focus-visible:outline-2 focus-visible:outline-[#234d38] focus-visible:outline-offset-2 cursor-pointer" title="${tr("Hỗ trợ nhanh", "Quick Support", "快速支持", "빠른 지원", "クイックサポート")}" aria-label="Support">
           ${isOpen ? `
             <svg class="size-5 sm:size-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
           ` : `
@@ -9092,7 +9315,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       });
       const phone = s.store_phone || "0987.654.321";
       const email = s.store_email || "hello@nourishbitfe.vn";
-      const addr = s.store_address || "128 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh";
+      const addr = nbDisplayStoreAddress(s.store_address);
       const elAddr = document.getElementById("footerStoreAddr");
       if (elAddr) elAddr.textContent = addr;
       const elZalo = document.getElementById("footerZaloPhone");

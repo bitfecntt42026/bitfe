@@ -12,6 +12,10 @@
 
     async function saveIngredientForm(e) {
       e.preventDefault();
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       const v = id => (document.getElementById(id).value || "").trim();
       const n = id => {
         const val = Number(v(id) || 0);
@@ -41,6 +45,10 @@
     }
 
     async function deleteIngredientItem(id) {
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       if (!window.confirm(tr("Xóa nguyên liệu này?", "Delete this ingredient?"))) return;
       try {
         await nbRpc("nb2_delete_ingredient", { p_id: id });
@@ -97,6 +105,7 @@
             const low = c.toLowerCase().trim();
             return colAlias[low] || low;
           });
+          const numCols = ["kcal_100g", "protein_100g", "fat_100g", "carb_100g", "fiber_100g", "sugar_100g", "sodium_100g", "cost_per_kg_vnd"];
           const rows = lines.slice(1).map(l => {
             const vals = parseLine(l);
             const obj = {};
@@ -104,10 +113,30 @@
             obj.is_verified = /^(true|1|yes|x|co|có)$/i.test(String(obj.is_verified || ""));
             return obj;
           }).filter(r => r.name_vi);
+          const hasNeg = rows.some(r => numCols.some(k => r[k] !== undefined && r[k] !== "" && (!Number.isFinite(Number(r[k])) || Number(r[k]) < 0)));
+          if (hasNeg) {
+            const negCsvMsg = tr(
+              "File CSV chứa chỉ số dinh dưỡng hoặc giá vốn âm — vui lòng kiểm tra lại.",
+              "CSV contains negative nutrition or cost values — please fix and retry.",
+              "CSV 包含负数营养指标或成本，请修正后重试。",
+              "CSV에 음수 영양 정보 또는 원가가 포함되어 있습니다. 수정 후 다시 시도해 주세요.",
+              "CSVに負の栄養値または原価が含まれています。修正して再試行してください。"
+            );
+            showNotice(negCsvMsg, negCsvMsg, true);
+            input.value = "";
+            return;
+          }
           const count = await nbRpc("nb2_import_ingredients_csv", { p_rows: rows });
           await nbLoadIngredients();
           renderAll();
-          showNotice(`Đã nhập ${count} nguyên liệu từ CSV.`, `Imported ${count} ingredients from CSV.`);
+          const impMsg = tr(
+            `Đã nhập ${count} nguyên liệu từ CSV.`,
+            `Imported ${count} ingredients from CSV.`,
+            `已从 CSV 导入 ${count} 种原料。`,
+            `CSV에서 원재료 ${count}건을 가져왔습니다.`,
+            `CSVから原材料 ${count}件をインポートしました。`
+          );
+          showNotice(impMsg, impMsg);
         } catch (err) { nbFail(err); }
         input.value = "";
       };
@@ -136,6 +165,21 @@
 
     async function saveProductRecipe(e) {
       e.preventDefault();
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
+      if ((State.recipeRows || []).some(r => !Number.isFinite(Number(r.grams)) || Number(r.grams) <= 0)) {
+        const gramsMsg = tr(
+          "Khối lượng nguyên liệu trong công thức phải lớn hơn 0.",
+          "Recipe ingredient grams must be greater than 0.",
+          "配方原料克重必须大于 0。",
+          "레시피 원재료 중량(g)은 0보다 커야 합니다.",
+          "レシピの原材料重量(g)は0より大きい必要があります。"
+        );
+        showNotice(gramsMsg, gramsMsg, true);
+        return;
+      }
       try {
         await nbRpc("nb2_save_product_recipe", { p_product_id: State.recipeProductId, p_items: State.recipeRows });
         State.recipeOpen = false;
@@ -1125,7 +1169,7 @@
             <div class="flex flex-wrap items-center gap-2">
               ${low.map(p => `
                 <span class="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-white px-2.5 py-1 text-xs shadow-2xs">
-                  <span class="font-medium text-[#234d38]">${esc(pname(p))}</span>
+                  <span class="font-medium text-[#234d38]">${pname(p)}</span>
                   <span class="font-bold text-amber-700">(${p.stock_quantity})</span>
                   <button type="button" onclick="quickRestockProduct(${p.id}, 10)" class="ml-1 inline-flex items-center rounded-md bg-amber-100 hover:bg-amber-200 px-1.5 py-0.5 text-[11px] font-bold text-amber-900 transition-colors cursor-pointer" title="${tr("Nhập bổ sung nhanh +10", "Quick restock +10")}">
                     ${tr("+10 Kho", "+10 Stock", "+10 库存", "+10 재고", "+10 在庫")}
@@ -1147,6 +1191,10 @@
 // --- Extracted Seller Block 5 (lines 7129-7598) ---
     async function saveStoreSettings(e) {
       e.preventDefault();
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Chỉ chủ cửa hàng mới xem được Cài đặt.", "Only the store owner can access Settings.", true);
+        return;
+      }
       const v = id => (document.getElementById(id).value || "").trim();
       const fee = Number(v("st_fee")), freeMin = Number(v("st_free")), comm = Number(v("st_comm")), expRaw = Number(v("st_expire_min"));
       if (!Number.isFinite(fee) || fee < 0 || !Number.isFinite(freeMin) || freeMin < 0 || !Number.isFinite(comm) || comm < 0 || comm > 100 || !Number.isFinite(expRaw) || expRaw < 1) {
@@ -1172,14 +1220,26 @@
 
     async function saveCoupon(e) {
       e.preventDefault();
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       const v = id => (document.getElementById(id).value || "").trim();
       const code = v("cpn_code").toUpperCase();
+      const kind = v("cpn_kind");
       const valNum = Number(v("cpn_value") || 0);
       const minNum = Number(v("cpn_min") || 0);
       const maxStr = v("cpn_max");
       const maxNum = maxStr === "" ? null : Number(maxStr);
-      if (!Number.isFinite(valNum) || valNum < 0 || !Number.isFinite(minNum) || minNum < 0 || (maxNum !== null && (!Number.isFinite(maxNum) || maxNum < 0))) {
-        showNotice("Giá trị mã giảm giá, đơn tối thiểu và số lượt tối đa không được là số âm.", "Coupon value, min order and max uses cannot be negative.", true);
+      if (!Number.isFinite(valNum) || valNum < 0 || (kind === "percent" && valNum > 100) || !Number.isFinite(minNum) || minNum < 0 || (maxNum !== null && (!Number.isFinite(maxNum) || maxNum < 0))) {
+        const cpnErrMsg = tr(
+          "Giá trị mã giảm giá (0–100% nếu giảm %), đơn tối thiểu và số lượt tối đa phải hợp lệ (không âm).",
+          "Coupon value (0–100% for percent), min order and max uses must be valid non-negative numbers.",
+          "优惠券数值（折扣百分比 0–100%）、最低消费与最大次数须为非负有效值。",
+          "쿠폰 값(할인율 0–100%), 최소 주문 금액, 최대 사용 횟수는 0 이상의 올바른 값이어야 합니다.",
+          "クーポン値（割引率は0〜100%）、最低注文額、最大利用回数は0以上の有効な数値にしてください。"
+        );
+        showNotice(cpnErrMsg, cpnErrMsg, true);
         return;
       }
       try {
@@ -1201,8 +1261,18 @@
     }
 
     async function deleteCoupon(code) {
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       if (!code) return;
-      if (!window.confirm(tr(`Xóa mã giảm giá "${code}"?`, `Delete coupon "${code}"?`))) return;
+      if (!window.confirm(tr(
+        `Xóa mã giảm giá "${code}"?`,
+        `Delete coupon "${code}"?`,
+        `确定删除优惠码 "${code}"？`,
+        `쿠폰 "${code}"을(를) 삭제하시겠습니까?`,
+        `クーポン「${code}」を削除しますか？`
+      ))) return;
       try {
         let deletedOnServer = false;
         try {
@@ -1248,10 +1318,20 @@
         localStorage.setItem("nb_active_coupons_cache", JSON.stringify(State.coupons.filter(c => c.active)));
       } catch (e) {}
       renderAll();
-      showToast(tr("Đã xóa mã giảm giá " + code, "Deleted coupon " + code), "success");
+      showToast(tr(
+        `Đã xóa mã giảm giá ${code}`,
+        `Deleted coupon ${code}`,
+        `已删除优惠码 ${code}`,
+        `쿠폰 ${code} 삭제 완료`,
+        `クーポン ${code} を削除しました`
+      ), "success");
     }
 
     async function toggleCoupon(code) {
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       const c = State.coupons.find(x => x.code === code);
       if (!c) return;
       try {
@@ -1267,6 +1347,10 @@
 
     async function inviteStaffEmail(e) {
       e.preventDefault();
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       const inp = document.getElementById("stf_email");
       const email = (inp.value || "").trim().toLowerCase();
       if (!email) return;
@@ -1274,19 +1358,46 @@
         await nbRpc("nb2_invite_staff", { p_email: email });
         inp.value = "";
         await nbLoadStaff();
-        showNotice(`Đã mời nhân viên ${email}.`, `Invited staff ${email}.`);
+        const invMsg = tr(
+          `Đã mời nhân viên ${email}.`,
+          `Invited staff ${email}.`,
+          `已邀请员工 ${email}。`,
+          `직원 ${email}을(를) 초대했습니다.`,
+          `スタッフ ${email} を招待しました。`
+        );
+        showNotice(invMsg, invMsg);
       } catch (err) { nbFail(err); }
     }
 
     async function revokeStaffEmail(email) {
-      if (!window.confirm(tr(`Thu hồi quyền nhân viên của ${email}?`, `Revoke staff access for ${email}?`))) return;
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
+      if (!window.confirm(tr(
+        `Thu hồi quyền nhân viên của ${email}?`,
+        `Revoke staff access for ${email}?`,
+        `撤销员工 ${email} 的权限？`,
+        `${email}의 직원 권한을 취소하시겠습니까?`,
+        `${email} のスタッフ権限を取り消しますか？`
+      ))) return;
       try {
         await nbRpc("nb2_revoke_staff", { p_email: email });
         await nbLoadStaff();
-        showNotice(`Đã thu hồi quyền của ${email}.`, `Revoked ${email}.`);
+        const revMsg = tr(
+          `Đã thu hồi quyền của ${email}.`,
+          `Revoked ${email}.`,
+          `已撤销 ${email} 的权限。`,
+          `${email}의 권한을 취소했습니다.`,
+          `${email} の権限を取り消しました。`
+        );
+        showNotice(revMsg, revMsg);
       } catch (err) { nbFail(err); }
     }
     function renderSellerSettings() {
+      if (NB_AUTH_ROLE !== "seller") {
+        return `<section class="mx-auto w-full max-w-3xl px-5 py-16 text-center text-sm text-red-700">${nbT("Chỉ chủ cửa hàng mới xem được Cài đặt.", "Only the store owner can access Settings.")}</section>`;
+      }
       const s = State.settings, b = State.payInfo || {};
       const inp = (id, label, val, extra = "") => `<div><label class="mb-1 block text-xs font-medium">${label}</label><input id="${id}" value="${esc(val ?? "")}" ${extra} class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-4 py-2.5 text-sm"></div>`;
       const kindName = k => ({ percent: tr("Giảm %", "Percent off"), fixed: tr("Giảm tiền", "Fixed amount"), freeship: tr("Miễn phí giao hàng", "Free delivery") }[k] || k);
@@ -1387,7 +1498,14 @@
         document.getElementById("stk_reason").value = "";
         await Promise.all([nbLoadProducts(), nbLoadStockLogs()]);
         renderAll();
-        showNotice(`Đã cập nhật tồn kho thành ${after}.`, `Stock updated to ${after}.`);
+        const stkMsg = tr(
+          `Đã cập nhật tồn kho thành ${after}.`,
+          `Stock updated to ${after}.`,
+          `库存已更新为 ${after}。`,
+          `재고가 ${after}(으)로 업데이트되었습니다.`,
+          `在庫を ${after} に更新しました。`
+        );
+        showNotice(stkMsg, stkMsg);
       } catch (err) { nbFail(err); }
     }
 
@@ -2036,6 +2154,10 @@
 
     async function saveQuickProductPrice(e, productId) {
       e.preventDefault();
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       const p = State.products.find(x => x.id === productId);
       if (!p) return;
       const newPrice = Number((document.getElementById(`qp_price_${productId}`) || {}).value);
@@ -2153,6 +2275,10 @@
 
     async function saveManagedProduct(e) {
       e.preventDefault();
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       const val = id => ((document.getElementById(id) || {}).value || "").trim();
       const num = id => val(id) !== "" ? Number(val(id)) : null;
       const nonNegIds = ["ed_price", "ed_orig", "ed_stock", "ed_cost", "ed_serv", "ed_kcal", "ed_pro", "ed_carb", "ed_fat", "ed_fib", "ed_sug", "ed_sod", "ed_shelf", "ed_near_days", "ed_near_pct"];
@@ -2221,6 +2347,10 @@
     }
 
     async function toggleArchiveProduct(id) {
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       const p = State.products.find(x => x.id === id);
       if (!p) return;
       try { await nbRpc("nb2_set_product_active", { p_id: id, p_active: !p.is_active }); await nbLoadProducts(); renderAll(); }
@@ -2228,10 +2358,21 @@
     }
 
     async function importSampleProducts() {
+      if (NB_AUTH_ROLE !== "seller") {
+        showNotice("Bạn không có quyền thực hiện thao tác này.", "You do not have permission.", true);
+        return;
+      }
       try {
         const n = await nbRpc("nb2_import_products", { p: INITIAL_PRODUCTS.map(({ id, ...rest }) => rest) });
         await nbLoadProducts(); renderAll();
-        showNotice(`Đã nạp ${n} sản phẩm mẫu. Hãy kiểm tra giá, tồn kho và số liệu dinh dưỡng trước khi bán.`, `Imported ${n} starter products. Verify prices, stock and nutrition before selling.`);
+        const sampleMsg = tr(
+          `Đã nạp ${n} sản phẩm mẫu. Hãy kiểm tra giá, tồn kho và số liệu dinh dưỡng trước khi bán.`,
+          `Imported ${n} starter products. Verify prices, stock and nutrition before selling.`,
+          `已导入 ${n} 件示例商品。开售前请核对价格、库存和营养数据。`,
+          `샘플 상품 ${n}개를 불러왔습니다. 판매 전 가격, 재고, 영양 정보를 확인해 주세요.`,
+          `サンプル商品 ${n}点をインポートしました。販売前に価格・在庫・栄養情報をご確認ください。`
+        );
+        showNotice(sampleMsg, sampleMsg);
       } catch (err) { nbFail(err); }
     }
 

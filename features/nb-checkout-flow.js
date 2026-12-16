@@ -853,17 +853,14 @@
         const issues = inspectCartStock(getSelectedCartItems());
         if (issues.length) {
           if (typeof window.showNotice === "function") {
-            window.showNotice(
-              M2.tr5(
-                `Không thể chốt đơn: ${issues[0].name} chỉ còn ${issues[0].available} sản phẩm trong kho.`,
-                `Cannot place order: ${issues[0].name} only has ${issues[0].available} left in stock.`,
-                `无法提交订单：${issues[0].name} 当前库存仅剩 ${issues[0].available} 件。`,
-                `주문 불가: ${issues[0].name}의 재고가 ${issues[0].available}개뿐입니다.`,
-                `注文できません：${issues[0].name}の在庫は残り${issues[0].available}点です。`
-              ),
-              `Stock shortage on ${issues[0].name}`,
-              true
+            const stockErrMsg = M2.tr5(
+              `Không thể chốt đơn: ${issues[0].name} chỉ còn ${issues[0].available} sản phẩm trong kho.`,
+              `Cannot place order: ${issues[0].name} only has ${issues[0].available} left in stock.`,
+              `无法提交订单：${issues[0].name} 当前库存仅剩 ${issues[0].available} 件。`,
+              `주문 불가: ${issues[0].name}의 재고가 ${issues[0].available}개뿐입니다.`,
+              `注文できません：${issues[0].name}の在庫は残り${issues[0].available}点です。`
             );
+            window.showNotice(stockErrMsg, stockErrMsg, true);
           }
           if (typeof window.nbSyncCheckoutDraftFromDom === "function") window.nbSyncCheckoutDraftFromDom();
           if (typeof window.renderAll === "function") window.renderAll();
@@ -1101,6 +1098,8 @@
 
   // ---- 1. Live Shop Cart Nutrition & Freeship Progress Strip ----------------
   function buildLiveCartMacroBarHtml() {
+    const _r = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_r === "seller" || _r === "owner" || _r === "staff") return "";
     const s = getCartSummary();
     if (!s.units) return "";
 
@@ -1240,6 +1239,8 @@
   }
 
   window.nbOpenQuickBagDrawer = function () {
+    const _r = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_r === "seller" || _r === "owner" || _r === "staff") return;
     let drawer = document.getElementById("nbQuickBagDrawer");
     if (!drawer) {
       drawer = document.createElement("div");
@@ -1614,9 +1615,10 @@
       st.profile.target_kcal = m.targetKcal;
     }
     if (window.NBM2 && typeof window.NBM2.saveQuickHealth === "function") {
+      const mappedGoal = cfg.goal === "maintain" ? "keep" : (cfg.goal || "keep");
       window.NBM2.saveQuickHealth({
         height: m.h, weight: m.w, activity: Number(cfg.activity) || 1.375,
-        bmi: m.bmi, bmr: m.bmr, tdee: m.tdee, goal: cfg.goal || "keep", target: m.targetKcal
+        bmi: m.bmi, bmr: m.bmr, tdee: m.tdee, goal: mappedGoal, target: m.targetKcal
       });
     }
     return m;
@@ -1748,6 +1750,8 @@
   }
 
   window.nbOpenQuickTdeeModal = function () {
+    const _r = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_r === "seller" || _r === "owner" || _r === "staff") return;
     let modal = document.getElementById("nbQuickTdeeModal");
     if (!modal) {
       modal = document.createElement("div");
@@ -1769,8 +1773,11 @@
     if (window.NBM2 && typeof window.NBM2.syncBodyScrollLock === "function") window.NBM2.syncBodyScrollLock();
     const st = getState();
     if (st && st.route === "shop") {
+      if (typeof window.nbRefreshShopGrid === "function") {
+        window.nbRefreshShopGrid();
+      }
       const dock = document.getElementById("nbPersonalizationDock");
-      if (dock && dock.querySelector("#nbQuickTdeeStrip") && typeof window.nbBuildPersonalizationDockHtml === "function") {
+      if (dock && typeof window.nbBuildPersonalizationDockHtml === "function") {
         dock.outerHTML = window.nbBuildPersonalizationDockHtml();
       }
     }
@@ -1860,7 +1867,8 @@
     }
     if (typeof window.nbOpenPersonalizationTab === "function") {
       window.nbOpenPersonalizationTab("planner");
-    } else if (typeof window.renderAll === "function") {
+    }
+    if (typeof window.renderAll === "function") {
       window.renderAll();
     }
     const plannerEl = document.getElementById("nbBudgetPlannerCard");

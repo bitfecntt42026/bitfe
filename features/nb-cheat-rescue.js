@@ -597,20 +597,22 @@
         const items = pickRescueProducts();
         if (!items.length) return;
         const ids = items.map((p) => Number(p.id));
+        let addedCount = 0;
         if (typeof window.nbAddPlan === "function") {
-          window.nbAddPlan(ids, { silentToast: true });
+          addedCount = Number(window.nbAddPlan(ids, { silentToast: true }) || 0);
         } else if (typeof window.addToCart === "function") {
-          ids.forEach((id) => window.addToCart(id, 1));
+          ids.forEach((id) => { if (window.addToCart(id, 1, { silentToast: true })) addedCount++; });
         }
+        if (addedCount <= 0) return;
         addBtn.textContent = "✓ " + t5("Đã thêm gói Giải Cứu!", "Rescue Bundle Added!", "已加入购物车！", "장바구니에 담았습니다!", "カートに追加しました！");
         if (typeof window.showToast === "function") {
           window.showToast(
             t5(
-              `Đã thêm ${items.length} món Giải Cứu vào giỏ hàng!`,
-              `Added ${items.length} Rescue items to your cart!`,
-              `已添加 ${items.length} 件急救餐品到购物车！`,
-              `구조 메뉴 ${items.length}개를 장바구니에 담았습니다!`,
-              `リカバリー商品${items.length}点をカートに追加しました！`
+              `Đã thêm ${addedCount} món Giải Cứu vào giỏ hàng!`,
+              `Added ${addedCount} Rescue items to your cart!`,
+              `已添加 ${addedCount} 件急救餐品到购物车！`,
+              `구조 메뉴 ${addedCount}개를 장바구니에 담았습니다!`,
+              `リカバリー商品${addedCount}点をカートに追加しました！`
             ),
             "success"
           );
@@ -638,7 +640,8 @@
         };
         try {
           if (st && st.signedIn && typeof window.nbAddDiary === "function") {
-            await window.nbAddDiary(entry);
+            const ok = await window.nbAddDiary(entry, { silentNotice: true });
+            if (ok === false) return;
           } else {
             const key = "nb_m2_guest_diary_v1";
             const date = (st && st.diaryDate) || (typeof window.nbTodayVN === "function"

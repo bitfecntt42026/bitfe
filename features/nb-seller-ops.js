@@ -1169,6 +1169,7 @@
       const origRenderSettings = window.renderSellerSettings;
       const wrappedRenderSettings = function () {
         const html = origRenderSettings.apply(this, arguments) || "";
+        if (window.NB_AUTH_ROLE !== "seller") return html;
         const hub = buildNotificationSettingsCard();
         const endIdx = html.lastIndexOf("</section>");
         if (endIdx !== -1) {

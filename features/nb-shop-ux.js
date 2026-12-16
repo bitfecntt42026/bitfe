@@ -505,7 +505,7 @@
                   ${matches.map(({ p }) => {
                     const sellPrice = M2.effectivePrice(p);
                     const org = M2.isOrganicProduct(p);
-                    const name = typeof window.pname === "function" ? window.pname(p) : p.name_vi;
+                    const name = typeof M2.prodName === "function" ? M2.prodName(p) : (p.name_vi || p.name_en || "");
                     const src = typeof window.imgSrc === "function" ? window.imgSrc(p, "card") : p.image_url;
                     const m = M2.getProductMacros(p);
                     return `
@@ -743,9 +743,11 @@
         }
 
         const svg = typeof window.nbSvg === "function" ? window.nbSvg : () => "";
-        const nameOf = typeof window.pname === "function" ? window.pname : (p => p.name_vi);
+        const nameOf = p => (typeof M2.prodName === "function" ? M2.prodName(p) : (p && (p.name_vi || p.name_en)) || "");
+        const _comboRole = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+        const _hideBuyerTools = (_comboRole === "seller" || _comboRole === "owner" || _comboRole === "staff");
 
-        const bmiBadge = `
+        const bmiBadge = _hideBuyerTools ? "" : `
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce2d4] bg-white/80 px-3.5 py-2 text-xs text-[#173727]">
             <span>${health.hasProfile
               ? `🎯 ${M2.tr5(`Mục tiêu: <b>${health.target} kcal/ngày</b> (BMI ${health.bmi || "—"})`, `Goal: <b>${health.target} kcal/day</b> (BMI ${health.bmi || "—"})`, `目标：<b>${health.target} 千卡/天</b>`, `목표: <b>${health.target} kcal/일</b>`, `目標: <b>${health.target} kcal/日</b>`)}`
@@ -957,7 +959,7 @@
     const pairs = pickQuickViewPairings(prod);
     if (!pairs.length) return;
 
-    const nameOf = typeof window.pname === "function" ? window.pname : (p => p.name_vi);
+    const nameOf = p => (typeof M2.prodName === "function" ? M2.prodName(p) : (p && (p.name_vi || p.name_en)) || "");
     const imgOf = typeof window.imgSrc === "function" ? window.imgSrc : (p => p.image_url);
     const baseKcal = M2.getProductMacros(prod).kcal;
     const basePro = M2.getProductMacros(prod).protein;
@@ -1016,6 +1018,12 @@
         }
       }
     });
+    if (M2 && typeof M2.onLanguageChange === "function") {
+      M2.onLanguageChange(() => {
+        const dd = document.getElementById("nbSearchDropdown");
+        if (dd) dd.classList.add("hidden");
+      });
+    }
   }
 
   if (document.readyState === "loading") {
@@ -2627,10 +2635,22 @@
   let _activeTab = ""; // "" | "tdee" | "allergen" | "planner"
 
   let _plannerLazyLoading = false;
+  let _tdeeLazyLoading = false;
   function refreshDockNow() {
     const dock = document.getElementById("nbPersonalizationDock");
     if (dock && typeof window.nbBuildPersonalizationDockHtml === "function") {
       dock.outerHTML = window.nbBuildPersonalizationDockHtml();
+    }
+  }
+
+  function ensureTdeeReadyAndRefresh() {
+    const M2 = window.NBM2;
+    if (M2 && typeof M2._renderQuickTdeeTab === "function") return;
+    if (typeof window.nbEnsureCheckoutFlow === "function" && !_tdeeLazyLoading) {
+      _tdeeLazyLoading = true;
+      window.nbEnsureCheckoutFlow()
+        .then(() => { _tdeeLazyLoading = false; refreshDockNow(); })
+        .catch(() => { _tdeeLazyLoading = false; refreshDockNow(); });
     }
   }
 
@@ -2646,8 +2666,11 @@
   }
 
   window.nbTogglePersonalizationTab = function (tab) {
+    const _r = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_r === "seller" || _r === "owner" || _r === "staff") return;
     _activeTab = _activeTab === tab ? "" : tab;
     refreshDockNow();
+    if (_activeTab === "tdee") ensureTdeeReadyAndRefresh();
     if (_activeTab === "planner") ensurePlannerReadyAndRefresh();
     if (!document.getElementById("nbPersonalizationDock") && typeof window.renderAll === "function") {
       window.renderAll();
@@ -2655,8 +2678,11 @@
   };
 
   window.nbOpenPersonalizationTab = function (tab) {
+    const _r = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_r === "seller" || _r === "owner" || _r === "staff") return;
     _activeTab = tab || "";
     refreshDockNow();
+    if (_activeTab === "tdee") ensureTdeeReadyAndRefresh();
     if (_activeTab === "planner") ensurePlannerReadyAndRefresh();
     if (!document.getElementById("nbPersonalizationDock") && typeof window.renderAll === "function") {
       window.renderAll();
@@ -2664,7 +2690,10 @@
   };
 
   window.nbJumpToDockTdee = function () {
-    if (_activeTab !== "tdee") window.nbTogglePersonalizationTab("tdee");
+    const _r = window.NB_AUTH_ROLE || (window.State && window.State.currentRole) || "";
+    if (_r === "seller" || _r === "owner" || _r === "staff") return;
+    if (_activeTab !== "tdee") window.nbOpenPersonalizationTab("tdee");
+    else ensureTdeeReadyAndRefresh();
     const dock = document.getElementById("nbPersonalizationDock");
     if (dock && typeof dock.scrollIntoView === "function") {
       dock.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2684,8 +2713,13 @@
     const hasPlanner = !!(M2 && typeof M2._renderMealPlannerTab === "function");
 
     let activeBody = "";
-    if (_activeTab === "tdee" && hasTdee) activeBody = M2._renderQuickTdeeTab();
-    else if (_activeTab === "allergen" && hasAllergen) activeBody = M2._renderAllergenTab(true);
+    if (_activeTab === "tdee") {
+      if (hasTdee) {
+        activeBody = M2._renderQuickTdeeTab();
+      } else {
+        activeBody = `<div class="py-3 text-center text-xs text-[#526348]">⏳ ${t5("Đang tải Công cụ tính nhanh BMI/TDEE...", "Loading Quick BMI/TDEE Calculator...", "正在加载快速 BMI/TDEE 测算...", "빠른 BMI/TDEE 계산기 로딩 중...", "クイックBMI/TDEE計算を読み込み中...")}</div>`;
+      }
+    } else if (_activeTab === "allergen" && hasAllergen) activeBody = M2._renderAllergenTab(true);
     else if (_activeTab === "planner") {
       if (hasPlanner) {
         activeBody = M2._renderMealPlannerTab(true);
@@ -2701,11 +2735,10 @@
             <span class="text-[11px] font-bold uppercase tracking-wider text-[#526348] mr-1">
               ${t5("Cá nhân hóa:", "Personalize:", "个性化:", "맞춤 설정:", "パーソナライズ:")}
             </span>
-            ${hasTdee ? `
-              <button type="button" onclick="nbTogglePersonalizationTab('tdee')" data-active="${_activeTab === 'tdee'}"
-                class="nb-m2-chip !py-1 !px-2.5 !text-[11px] ${_activeTab === 'tdee' ? 'nb-m2-chip-accent' : ''}">
-                ⚡ ${hm.hasProfile ? `${hm.target} kcal` : t5("Tính nhanh TDEE", "Quick TDEE", "快速TDEE", "빠른 TDEE", "TDEE計算")}
-              </button>` : ""}
+            <button type="button" onclick="nbTogglePersonalizationTab('tdee')" data-active="${_activeTab === 'tdee'}"
+              class="nb-m2-chip !py-1 !px-2.5 !text-[11px] ${_activeTab === 'tdee' ? 'nb-m2-chip-accent' : ''}">
+              ⚡ ${hm.hasProfile ? `${hm.target} kcal` : t5("Tính nhanh TDEE", "Quick TDEE", "快速TDEE", "빠른 TDEE", "TDEE計算")}
+            </button>
             ${hasAllergen ? `
               <button type="button" onclick="nbTogglePersonalizationTab('allergen')" data-active="${_activeTab === 'allergen'}"
                 class="nb-m2-chip !py-1 !px-2.5 !text-[11px] ${_activeTab === 'allergen' ? 'nb-m2-chip-accent' : ''}">
@@ -2827,7 +2860,7 @@
             // Earlier script tag may have executed before window.NBM2 was ready; reload cleanly.
             try { existing.remove(); } catch (_) {}
             const s = document.createElement("script");
-            s.src = "./features/nb-fridge-chef.js?v=20261215ag";
+            s.src = "./features/nb-fridge-chef.js?v=20261216a";
             s.async = true;
             s.onload = () => waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
               _fridgeChefPromise = null;
@@ -2842,7 +2875,7 @@
         return;
       }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261215ag";
+      s.src = "./features/nb-fridge-chef.js?v=20261216a";
       s.async = true;
       s.onload = () => {
         waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
@@ -2890,7 +2923,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261215ag";
+      s.src = "./features/nb-cheat-rescue.js?v=20261216a";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

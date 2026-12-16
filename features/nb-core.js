@@ -28,9 +28,9 @@
 
     function tr5(vi, en, zh, ko, ja) {
       const l = lang();
-      if (l === "ja") return ja || en || vi;
-      if (l === "ko") return ko || en || vi;
-      if (l === "zh") return zh || en || vi;
+      if (l === "ja") return ja || (typeof window.tr === "function" ? window.tr(vi, en, zh, ko, ja) : (en || vi));
+      if (l === "ko") return ko || (typeof window.tr === "function" ? window.tr(vi, en, zh, ko, ja) : (en || vi));
+      if (l === "zh") return zh || (typeof window.tr === "function" ? window.tr(vi, en, zh, ko, ja) : (en || vi));
       if (l === "en") return en || vi;
       return vi;
     }
