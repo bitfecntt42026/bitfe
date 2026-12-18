@@ -743,3 +743,24 @@
 
 ### 2. Thay đổi trong Chặng
 - Chỉ gia cố thêm cơ chế retry `850ms` cho lỗi `503` thoáng qua trên `gemini-3.5-flash-lite` tại `supabase/functions/nb-ai-nutrition/index.ts` (deploy v28 `ACTIVE`); **không sửa code giao diện frontend** (`?v=20261218b` giữ nguyên).
+
+---
+
+## CHẶNG 32 (`?v=20261219a`, 19/12/2026) — Sửa dứt điểm 4 lỗi từ rà soát Chặng 31 & tinh chỉnh P3 trước Tổng duyệt
+
+### 1. Các hạng mục đã sửa
+1. **[P1 — `app-core.js`] Sửa lỗi scope 3D Detail:** Di chuyển `nbSet3dControlsVisible` và `nbRender3dFallback2d` ra khỏi thân `switchQuickViewMode` lên cấp ngoài ngay phía trên `switchQuickViewMode` để `switchDetailViewMode` trên trang `#/detail/:id` gọi được bình thường, không còn `ReferenceError`.
+2. **[P2 — `3d-effects.css`] Ẩn dứt điểm điều khiển 3D khi fallback 2D:** Thêm `.nb-qv-controls.hidden, .nb-qv-presets.hidden, .nb-qv-hotspots.hidden { display: none !important; }` bảo đảm thanh công cụ `360° · 0°` và hotspot ẩn hoàn toàn khi WebGL không khả dụng hoặc tải 3D lỗi.
+3. **[P2 — `app-core.js`] Tự xóa `#globalFeedback` khi chuyển trang:** Xóa sạch `#globalFeedback` ở đầu `navigate()` trước các nhánh guard route/đăng nhập/vai trò để thông báo cũ biến mất khi chuyển sang trang hợp lệ (`#/policy`, `#/cart`...) mà vẫn giữ nguyên thông báo mới khi gặp guard.
+4. **[P2 — `food-3d-viewer.js`] Sửa ảnh fallback 404 & đa ngôn ngữ:** Đổi `./assets/bg/hero-poster.webp` (không tồn tại) thành `./assets/bg/farm-meadow-bg.webp` và đưa câu thông báo fallback 3D sang `t5(...)` đủ 5 ngôn ngữ (`vi/en/zh/ko/ja`).
+5. **[P3 — `app-core.js`] Đa ngôn ngữ `aria-label` nút đóng trong `showNotice`:** Đổi `aria-label="Đóng cửa sổ"` thành `tr("Đóng thông báo", "Close notice", "关闭通知", "알림 닫기", "通知を閉じる")`.
+6. **Đồng bộ cache-bust `?v=20261219a`** tại `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`.
+
+### 2. Kết quả Kiểm tra Thực tế
+- **Cú pháp & QA:** `node --check app-core.js && node --check food-3d-viewer.js` PASS; `node scripts/qa-check.mjs` **PASS 27/27** (`?v=20261219a`, `1396` khóa `zh/ko/ja`, `0` mojibake).
+- **Trình duyệt Google Chrome (Desktop `1440×900` + Mobile `390×844`):**
+  - `#/detail/1` chuyển qua lại `3D` ↔ `Video` ↔ `2D` ↔ `3D` thành công (`hasCanvas: true`, `0` `ReferenceError`).
+  - Giả lập không WebGL trên cả Quick View và `#/detail/1`: hiện thông báo `Chế độ Ảnh 2D (WebGL không khả dụng)`, cả 3 nhóm `.nb-qv-controls`, `.nb-qv-presets`, `.nb-qv-hotspots` có `display: none` (`allHidden: true`).
+  - `#/health` (chưa đăng nhập) hiện cảnh báo với `aria-label="Đóng thông báo"`, chuyển sang `#/policy` hoặc `#/cart` tự xóa sạch `#globalFeedback`.
+  - Mobile `390×844` trên `#/detail/1`: `scrollWidth = 390 === innerWidth = 390` (`0px` tràn ngang), **`0` Console error, `0` Page error, `0` 404**.
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Không phát sinh thay đổi backend trong Chặng 32 (Edge Function `nb-ai-nutrition` v28 vẫn `ACTIVE`).

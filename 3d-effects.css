@@ -1112,6 +1112,12 @@ html.nb-eco-mode #nbShopGridArea article[data-product-id] {
   z-index: 10;
 }
 
+.nb-qv-controls.hidden,
+.nb-qv-presets.hidden,
+.nb-qv-hotspots.hidden {
+  display: none !important;
+}
+
 .nb-qv-hint-pill {
   display: inline-flex;
   align-items: center;

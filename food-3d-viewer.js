@@ -12,6 +12,18 @@
 (function () {
   "use strict";
 
+  const t5 = (vi, en, zh, ko, ja) => {
+    if (window.NBM2 && typeof window.NBM2.tr5 === "function") {
+      return window.NBM2.tr5(vi, en, zh, ko, ja);
+    }
+    const lang = (window.State && window.State.language) || "vi";
+    if (lang === "en") return en || vi;
+    if (lang === "zh") return zh || en || vi;
+    if (lang === "ko") return ko || en || vi;
+    if (lang === "ja") return ja || en || vi;
+    return vi;
+  };
+
   const nbIsEcoMode = () =>
     (typeof document !== "undefined" && document.documentElement && document.documentElement.classList.contains("nb-eco-mode")) ||
     (typeof localStorage !== "undefined" && localStorage.getItem("nb_eco_mode_v1") === "1");
@@ -248,7 +260,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261218b")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261219a")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -7859,8 +7871,15 @@
       console.warn("[NBFood3D] QuickView 3D init error:", err && err.message ? err.message : err);
       try {
         if (containerEl) {
-          const fallbackUrl = product && (product.image_url || product.img) ? (product.image_url || product.img) : "./assets/bg/hero-poster.webp";
-          containerEl.innerHTML = `<div class="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center"><img src="${fallbackUrl}" alt="" class="max-h-[200px] w-auto rounded-2xl object-cover shadow-sm"><p class="text-[11px] font-medium text-[#526348]">Hiển thị ảnh 2D (không thể khởi tạo mô hình 3D trên thiết bị này).</p></div>`;
+          const fallbackUrl = product && (product.image_url || product.img) ? (product.image_url || product.img) : "./assets/bg/farm-meadow-bg.webp";
+          const fallbackMsg = t5(
+            "Hiển thị ảnh 2D (không thể khởi tạo mô hình 3D trên thiết bị này).",
+            "Showing 2D photo (3D model could not be initialized on this device).",
+            "显示 2D 图片（当前设备无法初始化 3D 模型）。",
+            "2D 사진 표시(이 기기에서 3D 모델을 초기화할 수 없습니다).",
+            "2D写真を表示中（この端末では3Dモデルを初期化できません）。"
+          );
+          containerEl.innerHTML = `<div class="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center"><img src="${fallbackUrl}" alt="" class="max-h-[200px] w-auto rounded-2xl object-cover shadow-sm"><p class="text-[11px] font-medium text-[#526348]">${fallbackMsg}</p></div>`;
         }
       } catch (_) {}
       if (typeof onReady === "function") onReady(false);
