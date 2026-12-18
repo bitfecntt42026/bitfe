@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261216b">
+  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261218a">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="importmap">
     {
@@ -43,14 +43,14 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./3d-effects.css?v=20261216b">
-  <script defer src="./app-core.js?v=20261216b"></script>
+  <link rel="stylesheet" href="./3d-effects.css?v=20261218a">
+  <script defer src="./app-core.js?v=20261218a"></script>
   <!-- food-3d-viewer.js (317 KB) is lazy-loaded on demand via window.nbEnsure3dViewer() -->
-  <script defer src="./3d-engine.js?v=20261216b"></script>
+  <script defer src="./3d-engine.js?v=20261218a"></script>
   <!-- [M2 Features] Consolidated architecture (nb-nutrition-ai.js & nb-checkout-flow.js lazy-loaded on demand) -->
-  <link rel="stylesheet" href="./features/nb-features.css?v=20261216b">
-  <script defer src="./features/nb-core.js?v=20261216b"></script>
-  <script defer src="./features/nb-shop-ux.js?v=20261216b"></script>
+  <link rel="stylesheet" href="./features/nb-features.css?v=20261218a">
+  <script defer src="./features/nb-core.js?v=20261218a"></script>
+  <script defer src="./features/nb-shop-ux.js?v=20261218a"></script>
   <style>
     /* BẢNG 10 MÀU CHUẨN ĐỒNG NHẤT CỦA NOURISHBITFE */
     :root {
@@ -524,35 +524,35 @@
   <div id="nbToastContainer" class="fixed top-20 right-4 sm:top-24 sm:right-6 z-50 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2rem)] sm:max-w-sm"></div>
 
   <footer
-    class="nb-footer-3d relative overflow-hidden border-t border-[#dce2d4] bg-gradient-to-br from-[#fafaf5] via-[#e8f5e9]/40 to-[#fff3e0]/30 px-6 pt-12 pb-40 sm:pb-14 sm:px-8 lg:px-16 mt-16">
+    class="nb-footer-3d relative overflow-hidden border-t border-[#d9f99d]/20 bg-[#0e2218]/[0.96] text-[#e6efe8] px-6 pt-12 pb-40 sm:pb-14 sm:px-8 lg:px-16 mt-16">
     <!-- Họa tiết lá xanh nhạt nền footer -->
-    <svg class="pointer-events-none select-none absolute -left-8 -bottom-8 size-44 text-[#88b394] opacity-20"
+    <svg class="pointer-events-none select-none absolute -left-8 -bottom-8 size-44 text-[#d9f99d] opacity-10"
       viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-      <path d="M20 140 C20 60, 80 20, 140 20 C140 80, 100 140, 20 140 Z" fill="#e8f5e9" />
-      <path d="M25 135 C65 95, 95 65, 130 30" stroke="#88b394" stroke-width="2" stroke-linecap="round" />
+      <path d="M20 140 C20 60, 80 20, 140 20 C140 80, 100 140, 20 140 Z" fill="#234d38" />
+      <path d="M25 135 C65 95, 95 65, 130 30" stroke="#d9f99d" stroke-width="2" stroke-linecap="round" />
     </svg>
-    <svg class="pointer-events-none select-none absolute -right-6 -top-6 size-40 text-[#88b394] opacity-20"
+    <svg class="pointer-events-none select-none absolute -right-6 -top-6 size-40 text-[#d9f99d] opacity-10"
       viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-      <path d="M120 20 C120 80, 70 120, 20 120 C20 60, 70 20, 120 20 Z" fill="#e8f5e9" />
+      <path d="M120 20 C120 80, 70 120, 20 120 C20 60, 70 20, 120 20 Z" fill="#234d38" />
     </svg>
     <div class="relative z-10 mx-auto max-w-[1440px]">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[#dce2d4]">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
         <!-- Brand & Slogan -->
         <div class="space-y-3">
-          <div class="flex items-center gap-2 text-xl font-bold font-heading text-[#234d38]">
-            <span class="flex size-8 items-center justify-center rounded-xl bg-[#e8f5e9] text-[#234d38]">
+          <div class="flex items-center gap-2 text-xl font-bold font-heading text-white">
+            <span class="flex size-8 items-center justify-center rounded-xl bg-[#1d4230] text-[#d9f99d] border border-[#d9f99d]/25">
               <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
             </span>
             NourishBitfe Organics
           </div>
-          <p id="footerSlogan" class="text-sm text-[#526348] leading-relaxed" data-vi="Ăn lành. Sống nhẹ. Mỗi ngày." data-en="Good food. Light living. Every day." data-zh="安心轻食，活力每一天。" data-ko="건강한 한 끼. 가벼운 일상. 매일 함께합니다." data-ja="健やかな食事。軽やかな毎日。いつもあなたのそばに。">Ăn lành. Sống nhẹ. Mỗi ngày.</p>
-          <div class="pt-2 text-xs text-[#526348] space-y-1.5">
+          <p id="footerSlogan" class="text-sm text-[#e6efe8] leading-relaxed" data-vi="Ăn lành. Sống nhẹ. Mỗi ngày." data-en="Good food. Light living. Every day." data-zh="安心轻食，活力每一天。" data-ko="건강한 한 끼. 가벼운 일상. 매일 함께합니다." data-ja="健やかな食事。軽やかな毎日。いつもあなたのそばに。">Ăn lành. Sống nhẹ. Mỗi ngày.</p>
+          <div class="pt-2 text-xs text-[#d6e5da] space-y-1.5">
             <p class="flex items-center gap-2">
-              <svg class="size-4 text-[#234d38] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <svg class="size-4 text-[#d9f99d] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
               <span data-vi="Giờ mở cửa: 08:00 - 21:00 hàng ngày" data-en="Hours: 08:00 - 21:00 daily" data-zh="营业时间：每日 08:00 - 21:00" data-ko="영업시간: 매일 08:00 - 21:00" data-ja="営業時間：毎日 08:00 - 21:00">Giờ mở cửa: 08:00 - 21:00 hàng ngày</span>
             </p>
             <p class="flex items-center gap-2">
-              <svg class="size-4 text-[#234d38] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <svg class="size-4 text-[#d9f99d] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
               <span id="footerStoreAddr" data-vi="123 Đường Hữu Cơ, Bến Nghé, Quận 1, TP. HCM" data-en="123 Organic St., Ben Nghe, District 1, HCMC" data-zh="胡志明市第一郡滨艺坊有机街123号" data-ko="호치민 1군 벤응에 오가닉길 123" data-ja="ホーチミン市1区ベンゲー有機通り123">123 Đường Hữu Cơ, Bến Nghé, Quận 1, TP. HCM</span>
             </p>
           </div>
@@ -560,58 +560,58 @@
 
         <!-- Liên hệ & Mạng xã hội -->
         <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-[#234d38] font-heading mb-3" data-vi="Kết nối & Hỗ trợ" data-en="Connect & Support" data-zh="联系与客服" data-ko="고객 지원 & 소통" data-ja="サポート＆コミュニティ">Kết nối & Hỗ trợ</h3>
-          <ul class="space-y-2.5 text-xs text-[#526348]">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-[#d9f99d] font-heading mb-3" data-vi="Kết nối & Hỗ trợ" data-en="Connect & Support" data-zh="联系与客服" data-ko="고객 지원 & 소통" data-ja="サポート＆コミュニティ">Kết nối & Hỗ trợ</h3>
+          <ul class="space-y-2.5 text-xs text-[#e6efe8]">
             <li>
-              <a href="https://zalo.me" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 hover:text-[#234d38] hover:underline">
-                <span class="flex size-6 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38] font-bold text-xs">Z</span>
-                <span>Zalo: <strong id="footerZaloPhone">0987.654.321</strong> (<span data-vi="Chat 24/7" data-en="24/7 Chat" data-zh="全天候在线" data-ko="24시간 상담" data-ja="24時間チャット">Chat 24/7</span>)</span>
+              <a href="https://zalo.me" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-[#e6efe8] hover:text-[#d9f99d] hover:underline">
+                <span class="flex size-6 items-center justify-center rounded-full bg-[#1d4230] border border-[#d9f99d]/25 text-[#d9f99d] font-bold text-xs">Z</span>
+                <span>Zalo: <strong id="footerZaloPhone" class="text-white">0987.654.321</strong> (<span data-vi="Chat 24/7" data-en="24/7 Chat" data-zh="全天候在线" data-ko="24시간 상담" data-ja="24時間チャット">Chat 24/7</span>)</span>
               </a>
             </li>
             <li>
-              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 hover:text-[#234d38] hover:underline">
-                <span class="flex size-6 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38] font-bold text-xs">f</span>
+              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-[#e6efe8] hover:text-[#d9f99d] hover:underline">
+                <span class="flex size-6 items-center justify-center rounded-full bg-[#1d4230] border border-[#d9f99d]/25 text-[#d9f99d] font-bold text-xs">f</span>
                 <span>Facebook: fb.com/nourishbitfe.organics</span>
               </a>
             </li>
             <li class="flex items-center gap-2">
-              <svg class="size-4 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-              <span>Hotline: <strong id="footerHotline">1900 6868</strong> (<span data-vi="Miễn phí" data-en="Toll-free" data-zh="免费热线" data-ko="무료 통화" data-ja="通話無料">Miễn phí</span>)</span>
+              <svg class="size-4 text-[#d9f99d] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>Hotline: <strong id="footerHotline" class="text-white">1900 6868</strong> (<span data-vi="Miễn phí" data-en="Toll-free" data-zh="免费热线" data-ko="무료 통화" data-ja="通話無料">Miễn phí</span>)</span>
             </li>
             <li class="flex items-center gap-2">
-              <svg class="size-4 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-              <span>Email: <span id="footerEmail">organics@nourishbitfe.vn</span></span>
+              <svg class="size-4 text-[#d9f99d] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              <span>Email: <span id="footerEmail" class="text-white font-medium">organics@nourishbitfe.vn</span></span>
             </li>
           </ul>
         </div>
 
         <!-- Khám phá cửa hàng -->
         <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-[#234d38] font-heading mb-3" data-vi="Khám phá" data-en="Explore" data-zh="探索商城" data-ko="메뉴 둘러보기" data-ja="メニュー探索">Khám phá</h3>
-          <ul class="space-y-2 text-xs text-[#526348]">
-            <li><a href="#/" onclick="event.preventDefault(); navigate('shop')" class="hover:underline hover:text-[#234d38]" data-vi="Khám phá thực đơn" data-en="Explore menu" data-zh="精选菜单" data-ko="추천 식단 메뉴" data-ja="おすすめメニュー">Khám phá thực đơn</a></li>
-            <li><a href="#/cart" onclick="event.preventDefault(); navigate('cart')" class="hover:underline hover:text-[#234d38]" data-vi="Giỏ hàng của bạn" data-en="Your shopping bag" data-zh="购物车" data-ko="나의 장바구니" data-ja="ショッピングカート">Giỏ hàng của bạn</a></li>
-            <li><a href="#/health" onclick="event.preventDefault(); navigate('health')" class="hover:underline hover:text-[#234d38]" data-vi="Công cụ tính BMI & TDEE" data-en="BMI & TDEE Tools" data-zh="BMI 与热量工具" data-ko="BMI & TDEE 계산기" data-ja="BMI・TDEE計算ツール">Công cụ tính BMI & TDEE</a></li>
-            <li><a href="#/advice" onclick="event.preventDefault(); navigate('advice')" class="hover:underline hover:text-[#234d38]" data-vi="Trợ lý dinh dưỡng AI" data-en="AI Nutrition assistant" data-zh="AI 营养咨询" data-ko="AI 영양 상담 도우미" data-ja="AI栄養アシスタント">Trợ lý dinh dưỡng AI</a></li>
-            <li><a href="#/diary" onclick="event.preventDefault(); navigate('diary')" class="hover:underline hover:text-[#234d38]" data-vi="Nhật ký ăn uống" data-en="Food diary" data-zh="饮食日记" data-ko="식단 일기" data-ja="食事管理日記">Nhật ký ăn uống</a></li>
-            <li><a href="#/policy" onclick="event.preventDefault(); navigate('policy')" class="hover:underline hover:text-[#234d38]" data-vi="Chính sách & Liên hệ" data-en="Policies & Contact" data-zh="服务政策与联系" data-ko="이용정책 & 고객센터" data-ja="利用規約＆お問い合わせ">Chính sách & Liên hệ</a></li>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-[#d9f99d] font-heading mb-3" data-vi="Khám phá" data-en="Explore" data-zh="探索商城" data-ko="메뉴 둘러보기" data-ja="メニュー探索">Khám phá</h3>
+          <ul class="space-y-2 text-xs text-[#e6efe8]">
+            <li><a href="#/" onclick="event.preventDefault(); navigate('shop')" class="text-[#e6efe8] hover:underline hover:text-[#d9f99d]" data-vi="Khám phá thực đơn" data-en="Explore menu" data-zh="精选菜单" data-ko="추천 식단 메뉴" data-ja="おすすめメニュー">Khám phá thực đơn</a></li>
+            <li><a href="#/cart" onclick="event.preventDefault(); navigate('cart')" class="text-[#e6efe8] hover:underline hover:text-[#d9f99d]" data-vi="Giỏ hàng của bạn" data-en="Your shopping bag" data-zh="购物车" data-ko="나의 장바구니" data-ja="ショッピングカート">Giỏ hàng của bạn</a></li>
+            <li><a href="#/health" onclick="event.preventDefault(); navigate('health')" class="text-[#e6efe8] hover:underline hover:text-[#d9f99d]" data-vi="Công cụ tính BMI & TDEE" data-en="BMI & TDEE Tools" data-zh="BMI 与热量工具" data-ko="BMI & TDEE 계산기" data-ja="BMI・TDEE計算ツール">Công cụ tính BMI & TDEE</a></li>
+            <li><a href="#/advice" onclick="event.preventDefault(); navigate('advice')" class="text-[#e6efe8] hover:underline hover:text-[#d9f99d]" data-vi="Trợ lý dinh dưỡng AI" data-en="AI Nutrition assistant" data-zh="AI 营养咨询" data-ko="AI 영양 상담 도우미" data-ja="AI栄養アシスタント">Trợ lý dinh dưỡng AI</a></li>
+            <li><a href="#/diary" onclick="event.preventDefault(); navigate('diary')" class="text-[#e6efe8] hover:underline hover:text-[#d9f99d]" data-vi="Nhật ký ăn uống" data-en="Food diary" data-zh="饮食日记" data-ko="식단 일기" data-ja="食事管理日記">Nhật ký ăn uống</a></li>
+            <li><a href="#/policy" onclick="event.preventDefault(); navigate('policy')" class="text-[#e6efe8] hover:underline hover:text-[#d9f99d]" data-vi="Chính sách & Liên hệ" data-en="Policies & Contact" data-zh="服务政策与联系" data-ko="이용정책 & 고객센터" data-ja="利用規約＆お問い合わせ">Chính sách & Liên hệ</a></li>
           </ul>
         </div>
 
         <!-- Cam kết chất lượng -->
         <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-[#234d38] font-heading mb-3" data-vi="Cam kết chất lượng" data-en="Our Promise" data-zh="品质承诺" data-ko="품질 보증 약속" data-ja="安心・安全の品質へのこだわり">Cam kết chất lượng</h3>
-          <div class="space-y-2 text-xs text-[#526348]">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-[#d9f99d] font-heading mb-3" data-vi="Cam kết chất lượng" data-en="Our Promise" data-zh="品质承诺" data-ko="품질 보증 약속" data-ja="安心・安全の品質へのこだわり">Cam kết chất lượng</h3>
+          <div class="space-y-2 text-xs text-[#e6efe8]">
             <p class="flex items-start gap-2">
-              <svg class="size-4 text-[#234d38] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg class="size-4 text-[#d9f99d] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
               <span data-vi="100% Nguyên liệu sạch có nguồn gốc rõ ràng" data-en="100% Traceable clean organic ingredients" data-zh="100% 源头可溯有机健康食材" data-ko="100% 생산지 추적 가능한 안심 유기농 식재료" data-ja="100% 産地追跡可能なオーガニック素材">100% Nguyên liệu sạch có nguồn gốc rõ ràng</span>
             </p>
             <p class="flex items-start gap-2">
-              <svg class="size-4 text-[#234d38] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg class="size-4 text-[#d9f99d] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
               <span data-vi="Đổi trả trong 24h nếu chất lượng không ưng ý" data-en="24-hour return guarantee if unsatisfied" data-zh="24小时内不满意品质包退换" data-ko="품질 불만족 시 24시간 이내 100% 교환/환불" data-ja="ご満足いただけない場合は24時間以内返品保証">Đổi trả trong 24h nếu chất lượng không ưng ý</span>
             </p>
             <p class="flex items-start gap-2">
-              <svg class="size-4 text-[#234d38] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              <svg class="size-4 text-[#d9f99d] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
               <span data-vi="Giao nhanh 2 giờ giữ ấm nóng tươi ngon" data-en="Fast 2-hour delivery keeping food fresh" data-zh="2小时同城极速达，鲜温直达" data-ko="신선함과 온기를 지키는 2시간 특급 배송" data-ja="出来立ての美味しさをお届けする2時間スピード配送">Giao nhanh 2 giờ giữ ấm nóng tươi ngon</span>
             </p>
           </div>
@@ -619,9 +619,9 @@
       </div>
 
       <div
-        class="mt-6 flex flex-col justify-between items-start sm:items-center gap-3 pt-4 pr-16 sm:pr-20 text-xs text-[#526348] sm:flex-row">
+        class="mt-6 flex flex-col justify-between items-start sm:items-center gap-3 pt-4 pr-16 sm:pr-20 text-xs text-[#d6e5da] sm:flex-row">
         <p id="footerDisclaimer" data-vi="Các sản phẩm đánh dấu MẪU chỉ minh họa danh mục. Xác nhận tình trạng hàng và giao hàng với cửa hàng." data-en="Items marked SAMPLE illustrate categories only. Confirm availability with store." data-zh="标注为样品的商品仅用于分类示意。请以下单确认信息为准。" data-ko="샘플로 표시된 상품은 카테고리 예시입니다. 실제 재고 및 배송 가능 여부는 매장에 문의해 주세요." data-ja="サンプルと表記された商品はカテゴリの参考例です。在庫およびお届け状況は店舗へご確認ください。">Các sản phẩm đánh dấu MẪU chỉ minh họa danh mục. Xác nhận tình trạng hàng và giao hàng với cửa hàng.</p>
-        <p class="shrink-0">© 2026 NourishBitfe Organics. All rights reserved.</p>
+        <p class="shrink-0 font-medium text-white/90">© 2026 NourishBitfe Organics. All rights reserved.</p>
       </div>
     </div>
   </footer>

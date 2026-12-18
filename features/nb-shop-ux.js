@@ -1178,9 +1178,9 @@
 
     const organicActive = !!(window.State && window.State.m2OnlyOrganic);
     return `
-      <div id="nbProSortBar" class="relative z-10 mb-4 space-y-1">
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="Nutrition value sort">
-          <span class="shrink-0 text-[11px] font-bold uppercase tracking-wide text-[#526348] mr-1">${t5("Lọc & Xếp dinh dưỡng:", "Nutrition Filter & Sort:", "营养筛选与排序:", "영양 필터 & 정렬:", "栄養絞込・並び替え:")}</span>
+      <div id="nbProSortBar" class="relative z-10 mb-4 rounded-2xl border border-[#dce2d4] bg-white/95 px-3 py-2.5 sm:px-4 shadow-2xs space-y-1">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="group" aria-label="Nutrition value sort">
+          <span class="shrink-0 text-[11px] font-bold uppercase tracking-wide text-[#173727] mr-1">${t5("Lọc & Xếp dinh dưỡng:", "Nutrition Filter & Sort:", "营养筛选与排序:", "영양 필터 & 정렬:", "栄養絞込・並び替え:")}</span>
           ${modes.map(m => {
             const active = proSortMode === m.id;
             return `
@@ -2860,7 +2860,7 @@
             // Earlier script tag may have executed before window.NBM2 was ready; reload cleanly.
             try { existing.remove(); } catch (_) {}
             const s = document.createElement("script");
-            s.src = "./features/nb-fridge-chef.js?v=20261216b";
+            s.src = "./features/nb-fridge-chef.js?v=20261218a";
             s.async = true;
             s.onload = () => waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
               _fridgeChefPromise = null;
@@ -2875,7 +2875,7 @@
         return;
       }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261216b";
+      s.src = "./features/nb-fridge-chef.js?v=20261218a";
       s.async = true;
       s.onload = () => {
         waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
@@ -2923,7 +2923,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261216b";
+      s.src = "./features/nb-cheat-rescue.js?v=20261218a";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

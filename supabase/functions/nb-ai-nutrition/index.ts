@@ -114,24 +114,28 @@ async function callGeminiWithFallback(
     new Set([
       ...(lastWorkingModel ? [lastWorkingModel] : []),
       ...(envModel ? [envModel] : []),
-      "gemini-2.5-flash-lite",
-      "gemini-2.5-flash",
       "gemini-3.5-flash-lite",
+      "gemini-3-flash-preview",
       "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
     ]),
   );
 
   let lastError = "No Gemini model succeeded.";
-  for (const model of candidates) {
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 15000);
+    const timeoutMs = i === 0 ? 12000 : 18000;
+    const timer = setTimeout(() => ac.abort(), timeoutMs);
     const generationConfig: Record<string, unknown> = {
       temperature: 0.4,
       responseMimeType: "application/json",
     };
-    if (model === "gemini-2.5-flash") {
-      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    if (model === "gemini-3.5-flash-lite") {
+      generationConfig.thinkingConfig = { thinkingLevel: "minimal" };
+    } else if (model.startsWith("gemini-3")) {
+      generationConfig.thinkingConfig = { thinkingLevel: "low" };
     }
     try {
       const res = await fetch(url, {
@@ -164,12 +168,14 @@ async function callGeminiWithFallback(
 
       if (!text) {
         lastError = `Model ${model} returned empty content.`;
+        console.error(`[nb-ai-nutrition] ${lastError}`);
         continue;
       }
       lastWorkingModel = model;
       return { text, model };
     } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
+      lastError = `${model}: ${err instanceof Error ? err.message : String(err)}`;
+      console.error(`[nb-ai-nutrition] ${lastError}`);
     } finally {
       clearTimeout(timer);
     }
@@ -252,19 +258,23 @@ Deno.serve(async (req: Request) => {
       const sys = [
         langRule,
         "You are a visual food recognition assistant for NourishBitfe Organics.",
+        "CRITICAL FOOD VALIDATION RULE: First inspect the image carefully to verify whether it actually contains real edible food, dishes, beverages, or culinary ingredients.",
+        `If the image is NOT food (for example: documents, exam papers, text screenshots, people, animals, furniture, receipts, landscapes, or non-edible objects), set "is_food": false, "matchedIds": [], "detectedFood": "", and write "summary" in ${targetLang} politely explaining that the uploaded image does not appear to contain food or ingredients and inviting the user to upload a real food photo.`,
         `Respond strictly in JSON and write "detectedFood" and "summary" in ${targetLang}.`,
-        'Schema: {"matchedIds":[number],"detectedFood":string,"summary":string}',
-        "Match up to 6 relevant product IDs from the provided catalog only.",
+        'Schema: {"is_food":boolean,"matchedIds":[number],"detectedFood":string,"summary":string}',
+        "Match up to 6 relevant product IDs from the provided catalog only when is_food is true.",
       ].join(" ");
       const parts: Array<Record<string, unknown>> = [
         { inlineData: { mimeType, data: imageBase64 } },
-        { text: `Catalog: ${catalogJson}\nIdentify the dish/ingredients in the photo and match catalog product IDs.` },
+        { text: `Catalog: ${catalogJson}\nVerify if this image shows real food/ingredients, and if so identify the dish/ingredients and match catalog product IDs.` },
       ];
       const { text } = await callGeminiWithFallback(apiKey, [{ role: "user", parts }], sys);
-      const parsed = safeParseJson<{ matchedIds?: number[]; detectedFood?: string; summary?: string }>(text);
+      const parsed = safeParseJson<{ is_food?: boolean; matchedIds?: number[]; detectedFood?: string; summary?: string }>(text);
+      const isFood = parsed?.is_food !== false;
       return respond({
-        matchedIds: Array.isArray(parsed?.matchedIds) ? parsed.matchedIds.map(Number).filter(Number.isFinite) : [],
-        detectedFood: parsed?.detectedFood || "",
+        is_food: isFood,
+        matchedIds: isFood && Array.isArray(parsed?.matchedIds) ? parsed.matchedIds.map(Number).filter(Number.isFinite) : [],
+        detectedFood: isFood ? (parsed?.detectedFood || "") : "",
         summary: parsed?.summary || stripCodeFences(text),
       });
     }
@@ -274,11 +284,14 @@ Deno.serve(async (req: Request) => {
       const sys = [
         langRule,
         "You are an executive clean-eating chef for NourishBitfe Organics.",
+        "CRITICAL FOOD VALIDATION RULE: When an image is attached, FIRST check whether the image actually contains real edible food or cooking ingredients. If the image is NOT edible food/ingredients (such as an exam paper, document, text screen, receipt, furniture, electronics, or non-edible object) and no valid culinary ingredients are provided, you MUST return \"is_food\": false, \"detected_ingredients\": [], \"recipes\": [], and a polite \"chef_note\" in " + targetLang + " explaining that the uploaded photo does not appear to show edible food/ingredients and inviting the user to upload a real food/ingredient photo or select ingredient chips.",
+        "STRICT INGREDIENT FIDELITY RULE: Only list in detected_ingredients and have_ingredients the exact ingredients provided in ingredientsText or clearly visible in the attached photo. NEVER add or invent extra ingredients the user did not provide (e.g., if ingredientsText is only 'Hạt Quinoa', detected_ingredients MUST be ['Hạt Quinoa'] only — never add almonds/nuts or other unprovided items).",
+        "NEVER invent or hallucinate food ingredients from non-food images.",
         "Strictly respect user health targets and exclude ALL user allergens listed in health.allergens.",
         `Write all text fields in ${targetLang}, except youtube_query which should be concise English/Vietnamese search keywords.`,
         "Return strict JSON matching schema:",
-        '{"detected_ingredients":[string],"chef_note":string,"recipes":[{"title":string,"cook_time_min":number,"difficulty":string,"calories_kcal":number,"protein_g":number,"carb_g":number,"fat_g":number,"have_ingredients":[string],"missing_ingredients":[string],"shop_product_ids":[number],"youtube_query":string,"video_topic":string,"steps":[{"step":number,"instruction":string,"timer_sec":number}]}]}',
-        "Provide 2 to 3 healthy recipes with practical step-by-step instructions and timer_sec (0 if no timer needed).",
+        '{"is_food":boolean,"detected_ingredients":[string],"chef_note":string,"recipes":[{"title":string,"cook_time_min":number,"difficulty":string,"calories_kcal":number,"protein_g":number,"carb_g":number,"fat_g":number,"have_ingredients":[string],"missing_ingredients":[string],"shop_product_ids":[number],"youtube_query":string,"video_topic":string,"steps":[{"step":number,"instruction":string,"timer_sec":number}]}]}',
+        "When is_food is true and valid ingredients are available, provide 2 to 3 healthy recipes with practical step-by-step instructions and timer_sec (0 if no timer needed).",
       ].join(" ");
 
       const parts: Array<Record<string, unknown>> = [];
@@ -295,10 +308,12 @@ Deno.serve(async (req: Request) => {
         console.error("[nb-ai-nutrition] Invalid JSON returned from Gemini (fridge_chef):", text.slice(0, 500));
         return respond({ error: "Không thể xử lý phản hồi AI lúc này. Vui lòng thử lại." }, 502);
       }
+      const isFood = parsed.is_food !== false;
       return respond({
-        detected_ingredients: Array.isArray(parsed.detected_ingredients) ? parsed.detected_ingredients : [],
+        is_food: isFood,
+        detected_ingredients: isFood && Array.isArray(parsed.detected_ingredients) ? parsed.detected_ingredients : [],
         chef_note: typeof parsed.chef_note === "string" ? parsed.chef_note : "",
-        recipes: Array.isArray(parsed.recipes) ? parsed.recipes : [],
+        recipes: isFood && Array.isArray(parsed.recipes) ? parsed.recipes : [],
       });
     }
 

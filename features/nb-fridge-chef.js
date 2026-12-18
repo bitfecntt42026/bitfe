@@ -28,26 +28,136 @@
     egg: "",
     smoothie: "",
     veggie: "",
-    granola: ""
+    granola: "",
+    beef: ""
   }, window.NB_FRIDGE_VIDEO_MAP || {});
 
   const GUEST_DIARY_KEY = "nb_m2_guest_diary_v1";
   const SPEECH_LOCALE = { vi: "vi-VN", en: "en-US", zh: "zh-CN", ko: "ko-KR", ja: "ja-JP" };
 
   const CHIPS = [
-    { id: "chicken", kw: "uc ga chicken ga", vi: "Ức gà", en: "Chicken breast", zh: "鸡胸肉", ko: "닭가슴살", ja: "鶏むね肉" },
-    { id: "salmon", kw: "ca hoi salmon ca", vi: "Cá hồi", en: "Salmon", zh: "三文鱼", ko: "연어", ja: "サーモン" },
-    { id: "shrimp", kw: "tom shrimp hai san", vi: "Tôm tươi", en: "Fresh shrimp", zh: "鲜虾", ko: "생새우", ja: "えび" },
-    { id: "egg", kw: "trung egg", vi: "Trứng gà", en: "Eggs", zh: "鸡蛋", ko: "달걀", ja: "卵" },
-    { id: "avocado", kw: "bo hass avocado", vi: "Bơ Hass", en: "Hass Avocado", zh: "牛油果", ko: "아보카도", ja: "アボカド" },
-    { id: "kale", kw: "cai kale rau xanh xalach salad", vi: "Cải Kale / Rau xanh", en: "Kale / Greens", zh: "羽衣甘蓝/绿叶菜", ko: "케일 / 채소", ja: "ケール・葉野菜" },
-    { id: "tomato", kw: "ca chua bi tomato", vi: "Cà chua bi", en: "Cherry tomato", zh: "圣女果", ko: "방울토마토", ja: "ミニトマト" },
-    { id: "oats", kw: "gao lut yen mach oats brown rice", vi: "Gạo lứt / Yến mạch", en: "Brown rice / Oats", zh: "糙米/燕麦", ko: "현미 / 귀리", ja: "玄米・オートミール" },
-    { id: "quinoa", kw: "hat quinoa diem mach", vi: "Hạt Quinoa", en: "Quinoa", zh: "藜麦", ko: "퀴노아", ja: "キヌア" },
-    { id: "tofu", kw: "dau hu non tofu dau nanh", vi: "Đậu hũ non", en: "Silken tofu", zh: "嫩豆腐", ko: "연두부", ja: "絹ごし豆腐" },
-    { id: "almonds", kw: "hanh nhan hat almonds nuts", vi: "Hạnh nhân / Hạt", en: "Almonds / Nuts", zh: "巴旦木/坚果", ko: "아몬드 / 견과", ja: "アーモンド・ナッツ" },
-    { id: "fruit", kw: "chuoi trai cay tao berry banana", vi: "Chuối / Trái cây", en: "Banana / Fruit", zh: "香蕉/水果", ko: "바나나 / 과일", ja: "バナナ・果物" }
+    {
+      id: "chicken",
+      normPhrases: ["uc ga", "thit ga", "dui ga", "canh ga", "chicken breast", "chicken"],
+      rawPhrases: ["gà", "ức gà", "thịt gà"],
+      vi: "Ức gà", en: "Chicken breast", zh: "鸡胸肉", ko: "닭가슴살", ja: "鶏むね肉"
+    },
+    {
+      id: "salmon",
+      normPhrases: ["ca hoi", "salmon", "ca ngu", "ca thu", "ca basa", "phi le ca"],
+      rawPhrases: ["cá hồi", "cá ngừ", "cá thu"],
+      vi: "Cá hồi", en: "Salmon", zh: "三文鱼", ko: "연어", ja: "サーモン"
+    },
+    {
+      id: "shrimp",
+      normPhrases: ["tom tuoi", "tom su", "tom the", "tom non", "hai san", "shrimp", "prawn", "prawns"],
+      rawPhrases: ["tôm", "tôm tươi", "hải sản"],
+      vi: "Tôm tươi", en: "Fresh shrimp", zh: "鲜虾", ko: "생새우", ja: "えび"
+    },
+    {
+      id: "egg",
+      normPhrases: ["trung ga", "trung vit", "trung cut", "trung", "egg", "eggs"],
+      rawPhrases: ["trứng", "trứng gà"],
+      vi: "Trứng gà", en: "Eggs", zh: "鸡蛋", ko: "달걀", ja: "卵"
+    },
+    {
+      id: "avocado",
+      normPhrases: ["bo hass", "qua bo", "trai bo", "bo sap", "avocado"],
+      rawPhrases: ["bơ", "bơ hass", "bơ sáp", "quả bơ", "trái bơ"],
+      vi: "Bơ Hass", en: "Hass Avocado", zh: "牛油果", ko: "아보카도", ja: "アボカド"
+    },
+    {
+      id: "kale",
+      normPhrases: ["cai kale", "kale", "rau xanh", "xa lach", "xalach", "rau cai", "cai bo xoi", "spinach", "greens", "salad"],
+      rawPhrases: ["cải kale", "rau xanh", "xà lách", "rau cải"],
+      vi: "Cải Kale / Rau xanh", en: "Kale / Greens", zh: "羽衣甘蓝/绿叶菜", ko: "케일 / 채소", ja: "ケール・葉野菜"
+    },
+    {
+      id: "tomato",
+      normPhrases: ["ca chua bi", "ca chua", "cherry tomato", "tomato", "tomatoes"],
+      rawPhrases: ["cà chua", "cà chua bi"],
+      vi: "Cà chua bi", en: "Cherry tomato", zh: "圣女果", ko: "방울토마토", ja: "ミニトマト"
+    },
+    {
+      id: "oats",
+      normPhrases: ["gao lut", "yen mach", "oats", "oatmeal", "brown rice", "granola"],
+      rawPhrases: ["gạo lứt", "yến mạch"],
+      vi: "Gạo lứt / Yến mạch", en: "Brown rice / Oats", zh: "糙米/燕麦", ko: "현미 / 귀리", ja: "玄米・オートミール"
+    },
+    {
+      id: "quinoa",
+      normPhrases: ["hat quinoa", "quinoa", "diem mach"],
+      rawPhrases: ["quinoa", "hạt quinoa", "diêm mạch"],
+      vi: "Hạt Quinoa", en: "Quinoa", zh: "藜麦", ko: "퀴노아", ja: "キヌア"
+    },
+    {
+      id: "tofu",
+      normPhrases: ["dau hu non", "dau hu", "dau phu", "tofu", "silken tofu"],
+      rawPhrases: ["đậu hũ", "đậu phụ"],
+      vi: "Đậu hũ non", en: "Silken tofu", zh: "嫩豆腐", ko: "연두부", ja: "絹ごし豆腐"
+    },
+    {
+      id: "almonds",
+      normPhrases: ["hanh nhan", "hat dieu", "oc cho", "dau phong", "almonds", "almond", "nuts", "walnut", "cashew"],
+      rawPhrases: ["hạnh nhân", "hạt điều", "óc chó"],
+      vi: "Hạnh nhân / Hạt", en: "Almonds / Nuts", zh: "巴旦木/坚果", ko: "아몬드 / 견과", ja: "アーモンド・ナッツ"
+    },
+    {
+      id: "fruit",
+      normPhrases: ["chuoi", "trai cay", "dau tay", "viet quat", "banana", "apple", "berry", "berries", "fruit"],
+      rawPhrases: ["chuối", "trái cây", "táo", "dâu tây", "việt quất"],
+      vi: "Chuối / Trái cây", en: "Banana / Fruit", zh: "香蕉/水果", ko: "바나나 / 과일", ja: "バナナ・果物"
+    }
   ];
+
+  const EXTRA_INGREDIENT_MATCHERS = [
+    {
+      id: "beef",
+      normPhrases: ["thit bo", "bo nac", "than bo", "bo ap chao", "bo bit tet", "beef", "steak", "sirloin", "tenderloin"],
+      rawPhrases: ["thịt bò", "bò", "bò nạc", "thăn bò"],
+      vi: "Thịt bò", en: "Beef", zh: "牛肉", ko: "소고기", ja: "牛肉"
+    },
+    {
+      id: "mushroom",
+      normPhrases: ["nam dui ga", "nam huong", "nam kim cham", "mushroom", "mushrooms"],
+      rawPhrases: ["nấm", "nấm đùi gà", "nấm hương"],
+      vi: "Nấm", en: "Mushrooms", zh: "蘑菇", ko: "버섯", ja: "きのこ"
+    },
+    {
+      id: "broccoli",
+      normPhrases: ["bong cai xanh", "bong cai", "sup lo xanh", "broccoli"],
+      rawPhrases: ["bông cải", "bông cải xanh", "súp lơ"],
+      vi: "Bông cải xanh", en: "Broccoli", zh: "西兰花", ko: "브로콜리", ja: "ブロッコリー"
+    },
+    {
+      id: "bread",
+      normPhrases: ["banh mi nguyen cam", "banh mi den", "banh mi", "whole wheat bread", "bread", "toast"],
+      rawPhrases: ["bánh mì", "bánh mì nguyên cám"],
+      vi: "Bánh mì nguyên cám", en: "Whole wheat bread", zh: "全麦面包", ko: "통밀빵", ja: "全粒粉パン"
+    }
+  ];
+
+  function hasBoundaryPhrase(haystack, phrase, isRaw) {
+    if (!haystack || !phrase) return false;
+    const esc = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const bound = isRaw ? "[\\s,.;:!?()\\/\\-_+'\"“”‘’]" : "[^a-z0-9]";
+    return new RegExp(`(?:^|${bound})${esc}(?:$|${bound})`).test(haystack);
+  }
+
+  function matchesIngredientMatcher(normText, rawLower, matcher) {
+    if (!matcher) return false;
+    if (Array.isArray(matcher.rawPhrases) && rawLower) {
+      for (let i = 0; i < matcher.rawPhrases.length; i++) {
+        if (hasBoundaryPhrase(rawLower, matcher.rawPhrases[i], true)) return true;
+      }
+    }
+    if (Array.isArray(matcher.normPhrases) && normText) {
+      for (let i = 0; i < matcher.normPhrases.length; i++) {
+        if (hasBoundaryPhrase(normText, matcher.normPhrases[i], false)) return true;
+      }
+    }
+    return false;
+  }
 
   // 10 Eat-Clean Fallback Recipes (allergen-tagged for strict filtering)
   const FALLBACK_RECIPES = [
@@ -55,7 +165,8 @@
       id: "fc_salmon_avocado",
       video_topic: "salmon",
       youtube_query: "healthy pan seared salmon avocado kale bowl recipe",
-      tags: ["ca hoi", "salmon", "bo", "avocado", "kale", "rau", "gao lut", "quinoa", "ca chua"],
+      tags: ["ca hoi", "salmon", "avocado", "kale", "gao lut", "quinoa", "ca chua"],
+      matchKeys: ["salmon", "avocado", "kale", "oats", "quinoa", "tomato"],
       allergens: ["fish", "seafood"],
       shop_keywords: ["ca hoi", "olive", "gao lut", "quinoa"],
       time_min: 15,
@@ -86,7 +197,8 @@
       id: "fc_chicken_kale",
       video_topic: "chicken",
       youtube_query: "high protein grilled chicken breast kale salad eat clean",
-      tags: ["uc ga", "chicken", "kale", "rau", "ca chua", "bo", "avocado", "hanh nhan"],
+      tags: ["uc ga", "chicken", "kale", "ca chua", "avocado", "hanh nhan"],
+      matchKeys: ["chicken", "kale", "tomato", "avocado"],
       allergens: [],
       shop_keywords: ["uc ga", "kale", "olive", "mat ong"],
       time_min: 16,
@@ -117,7 +229,8 @@
       id: "fc_shrimp_quinoa",
       video_topic: "shrimp",
       youtube_query: "garlic butter shrimp quinoa bowl healthy recipe",
-      tags: ["tom", "shrimp", "quinoa", "ca chua", "bo", "avocado", "kale"],
+      tags: ["tom", "shrimp", "quinoa", "ca chua", "avocado", "kale"],
+      matchKeys: ["shrimp", "quinoa", "tomato", "avocado", "kale"],
       allergens: ["crustaceans", "shellfish", "seafood"],
       shop_keywords: ["tom", "quinoa", "olive"],
       time_min: 12,
@@ -146,7 +259,8 @@
       id: "fc_egg_avocado",
       video_topic: "egg",
       youtube_query: "avocado poached egg kale breakfast bowl",
-      tags: ["trung", "egg", "bo", "avocado", "kale", "ca chua", "oats", "gao lut"],
+      tags: ["trung", "egg", "avocado", "kale", "ca chua", "oats", "gao lut"],
+      matchKeys: ["egg", "avocado", "kale", "tomato", "bread"],
       allergens: ["eggs"],
       shop_keywords: ["quinoa", "granola", "olive"],
       time_min: 10,
@@ -175,8 +289,9 @@
       id: "fc_tofu_quinoa",
       video_topic: "quinoa",
       youtube_query: "crispy tofu quinoa avocado vegan buddha bowl",
-      tags: ["dau hu", "tofu", "quinoa", "kale", "rau", "bo", "avocado", "hanh nhan", "ca chua"],
-      allergens: ["soy"],
+      tags: ["dau hu", "tofu", "quinoa", "kale", "avocado", "hanh nhan", "ca chua"],
+      matchKeys: ["tofu", "quinoa", "kale", "almonds", "avocado", "tomato"],
+      allergens: ["soy", "nuts"],
       shop_keywords: ["quinoa", "rau", "olive"],
       time_min: 15,
       kcal: 420, protein_g: 22, carbs_g: 42, fat_g: 18,
@@ -205,6 +320,7 @@
       video_topic: "granola",
       youtube_query: "overnight oats granola banana almond healthy breakfast",
       tags: ["oats", "yen mach", "granola", "chuoi", "fruit", "hanh nhan", "almonds"],
+      matchKeys: ["oats", "fruit", "almonds"],
       allergens: ["nuts", "tree_nuts"],
       shop_keywords: ["granola", "stevia", "mat ong"],
       time_min: 5,
@@ -231,7 +347,8 @@
       id: "fc_green_smoothie",
       video_topic: "smoothie",
       youtube_query: "green detox smoothie avocado kale banana recipe",
-      tags: ["fruit", "chuoi", "kale", "bo", "avocado", "smoothie"],
+      tags: ["fruit", "chuoi", "kale", "avocado", "smoothie"],
+      matchKeys: ["kale", "avocado", "fruit"],
       allergens: [],
       shop_keywords: ["sinh to", "stevia", "bot dam"],
       time_min: 5,
@@ -258,7 +375,8 @@
       id: "fc_roasted_veggie",
       video_topic: "veggie",
       youtube_query: "roasted vegetables avocado feta eat clean recipe",
-      tags: ["kale", "rau", "ca chua", "bo", "avocado", "veggie", "bong cai", "nam"],
+      tags: ["kale", "ca chua", "avocado", "veggie", "bong cai", "nam"],
+      matchKeys: ["kale", "tomato", "avocado", "broccoli", "mushroom"],
       allergens: [],
       shop_keywords: ["rau", "olive", "quinoa"],
       time_min: 14,
@@ -287,6 +405,7 @@
       video_topic: "chicken",
       youtube_query: "chicken breast quinoa meal prep bowl",
       tags: ["uc ga", "chicken", "quinoa", "gao lut", "oats", "ca chua"],
+      matchKeys: ["chicken", "quinoa", "oats", "tomato"],
       allergens: [],
       shop_keywords: ["uc ga", "quinoa", "olive"],
       time_min: 18,
@@ -313,7 +432,8 @@
       id: "fc_egg_tofu",
       video_topic: "egg",
       youtube_query: "steamed tofu egg healthy clean eating",
-      tags: ["trung", "egg", "dau hu", "tofu", "kale", "rau"],
+      tags: ["trung", "egg", "dau hu", "tofu", "kale"],
+      matchKeys: ["tofu", "egg", "kale"],
       allergens: ["eggs", "soy"],
       shop_keywords: ["rau", "olive"],
       time_min: 10,
@@ -335,12 +455,100 @@
         { timer_sec: 360, vi: "Đánh tan trứng nhẹ tay, đổ lên đậu hũ non và hấp cách thủy 6 phút.", en: "Whisk eggs gently, pour over silken tofu, and steam for 6 mins.", zh: "打散鸡蛋淋在嫩豆腐上，隔水蒸6分钟。", ko: "달걀을 곱게 풀어 연두부 위에 부은 뒤 6분간 찜기에 찝니다.", ja: "溶き卵を絹豆腐にかけて6分間蒸します。" },
         { timer_sec: 0, vi: "Rưới vài giọt dầu mè / dầu ô-liu và dùng kèm rau xanh thanh mát.", en: "Drizzle a touch of olive/sesame oil and serve with steamed greens.", zh: "滴几滴橄榄油或香油，搭配清脆绿蔬即可。", ko: "올리브유나 참기름을 살짝 두르고 데친 채소를 곁들입니다.", ja: "オリーブ油またはごま油を少し垂らし、青菜を添えて完成です。" }
       ]
+    },
+    {
+      id: "fc_lean_beef_bowl",
+      video_topic: "beef",
+      youtube_query: "pan seared lean beef broccoli greens eat clean bowl",
+      tags: ["thit bo", "beef", "kale", "ca chua", "quinoa", "gao lut"],
+      matchKeys: ["beef", "kale", "tomato", "quinoa", "oats", "broccoli", "mushroom"],
+      allergens: [],
+      shop_keywords: ["quinoa", "olive", "rau"],
+      time_min: 14,
+      kcal: 445, protein_g: 36, carbs_g: 24, fat_g: 21,
+      diff: { vi: "Dễ", en: "Easy", zh: "简单", ko: "쉬움", ja: "簡単" },
+      title: {
+        vi: "Thịt Bò Thăn Áp Chảo & Salad Rau Xanh Eat Clean",
+        en: "Pan-Seared Lean Beef & Crispy Greens Bowl",
+        zh: "香煎牛里脊配时蔬轻食碗",
+        ko: "팬 시어드 안심 소고기 & 그린 샐러드 볼",
+        ja: "牛ヒレのグリルと彩り野菜のクリーンボウル"
+      },
+      ingredients: [
+        { k: "beef", vi: "Thịt bò thăn nạc (150g)", en: "Lean beef sirloin (150g)", zh: "瘦牛里脊 (150g)", ko: "소고기 안심 (150g)", ja: "牛ヒレ赤身 (150g)" },
+        { k: "kale", vi: "Cải Kale / Rau xanh (90g)", en: "Kale / Mixed greens (90g)", zh: "羽衣甘蓝/绿叶菜 (90g)", ko: "케일 / 모둠 채소 (90g)", ja: "ケール・葉野菜 (90g)" },
+        { k: "tomato", vi: "Cà chua bi (6 quả)", en: "Cherry tomatoes (6 pcs)", zh: "圣女果 (6颗)", ko: "방울토마토 (6개)", ja: "ミニトマト (6個)" },
+        { k: "olive_oil", vi: "Tỏi, tiêu đen & dầu ô-liu", en: "Garlic, black pepper & olive oil", zh: "蒜末、黑胡椒与橄榄油", ko: "마늘, 후추 & 올리브유", ja: "にんにく・黒胡椒・オリーブ油" }
+      ],
+      steps: [
+        { timer_sec: 120, vi: "Thấm khô thịt bò thăn, ướp nhẹ tiêu đen, tỏi băm và 1 thìa dầu ô-liu trong 2 phút.", en: "Pat beef dry and season with black pepper, garlic, and 1 tsp olive oil for 2 mins.", zh: "吸干牛肉水分，用黑胡椒、蒜末和1茶匙橄榄油腌制2分钟。", ko: "소고기 물기를 닦고 후추, 다진 마늘, 올리브유 1작은술로 2분간 밑간합니다.", ja: "牛肉の水気を拭き、黒胡椒・にんにく・オリーブ油小さじ1で2分下味をつけます。" },
+        { timer_sec: 210, vi: "Áp chảo lửa vừa lớn 3.5 phút (lật giữa chừng) cho chín mềm vừa tới, nghỉ 2 phút rồi thái lát.", en: "Sear over medium-high heat for 3.5 mins (flipping once) until tender, rest 2 mins and slice.", zh: "中高火煎3分30秒（中途翻面）至鲜嫩多汁，静置2分钟后切片。", ko: "중강불에서 앞뒤로 3분 30초 구운 뒤 2분 레스팅하여 썰어줍니다.", ja: "中強火で両面計3分30秒焼き、2分休ませてからスライスします。" },
+        { timer_sec: 0, vi: "Bày thịt bò cùng rau xanh, cà chua bi và rưới chút nước cốt chanh tươi.", en: "Plate sliced beef with greens and cherry tomatoes, finished with fresh lemon juice.", zh: "搭配绿叶菜和圣女果装盘，淋少许柠檬汁即可享用。", ko: "채소, 방울토마토와 함께 담아 레몬즙을 뿌려 완성합니다.", ja: "野菜とミニトマトを添え、レモン汁を回しかけて完成です。" }
+      ]
+    },
+    {
+      id: "fc_quinoa_veggie_clean",
+      video_topic: "quinoa",
+      youtube_query: "mediterranean quinoa roasted vegetables nut free soy free recipe",
+      tags: ["quinoa", "diem mach", "gao lut", "oats", "kale", "ca chua"],
+      matchKeys: ["quinoa", "oats", "kale", "tomato", "avocado", "broccoli", "mushroom"],
+      allergens: [],
+      shop_keywords: ["quinoa", "rau", "olive"],
+      time_min: 13,
+      kcal: 390, protein_g: 15, carbs_g: 48, fat_g: 14,
+      diff: { vi: "Dễ", en: "Easy", zh: "简单", ko: "쉬움", ja: "簡単" },
+      title: {
+        vi: "Bowl Quinoa Địa Trung Hải & Rau Củ (Không Hạt/Đậu Nành)",
+        en: "Mediterranean Quinoa & Veggie Bowl (Nut & Soy-Free)",
+        zh: "地中海藜麦烤时蔬碗（无坚果/无大豆）",
+        ko: "지중해식 퀴노아 & 구운 채소 볼 (견과·대두 프리)",
+        ja: "地中海風キヌアとグリル野菜ボウル（ナッツ・大豆不使用）"
+      },
+      ingredients: [
+        { k: "quinoa", vi: "Hạt Quinoa / Gạo lứt chín (130g)", en: "Cooked quinoa / brown rice (130g)", zh: "熟藜麦/糙米 (130g)", ko: "익힌 퀴노아/현미 (130g)", ja: "茹でキヌア・玄米 (130g)" },
+        { k: "kale", vi: "Cải Kale / Rau củ nướng (100g)", en: "Kale / Roasted veggies (100g)", zh: "羽衣甘蓝/烤蔬菜 (100g)", ko: "케일 / 구운 채소 (100g)", ja: "ケール・焼き野菜 (100g)" },
+        { k: "tomato", vi: "Cà chua bi (8 quả)", en: "Cherry tomatoes (8 pcs)", zh: "圣女果 (8颗)", ko: "방울토마토 (8개)", ja: "ミニトマト (8個)" },
+        { k: "olive_oil", vi: "Chanh tươi, lá thơm & dầu ô-liu", en: "Fresh lemon, herbs & olive oil", zh: "鲜柠檬、香草与橄榄油", ko: "레몬, 허브 & 올리브유", ja: "レモン・ハーブ・オリーブ油" }
+      ],
+      steps: [
+        { timer_sec: 180, vi: "Áp chảo nhanh rau củ & cà chua bi với 1 thìa dầu ô-liu trong 3 phút.", en: "Sauté veggies and cherry tomatoes with 1 tbsp olive oil for 3 mins.", zh: "用1勺橄榄油快炒时蔬与圣女果3分钟。", ko: "올리브유 1큰술에 채소와 방울토마토를 3분간 볶아줍니다.", ja: "オリーブ油大さじ1で野菜とミニトマトを3分炒めます。" },
+        { timer_sec: 0, vi: "Trộn đều với Quinoa ấm, vắt 1/2 quả chanh và rắc tiêu đen thưởng thức.", en: "Toss with warm quinoa, squeeze half a lemon, and finish with black pepper.", zh: "拌入温热藜麦，挤入半个柠檬汁并撒黑胡椒即可。", ko: "따뜻한 퀴노아와 섞어 레몬즙, 후추로 마무리합니다.", ja: "温かいキヌアと合わせ、レモンを搾り黒胡椒を振って完成です。" }
+      ]
+    },
+    {
+      id: "fc_banana_cinnamon_bowl",
+      video_topic: "smoothie",
+      youtube_query: "warm cinnamon seared banana fresh fruit bowl nut free dairy free",
+      tags: ["chuoi", "fruit", "trai cay"],
+      matchKeys: ["fruit"],
+      allergens: [],
+      shop_keywords: ["stevia", "mat ong", "sinh to"],
+      time_min: 6,
+      kcal: 245, protein_g: 4, carbs_g: 52, fat_g: 3,
+      diff: { vi: "Siêu nhanh", en: "Quick", zh: "快手", ko: "초간단", ja: "時短" },
+      title: {
+        vi: "Chuối Áp Chảo Quế Mật Ong & Trái Cây Tươi (Không Hạt)",
+        en: "Warm Cinnamon Banana & Fresh Fruit Bowl (Nut-Free)",
+        zh: "肉桂煎香蕉鲜果能量碗（无坚果）",
+        ko: "시나몬 바나나 & 생과일 클린 볼 (견과류 프리)",
+        ja: "シナモン焼きバナナとフルーツのクリーンボウル（ナッツ不使用）"
+      },
+      ingredients: [
+        { k: "fruit", vi: "Chuối chín & trái cây tươi (160g)", en: "Ripe banana & fresh fruit (160g)", zh: "熟香蕉与鲜果 (160g)", ko: "잘 익은 바나나 & 생과일 (160g)", ja: "バナナ・季節のフルーツ (160g)" },
+        { k: "cinnamon", vi: "Bột quế & lá bạc hà tươi", en: "Cinnamon & fresh mint", zh: "肉桂粉与新鲜薄荷", ko: "시나몬 파우더 & 민트", ja: "シナモン・フレッシュミント" },
+        { k: "coconut_water", vi: "Nước dừa tươi hoặc dầu dừa (1 thìa)", en: "Coconut water or 1 tsp coconut oil", zh: "鲜椰子水或1茶匙椰子油", ko: "코코넛 워터 또는 코코넛 오일 1작은술", ja: "ココナッツウォーターまたはオイル小さじ1" }
+      ],
+      steps: [
+        { timer_sec: 120, vi: "Cắt lát chuối theo chiều dọc, áp chảo chống dính lửa nhỏ với bột quế 2 phút cho thơm vàng.", en: "Slice banana lengthwise and pan-sear over low heat with cinnamon for 2 mins until caramelized.", zh: "香蕉纵向切片，小火加肉桂粉干煎2分钟至微焦香。", ko: "바나나를 길게 썰어 약불에서 시나몬과 함께 2분간 노릇하게 굽습니다.", ja: "バナナを縦に切り、弱火でシナモンと2分香ばしく焼きます。" },
+        { timer_sec: 0, vi: "Xếp ra tô cùng trái cây tươi mát, thêm lá bạc hà và thưởng thức ngay.", en: "Serve in a bowl alongside fresh chilled fruit and mint leaves.", zh: "搭配冰爽鲜果与薄荷叶装碗即可享用。", ko: "신선한 과일과 민트 잎을 곁들여 바로 즐깁니다.", ja: "フレッシュフルーツとミントを添えてお召し上がりください。" }
+      ]
     }
   ];
 
   // ---- Runtime Modal State --------------------------------------------------
   const fcState = {
     open: false,
+    activePresetId: null,
     selectedChips: new Set(),
     customText: "",
     imageBase64: "",
@@ -356,6 +564,8 @@
     timers: {}, // stepIdx -> { remain, total, running, intervalId }
     speaking: false
   };
+  let _autoSyncTimer = null;
+  let _analyzeSeq = 0;
 
   function t5(vi, en, zh, ko, ja) {
     return M2.tr5(vi, en, zh, ko, ja);
@@ -402,13 +612,14 @@
       (recipe.ingredients || []).map(x => typeof x === "string" ? x : `${x.vi || ""} ${x.en || ""} ${x.k || ""}`).join(" ")
     );
     const combined = `${titleAll} ${ingAll}`;
-    if (expandedUser.has("fish") && /(ca hoi|salmon|ca ngu|tuna|fish)/.test(combined)) return true;
-    if ((expandedUser.has("crustaceans") || expandedUser.has("shellfish")) && /(tom|shrimp|cua|crab|shellfish)/.test(combined)) return true;
-    if (expandedUser.has("seafood") && /(ca hoi|salmon|tom|shrimp|hai san|seafood|fish)/.test(combined)) return true;
-    if ((expandedUser.has("eggs") || expandedUser.has("egg")) && /(trung|egg)/.test(combined)) return true;
-    if (expandedUser.has("soy") && /(dau hu|tofu|dau nanh|soy)/.test(combined)) return true;
-    if (expandedUser.has("nuts") && /(hanh nhan|almond|hat dieu|oc cho|peanut|nut)/.test(combined)) return true;
-    if (expandedUser.has("dairy") && /(sua bo|pho mai|cheese|butter|whey|yogurt|dairy)/.test(combined)) return true;
+    if (expandedUser.has("fish") && /\b(ca hoi|salmon|ca ngu|tuna|ca thu|ca basa|fish)\b/.test(combined)) return true;
+    if ((expandedUser.has("crustaceans") || expandedUser.has("shellfish")) && /\b(tom|tom tuoi|tom su|shrimp|prawn|prawns|cua|crab|lobster|shellfish|crustaceans)\b/.test(combined)) return true;
+    if (expandedUser.has("seafood") && /\b(ca hoi|salmon|ca ngu|tuna|tom|shrimp|prawn|cua|crab|hai san|seafood|fish|shellfish)\b/.test(combined)) return true;
+    if ((expandedUser.has("eggs") || expandedUser.has("egg")) && /\b(trung|trung ga|trung vit|egg|eggs)\b/.test(combined)) return true;
+    if (expandedUser.has("soy") && /\b(dau hu|dau phu|tofu|dau nanh|edamame|soy|soybean|soybeans|tamari)\b/.test(combined)) return true;
+    if (expandedUser.has("nuts") && /\b(nut|nuts|peanut|peanuts|dau phong|almond|almonds|hanh nhan|hat dieu|cashew|oc cho|walnut|macadamia|hazelnut|pistachio)\b/.test(combined)) return true;
+    if (expandedUser.has("dairy") && /\b(sua bo|pho mai|cheese|feta|parmesan|mozzarella|butter|bo sua|whey|yogurt|sua chua|cream|cow milk|dairy)\b/.test(combined)) return true;
+    if (expandedUser.has("gluten") && /\b(gluten|lua mi|wheat|banh mi|bread|pasta|barley|rye)\b/.test(combined)) return true;
     return false;
   }
 
@@ -503,74 +714,116 @@
   }
 
   // ---- Smart Fallback Engine -----------------------------------------------
-  function runLocalFallback(ingredientsText, imageName) {
+  function runLocalFallback(ingredientsText) {
     const userAllergens = getUserAllergensSafe();
-    const chipIds = Array.from(fcState.selectedChips);
-    const combinedNorm = M2.stripVN(`${ingredientsText} ${imageName} ${chipIds.map(id => (CHIPS.find(c => c.id === id) || {}).kw || id).join(" ")}`);
-    const tokens = combinedNorm.split(/\s+/).filter(w => w.length >= 2);
+    const rawLower = String(ingredientsText || "").normalize("NFC").toLowerCase();
+    const normText = M2.stripVN(rawLower);
+    const hasText = !!normText.trim();
+    const hasChips = fcState.selectedChips.size > 0;
 
+    // Photo-only fallback: NEVER guess ingredients from filename or invent greens
+    if (!hasText && !hasChips) {
+      return {
+        source: "fallback",
+        detected_ingredients: [],
+        chef_note: t5(
+          "AI nhận diện ảnh trực tuyến tạm gián đoạn. Vui lòng chọn các chip nguyên liệu bên trên hoặc gõ nguyên liệu bạn có để nhận công thức chính xác.",
+          "Online Vision AI is temporarily unavailable. Please select ingredient chips above or type your ingredients to get accurate recipes.",
+          "在线识图 AI 暂时不可用。请在上方选择食材标签或输入您拥有的食材以获取精准菜谱。",
+          "온라인 이미지 인식 AI가 일시 중단되었습니다. 위 재료 칩을 선택하거나 재료를 직접 입력해 정확한 레시피를 받아보세요.",
+          "オンライン画像認識AIが一時利用できません。上の食材チップを選ぶか食材を入力して正確なレシピをご確認ください。"
+        ),
+        recipes: []
+      };
+    }
+
+    const matchedKeySet = new Set(fcState.selectedChips);
     const detected = [];
     CHIPS.forEach(c => {
       if (fcState.selectedChips.has(c.id)) {
         detected.push(t5(c.vi, c.en, c.zh, c.ko, c.ja));
-      } else if (c.kw.split(" ").some(k => {
-        const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        return new RegExp("(^|\\s)" + escaped + "(\\s|$)").test(combinedNorm);
-      })) {
+      } else if (hasText && matchesIngredientMatcher(normText, rawLower, c)) {
+        matchedKeySet.add(c.id);
         detected.push(t5(c.vi, c.en, c.zh, c.ko, c.ja));
       }
     });
-    if (ingredientsText.trim() && detected.length < 3) {
-      ingredientsText.split(/[,;]+/).map(s => s.trim()).filter(Boolean).slice(0, 3).forEach(s => {
-        if (!detected.includes(s)) detected.push(s);
+    if (hasText) {
+      EXTRA_INGREDIENT_MATCHERS.forEach(ex => {
+        if (matchesIngredientMatcher(normText, rawLower, ex)) {
+          matchedKeySet.add(ex.id);
+          const lbl = t5(ex.vi, ex.en, ex.zh, ex.ko, ex.ja);
+          if (!detected.includes(lbl)) detected.push(lbl);
+        }
       });
+      if (detected.length < 4) {
+        String(ingredientsText || "").split(/[,;]+/).map(s => s.trim()).filter(Boolean).slice(0, 3).forEach(seg => {
+          const segNorm = M2.stripVN(seg);
+          const segRaw = seg.normalize("NFC").toLowerCase();
+          const alreadyKnown = [...CHIPS, ...EXTRA_INGREDIENT_MATCHERS].some(m =>
+            matchedKeySet.has(m.id) && matchesIngredientMatcher(segNorm, segRaw, m)
+          );
+          if (!alreadyKnown && !detected.includes(seg)) detected.push(seg);
+        });
+      }
     }
-    if (!detected.length) {
-      detected.push(t5("Rau xanh hữu cơ", "Organic greens", "有机绿叶菜", "유기농 채소", "有機野菜"));
-    }
+
+    const allergenSummary = userAllergens.length
+      ? (typeof M2.formatAllergenLabels === "function" ? M2.formatAllergenLabels(userAllergens) : userAllergens.join(", "))
+      : "";
 
     const safePool = FALLBACK_RECIPES.filter(r => !recipeMatchesAllergens(r, userAllergens));
     const scored = safePool.map(r => {
       let score = 0;
-      r.tags.forEach(tag => {
-        if (combinedNorm.includes(tag)) score += 12;
+      let ingHits = 0;
+      const counted = new Set();
+      (r.ingredients || []).forEach(ing => {
+        if (matchedKeySet.has(ing.k)) {
+          score += 25;
+          ingHits++;
+          counted.add(ing.k);
+        }
       });
-      r.ingredients.forEach(ing => {
-        if (fcState.selectedChips.has(ing.k)) score += 20;
-        else if (tokens.some(t => M2.stripVN(ing.vi + " " + ing.en).includes(t))) score += 8;
+      (r.matchKeys || []).forEach(mk => {
+        if (!counted.has(mk) && matchedKeySet.has(mk)) {
+          score += 12;
+          counted.add(mk);
+        }
       });
-      return { r, score };
-    }).sort((a, b) => b.score - a.score);
+      return { r, score, ingHits };
+    });
 
-    const hasAnyUserInput = !!(ingredientsText.trim() || fcState.selectedChips.size > 0);
-    if (!hasAnyUserInput && imageName) {
-      // Only check explicit ingredient keywords in filename if user didn't type/select anything
-      const cleanName = M2.stripVN(imageName.replace(/\.[a-z0-9]+$/i, "").replace(/^(img|dsc|pxl|photo|image|screenshot)[_-]?\d*/i, ""));
-      if (!cleanName || cleanName.length < 3) {
-        return {
-          source: "fallback",
-          detected_ingredients: [t5("Ảnh nguyên liệu đã tải lên", "Uploaded ingredient photo", "已上传食材照片", "업로드된 식재료 사진", "アップロードされた食材写真")],
-          chef_note: t5(
-            "AI nhận diện ảnh trực tuyến tạm gián đoạn. Vui lòng chạm chọn 1–2 nguyên liệu bên trên (hoặc gõ tên món/hạt/rau) rồi bấm Phân tích lại để nhận công thức chính xác.",
-            "Online Vision AI is temporarily unavailable. Please tap 1–2 ingredient chips above (or type your ingredients) and analyze again for accurate recipes.",
-            "在线识图 AI 暂时不可用，请点击上方 1–2 个食材标签或输入食材名称后重新分析。",
-            "온라인 이미지 AI가 일시 중단되었습니다. 위 식재료 칩을 1~2개 선택하거나 직접 입력 후 다시 분석해 주세요.",
-            "オンライン画像AIが一時利用できません。上の食材チップを1〜2個選ぶか入力して再度お試しください。"
-          ),
-          recipes: []
-        };
-      }
+    const matched = scored.filter(x => x.score > 0).sort((a, b) => (b.score - a.score) || (b.ingHits - a.ingHits));
+    if (!matched.length) {
+      return {
+        source: "fallback",
+        detected_ingredients: detected,
+        chef_note: safePool.length === 0
+          ? t5(
+              `Không tìm thấy món phù hợp vì toàn bộ công thức cục bộ đều chứa nhóm dị ứng đang bật (${allergenSummary}). Hãy thử bỏ bớt bộ lọc dị ứng hoặc gõ thêm nguyên liệu khác.`,
+              `No local recipes matched because all offline recipes conflict with your active allergen filters (${allergenSummary}). Try adjusting your allergen filters or adding other ingredients.`,
+              `当前本地菜谱均包含您已开启的过敏原（${allergenSummary}）。请调整过敏原筛选或尝试其他食材。`,
+              `활성화된 알레르기 필터(${allergenSummary})로 인해 일치하는 로컬 레시피가 없습니다. 알레르기 필터를 조정하거나 다른 재료를 입력해 보세요.`,
+              `有効なアレルゲン設定（${allergenSummary}）と一致するローカルレシピが見つかりませんでした。アレルゲン設定を調整するか別の食材をお試しください。`
+            )
+          : t5(
+              `Chưa có công thức cố định khớp với "${detected.join(", ") || ingredientsText.trim()}" trong kho cục bộ${allergenSummary ? ` (đã loại trừ: ${allergenSummary})` : ""}. Hãy chọn thêm 1–2 chip nguyên liệu phổ biến bên trên hoặc giảm bớt bộ lọc dị ứng để nhận gợi ý phù hợp.`,
+              `No fixed offline recipe matched "${detected.join(", ") || ingredientsText.trim()}"${allergenSummary ? ` (excluded: ${allergenSummary})` : ""}. Please tap 1–2 ingredient chips above or adjust allergen filters for matching ideas.`,
+              `本地离线库暂无匹配“${detected.join(", ") || ingredientsText.trim()}”的固定菜谱${allergenSummary ? `（已避开：${allergenSummary}）` : ""}。请点选上方常见食材标签或调整过敏原筛选。`,
+              `오프라인 레시피에서 "${detected.join(", ") || ingredientsText.trim()}"에 맞는 요리를 찾지 못했습니다${allergenSummary ? ` (제외: ${allergenSummary})` : ""}. 위 재료 칩을 1~2개 선택하거나 알레르기 필터를 조정해 주세요.`,
+              `ローカルレシピに「${detected.join(", ") || ingredientsText.trim()}」に合う献立がありませんでした${allergenSummary ? `（除外：${allergenSummary}）` : ""}。上の食材チップを選ぶかアレルゲン設定を調整してください。`
+            ),
+        recipes: []
+      };
     }
 
-    const picked = scored.slice(0, 3).map(x => {
+    const picked = matched.slice(0, 3).map(x => {
       const rec = x.r;
       const haveList = [];
       const missingList = [];
       rec.ingredients.forEach(ing => {
-        const hasChip = fcState.selectedChips.has(ing.k);
-        const hasText = tokens.some(t => M2.stripVN(ing.vi + " " + ing.en).includes(t));
+        const hasIng = matchedKeySet.has(ing.k);
         const lbl = langField(ing);
-        if (hasChip || hasText) haveList.push(lbl);
+        if (hasIng) haveList.push(lbl);
         else missingList.push(lbl);
       });
       return {
@@ -596,11 +849,11 @@
       source: "fallback",
       detected_ingredients: detected,
       chef_note: t5(
-        `Đã tối ưu ${picked.length} món Eat Clean phù hợp mục tiêu ${hm.target || 1800} kcal/ngày${userAllergens.length ? ` (đã loại trừ: ${userAllergens.join(", ")})` : ""}.`,
-        `Curated ${picked.length} Eat Clean recipes matched to ${hm.target || 1800} kcal/day${userAllergens.length ? ` (excluded: ${userAllergens.join(", ")})` : ""}.`,
-        `已按每日 ${hm.target || 1800} 千卡目标为您优选 ${picked.length} 道健康轻食${userAllergens.length ? `（已避开：${userAllergens.join(", ")}）` : ""}。`,
-        `일일 ${hm.target || 1800} kcal 목표에 맞춰 ${picked.length}가지 클린 레시피를 추천합니다${userAllergens.length ? ` (제외: ${userAllergens.join(", ")})` : ""}.`,
-        `1日${hm.target || 1800} kcal目標に合わせて${picked.length}品のヘルシーレシピを選出しました${userAllergens.length ? `（除外：${userAllergens.join(", ")}）` : ""}。`
+        `Đã tối ưu ${picked.length} món Eat Clean phù hợp mục tiêu ${hm.target || 1800} kcal/ngày${allergenSummary ? ` (đã loại trừ: ${allergenSummary})` : ""}.`,
+        `Curated ${picked.length} Eat Clean recipes matched to ${hm.target || 1800} kcal/day${allergenSummary ? ` (excluded: ${allergenSummary})` : ""}.`,
+        `已按每日 ${hm.target || 1800} 千卡目标为您优选 ${picked.length} 道健康轻食${allergenSummary ? `（已避开：${allergenSummary}）` : ""}。`,
+        `일일 ${hm.target || 1800} kcal 목표에 맞춰 ${picked.length}가지 클린 레시피를 추천합니다${allergenSummary ? ` (제외: ${allergenSummary})` : ""}.`,
+        `1日${hm.target || 1800} kcal目標に合わせて${picked.length}品のヘルシーレシピを選出しました${allergenSummary ? `（除外：${allergenSummary}）` : ""}。`
       ),
       recipes: picked
     };
@@ -654,10 +907,20 @@
 
   // ---- Real Supabase Edge Function Invocation ------------------------------
   async function analyzeFridgeIngredients() {
+    if (_autoSyncTimer) {
+      clearTimeout(_autoSyncTimer);
+      _autoSyncTimer = null;
+    }
+    const reqSeq = ++_analyzeSeq;
     const chipTexts = Array.from(fcState.selectedChips).map(id => {
       const c = CHIPS.find(x => x.id === id);
       return c ? t5(c.vi, c.en, c.zh, c.ko, c.ja) : id;
     });
+    const customSegs = fcState.customText.trim()
+      ? fcState.customText.split(/[,;]+/).map(s => s.trim()).filter(Boolean)
+      : [];
+    const exactUserIngredients = [...chipTexts];
+    customSegs.forEach(s => { if (!exactUserIngredients.includes(s)) exactUserIngredients.push(s); });
     const combinedText = [chipTexts.join(", "), fcState.customText.trim()].filter(Boolean).join(", ");
     if (!fcState.imageBase64 && !combinedText) {
       if (typeof window.showToast === "function") {
@@ -669,6 +932,7 @@
       return;
     }
 
+    const hadPhotoAtStart = !!fcState.imageBase64;
     fcState.loading = true;
     stopAllTimers();
     stopVoice();
@@ -704,15 +968,33 @@
         });
         const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout_22s")), 22000));
         const res = await Promise.race([invokePromise, timeoutPromise]);
+        if (reqSeq !== _analyzeSeq) return;
         if (res && !res.error && res.data) {
           let parsed = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
           if (parsed && typeof parsed.result === "string") parsed = JSON.parse(parsed.result);
-          if (parsed && Array.isArray(parsed.recipes) && parsed.recipes.length) {
+          if (parsed && parsed.is_food === false) {
+            aiResult = {
+              source: "ai",
+              is_food: false,
+              detected_ingredients: [],
+              chef_note: parsed.chef_note || t5(
+                "Ảnh bạn tải lên không phải thực phẩm hay nguyên liệu nấu ăn. Vui lòng tải ảnh thực phẩm thật hoặc chọn các chip nguyên liệu bên trên để Đầu bếp AI gợi ý món nhé!",
+                "The uploaded image does not appear to contain edible food or ingredients. Please upload a real food photo or select ingredient chips above!",
+                "上传的图片似乎不是食材或食物，请上传真实食材照片或在上方点选食材标签。",
+                "업로드하신 이미지는 음식이나 식재료가 아닌 것으로 보입니다. 실제 식재료 사진을 올리거나 위 재료 칩을 선택해 주세요!",
+                "アップロードされた画像は食材・食品ではないようです。実際の食材写真をアップロードするか、上の食材チップをお選びください。"
+              ),
+              recipes: []
+            };
+          } else if (parsed && Array.isArray(parsed.recipes) && parsed.recipes.length) {
             const safeRecipes = parsed.recipes.filter(r => !recipeMatchesAllergens(r, userAllergens));
             if (safeRecipes.length) {
               aiResult = {
                 source: "ai",
-                detected_ingredients: Array.isArray(parsed.detected_ingredients) ? parsed.detected_ingredients : chipTexts,
+                is_food: true,
+                detected_ingredients: hadPhotoAtStart
+                  ? (Array.isArray(parsed.detected_ingredients) ? parsed.detected_ingredients : exactUserIngredients)
+                  : exactUserIngredients,
                 chef_note: parsed.chef_note || "",
                 recipes: safeRecipes.slice(0, 3).map((r, idx) => ({
                   id: r.id || ("ai_rec_" + idx),
@@ -736,6 +1018,16 @@
                 }))
               };
             }
+          } else if (parsed && Array.isArray(parsed.recipes) && parsed.recipes.length === 0 && parsed.chef_note) {
+            aiResult = {
+              source: "ai",
+              is_food: true,
+              detected_ingredients: hadPhotoAtStart
+                ? (Array.isArray(parsed.detected_ingredients) ? parsed.detected_ingredients : exactUserIngredients)
+                : exactUserIngredients,
+              chef_note: parsed.chef_note,
+              recipes: []
+            };
           }
         }
       } catch (_) {
@@ -743,8 +1035,9 @@
       }
     }
 
+    if (reqSeq !== _analyzeSeq) return;
     fcState.loading = false;
-    fcState.result = aiResult || runLocalFallback(combinedText, fcState.imageName);
+    fcState.result = aiResult || runLocalFallback(combinedText);
     fcState.activeRecipeIdx = 0;
     fcState.activeStepIdx = 0;
     fcState.checkedSteps = new Set();
@@ -1028,7 +1321,7 @@
       zh: "轻食晚餐 < 450 千卡",
       ko: "가벼운 저녁 < 450 kcal",
       ja: "軽め夕食 < 450 kcal",
-      chips: ["salad", "avocado"],
+      chips: ["kale", "avocado"],
       text_vi: "bữa tối nhẹ dưới 450 kcal",
       text_en: "light dinner under 450 kcal",
       text_zh: "450千卡以下轻食晚餐",
@@ -1335,6 +1628,11 @@
         </div>`;
     }
 
+    const prevFocusEl = document.activeElement;
+    const hadCustomFocus = prevFocusEl && prevFocusEl.id === "nbFcCustomInput";
+    const prevSelStart = hadCustomFocus ? prevFocusEl.selectionStart : null;
+    const prevSelEnd = hadCustomFocus ? prevFocusEl.selectionEnd : null;
+
     root.innerHTML = `
       <div class="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white p-4 sm:p-6 shadow-2xl border border-[#dce2d4]">
         <div class="flex items-start justify-between gap-3 mb-4">
@@ -1370,7 +1668,10 @@
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-[#234d38] mb-1.5">⚡ ${t5("Gợi ý demo 1 chạm:", "1-tap quick demos:", "一键示例推荐:", "원탭 추천 예시:", "ワンタップ例:")}</p>
             <div class="flex flex-wrap gap-1.5 mb-3">
-              ${DEMO_PRESETS.map(pr => `<button type="button" data-fc-preset="${pr.id}" class="nb-m2-chip !text-[11px] !py-1 !px-3 !border-emerald-300 !bg-emerald-50 !text-[#173727] hover:!bg-emerald-100">✨ ${M2.escHtml(t5(pr.vi, pr.en, pr.zh, pr.ko, pr.ja))}</button>`).join("")}
+              ${DEMO_PRESETS.map(pr => {
+                const isAct = fcState.activePresetId === pr.id;
+                return `<button type="button" data-fc-preset="${pr.id}" data-active="${isAct}" class="nb-m2-chip !text-[11px] !py-1 !px-3 ${isAct ? "!border-[#234d38] !bg-[#234d38] !text-white shadow-xs" : "!border-[#d5dec9] !bg-[#fafbf7] !text-[#3c4d35] hover:!border-[#648358] hover:!bg-[#f1f5ec]"}">${isAct ? "✓ " : "✨ "}${M2.escHtml(t5(pr.vi, pr.en, pr.zh, pr.ko, pr.ja))}</button>`;
+              }).join("")}
             </div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-[#526348] mb-1.5">${t5("Chọn nhanh nguyên liệu có sẵn:", "Quick-pick ingredients:", "快捷选择现有食材:", "재료 빠른 선택:", "手持ち食材をワンタップ選択:")}</p>
             <div class="flex flex-wrap gap-1.5">${chipsHtml}</div>
@@ -1388,6 +1689,55 @@
       </div>`;
 
     bindModalEvents(root);
+    if (hadCustomFocus) {
+      const nextInp = document.getElementById("nbFcCustomInput");
+      if (nextInp) {
+        nextInp.focus();
+        if (typeof prevSelStart === "number" && typeof prevSelEnd === "number") {
+          try { nextInp.setSelectionRange(prevSelStart, prevSelEnd); } catch (_) {}
+        }
+      }
+    }
+  }
+
+  function syncPresetPillsUI(scope) {
+    const rootEl = scope || document.getElementById("nbFridgeChefModal");
+    if (!rootEl) return;
+    rootEl.querySelectorAll("[data-fc-preset]").forEach(btn => {
+      const pid = btn.getAttribute("data-fc-preset");
+      const pr = DEMO_PRESETS.find(x => x.id === pid);
+      const isAct = fcState.activePresetId === pid;
+      btn.setAttribute("data-active", String(isAct));
+      btn.className = `nb-m2-chip !text-[11px] !py-1 !px-3 ${isAct ? "!border-[#234d38] !bg-[#234d38] !text-white shadow-xs" : "!border-[#d5dec9] !bg-[#fafbf7] !text-[#3c4d35] hover:!border-[#648358] hover:!bg-[#f1f5ec]"}`;
+      if (pr) btn.textContent = `${isAct ? "✓ " : "✨ "}${t5(pr.vi, pr.en, pr.zh, pr.ko, pr.ja)}`;
+    });
+  }
+
+  function scheduleSyncAfterInputChange(delayMs) {
+    if (_autoSyncTimer) {
+      clearTimeout(_autoSyncTimer);
+      _autoSyncTimer = null;
+    }
+    if (!fcState.result) return;
+    const hasInput = !!(fcState.selectedChips.size > 0 || fcState.customText.trim() || fcState.imageBase64);
+    if (!hasInput) {
+      _analyzeSeq++;
+      stopAllTimers();
+      stopVoice();
+      fcState.loading = false;
+      fcState.result = null;
+      fcState.activeRecipeIdx = 0;
+      fcState.activeStepIdx = 0;
+      fcState.checkedSteps = new Set();
+      renderModal();
+      return;
+    }
+    _autoSyncTimer = setTimeout(() => {
+      _autoSyncTimer = null;
+      if (fcState.open) {
+        analyzeFridgeIngredients();
+      }
+    }, delayMs);
   }
 
   function bindModalEvents(root) {
@@ -1398,10 +1748,12 @@
         if (!file) return;
         try {
           const comp = await compressImageFile(file);
+          fcState.activePresetId = null;
           fcState.imageBase64 = comp.base64;
           fcState.imageMime = comp.mimeType;
           fcState.imageName = file.name || "fridge.jpg";
           fcState.previewUrl = comp.dataUrl;
+          fcState.result = null;
           renderModal();
         } catch (_) {}
       };
@@ -1409,7 +1761,16 @@
 
     const customInp = document.getElementById("nbFcCustomInput");
     if (customInp) {
-      customInp.oninput = (e) => { fcState.customText = e.target.value || ""; };
+      customInp.oninput = (e) => {
+        fcState.customText = e.target.value || "";
+        if (fcState.activePresetId) {
+          fcState.activePresetId = null;
+          syncPresetPillsUI(root);
+        }
+        if (fcState.result) {
+          scheduleSyncAfterInputChange(450);
+        }
+      };
     }
 
     root.querySelectorAll("[data-fc-preset]").forEach(btn => {
@@ -1417,6 +1778,8 @@
         const pid = btn.getAttribute("data-fc-preset");
         const preset = DEMO_PRESETS.find(x => x.id === pid);
         if (!preset) return;
+        if (_autoSyncTimer) { clearTimeout(_autoSyncTimer); _autoSyncTimer = null; }
+        fcState.activePresetId = pid;
         fcState.selectedChips = new Set(preset.chips || []);
         fcState.customText = t5(preset.text_vi, preset.text_en, preset.text_zh, preset.text_ko, preset.text_ja) || "";
         analyzeFridgeIngredients();
@@ -1429,10 +1792,15 @@
         const active = !fcState.selectedChips.has(id);
         if (active) fcState.selectedChips.add(id);
         else fcState.selectedChips.delete(id);
+        fcState.activePresetId = null;
+        syncPresetPillsUI(root);
         btn.setAttribute("data-active", String(active));
         const chip = CHIPS.find(c => c.id === id);
         if (chip) {
           btn.textContent = `${active ? "✓ " : ""}${t5(chip.vi, chip.en, chip.zh, chip.ko, chip.ja)}`;
+        }
+        if (fcState.result) {
+          scheduleSyncAfterInputChange(280);
         }
       };
     });
@@ -1468,7 +1836,12 @@
           fcState.imageBase64 = "";
           fcState.imageName = "";
           fcState.previewUrl = "";
-          renderModal();
+          fcState.activePresetId = null;
+          if (fcState.result) {
+            scheduleSyncAfterInputChange(0);
+          } else {
+            renderModal();
+          }
         } else if (act === "analyze") analyzeFridgeIngredients();
         else if (act === "toggle_handsfree") {
           fcState.handsFree = !fcState.handsFree;

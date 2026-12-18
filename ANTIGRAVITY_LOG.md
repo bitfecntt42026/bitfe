@@ -679,3 +679,31 @@
   - Bấm 1 lần `🍳 Đầu bếp AI` mở `#nbFridgeChefModal` ngay lập tức và đóng êm; Quick View mở/đóng không kẹt scroll lock; Nutri-Score tách thoáng `★` và nút chiếc cân, `"MÓN NẤU CHÍN"` không bị cắt.
   - Bật/tắt Chế độ Nhẹ (`#nbEcoModeBtn` / `html.nb-eco-mode`) ẩn/hiện gọn hiệu ứng động, không vỡ bố cục.
   - Mobile `390×844`: **0px tràn ngang**, cuộn sâu chuyển sang `#/health` / `#/policy` nhảy về đúng `top = 0`.
+
+---
+
+## CHẶNG 29 (`?v=20261218a`, 18/12/2026) — Sửa triệt để Check 0–5 (Đầu bếp AI, Tương phản Footer & Bố cục Chọn nhanh)
+
+### 1. Sửa lõi Đầu bếp AI & Edge Function (`features/nb-fridge-chef.js`, `supabase/functions/nb-ai-nutrition/index.ts`)
+- **[P0 — Check 4] Chặn nhận diện bừa ảnh KHÔNG phải thực phẩm:**
+  - `runLocalFallback`: xóa hoàn toàn đoạn tự bịa `"Rau xanh hữu cơ"` và bỏ đoán nguyên liệu từ tên file ngẫu nhiên (`cleanName`); khi chỉ tải ảnh lên mà rơi fallback sẽ trả `recipes: []`, `detected_ingredients: []` cùng `chef_note` 5 ngôn ngữ mời chọn chip hoặc gõ nguyên liệu.
+  - `analyzeFridgeIngredients`: xử lý trực tiếp khi Edge Function trả `is_food === false` hoặc `recipes: []` kèm `chef_note` (`source: "ai"`, `recipes: []`), không rơi xuống `runLocalFallback` để bịa món.
+  - `supabase/functions/nb-ai-nutrition/index.ts` (v27): bổ sung `CRITICAL FOOD VALIDATION RULE` cho cả `fridge_chef` và `visual_search` (trả `is_food: false`, `detected_ingredients: []`, `recipes: []` / `matchedIds: []` khi ảnh là đề thi/tài liệu/vật dụng), bổ sung `STRICT INGREDIENT FIDELITY RULE`, và cập nhật model chain sang `gemini-3.5-flash-lite` (`thinkingLevel: "minimal"`) → `gemini-3-flash-preview` / `gemini-3.8-flash` (`thinkingLevel: "low"`).
+- **[P0 — Check 3 & Check 5] Sửa khớp từ khóa, lọc dị ứng & kho dự phòng:**
+  - Chuẩn hóa khớp nguyên liệu theo cụm từ có ranh giới từ kết hợp phân biệt dấu tiếng Việt (`"thịt bò"` / `"bò"` tách bạch hoàn toàn khỏi `"bơ"` / `"bơ Hass"`, bỏ token 2 ký tự `"bo"` / `"ca"` / `"hat"` dễ trùng `"cà chua"`, `"hạt quinoa"`, `"De-stemmed"`); chỉ đánh dấu `✅ Đã có sẵn` cho nguyên liệu khớp chip đang chọn hoặc cụm từ người dùng nhập.
+  - Dùng ranh giới từ `\b` cho toàn bộ regex dị ứng trong `recipeMatchesAllergens` (kể cả `gluten`), hết loại nhầm `"veggie"` vì `"egg"` hay `"tomato"` vì `"tom"`.
+  - Bổ sung 3 công thức Eat Clean không chứa 7 nhóm dị ứng (`fc_lean_beef_bowl`, `fc_quinoa_veggie_clean`, `fc_banana_cinnamon_bowl`), chỉ trả công thức trong `safePool` có `score > 0`, không ép trả Sinh tố khi không khớp, và dùng `M2.formatAllergenLabels(userAllergens)` cho `chef_note` đủ 5 ngôn ngữ.
+- **[P1 — Check 2] Đồng bộ kết quả khi tích/bỏ tích chip, sửa text & xóa ảnh:**
+  - Sửa `DEMO_PRESETS[2]` (`light_dinner`) từ `"salad"` → `"kale"`; thêm `_analyzeSeq` chống ghi đè kết quả cũ và khóa `detected_ingredients` theo đúng chip/text khi không có ảnh; tự động phân tích lại (debounce `280ms` / `450ms`) hoặc xóa sạch kết quả khi bỏ chọn hết nguyên liệu.
+- **[P2 — Check 5 UI] Phân biệt 3 nút `GỢI Ý DEMO 1 CHẠM`:** Thêm `fcState.activePresetId`, mặc định 3 nút mang nền trung tính và chỉ làm nổi bật nút đang chọn (`✓`).
+
+### 2. Giao diện Footer & Cụm chọn nhanh (`index.html`, `3d-effects.css`, `app-core.js`, `features/nb-shop-ux.js`)
+- **[P1 — Check 1] Tăng độ tương phản Footer:** Áp dụng nền xanh rừng đậm Organic 2.0 (`linear-gradient(165deg, rgba(14, 34, 24, 0.96), rgba(10, 26, 18, 0.98))`, 0 `backdrop-filter: blur`) với tiêu đề `#d9f99d` / `#ffffff` và nội dung `#e6efe8` sắc nét trên nền ảnh cỏ.
+- **[P2 — Check 0] Cụm chọn nhanh & Vùng lọc dinh dưỡng:** Thu gọn khoảng cách nút tròn danh mục xuống `gap-2.5 sm:gap-4`, nâng tương phản nhãn `[data-nb-cat-lbl]` dạng pill sáng/đậm rõ nét, bổ sung nền sáng và padding ngang cho `.nb-menu-morph-sheet`, `#nbMenuGridHeading` và `#nbProSortBar` (`LỌC & XẾP DINH DƯỠNG`) để không sát mép trái.
+
+### 3. Supabase, Cache-busting & Kiểm thử Thực tế
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Đã xác minh trực tiếp qua `pg_proc` toàn bộ 5 hàm chứa `DELETE` trong `20261216_p0_rpc_security_hardening.sql` (`nb2_delete_coupon`, `nb2_delete_review` x2, `nb2_seller_delete_review`, `nb2_save_product_recipe`) đã có hiệu lực với `search_path = public` và ACL chuẩn; triển khai Edge Function `nb-ai-nutrition` v27 (`ACTIVE`).
+- **Build & QA:** Nâng đồng bộ `?v=20261218a`, `./build-css.sh` (`109K`), `node scripts/qa-check.mjs` **PASS 27/27**.
+- **Kiểm thử trình duyệt thực (Desktop `1440×900` + Mobile `390×844` + 5 ngôn ngữ `vi/en/zh/ko/ja`):**
+  - **0 lỗi Console / Page Error**, **0px tràn ngang Mobile** (`scrollWidth = 390 === innerWidth = 390`).
+  - Xác nhận Check 0–5 đạt 100%: ảnh đề thi `TH VTP1B - De 1A.jpg` trả `is_food: false`, `recipes: []` không bịa rau xanh; `Chuối / Trái cây` + `thịt bò` không dính `Bơ Hass`/`Cải Kale`; bỏ chọn còn `Hạt Quinoa` tự cập nhật đúng 1 nguyên liệu `["Hạt Quinoa"]`; bật 7 dị ứng hiển thị tiếng Việt chuẩn; 5 ngôn ngữ và Footer tương phản cao đạt chuẩn.

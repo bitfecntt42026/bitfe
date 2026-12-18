@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261216b");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261218a");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261216b");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261218a");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261216b")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261218a")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261216b")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261218a")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261216b")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261218a")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261216b")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261218a")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261216b`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261218a`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2003,10 +2003,10 @@
 
       const proSortHtml = typeof window.nbBuildProSortBarHtml === "function" ? window.nbBuildProSortBarHtml() : "";
       const headingHtml = `
-      <div id="nbMenuGridHeading" class="relative z-10 mb-4 flex items-center justify-between scroll-mt-28">
-        <h2 class="text-lg sm:text-xl font-bold text-[#234d38] font-heading">
+      <div id="nbMenuGridHeading" class="relative z-10 mb-3.5 px-1 sm:px-2 flex items-center justify-between scroll-mt-28">
+        <h2 class="text-lg sm:text-xl font-bold text-[#173727] font-heading">
           ${State.category === "all" ? tr("Tất cả thực đơn", "All Menu Items", "所有菜单商品", "전체 메뉴", "すべてのメニュー") : categoryName(State.category)}
-          <span class="ml-1 text-xs font-normal text-[#526348]">(${filtered.length} ${tr("món", "items", "款", "개", "品")})</span>
+          <span class="ml-1 text-xs font-medium text-[#3c4d35]">(${filtered.length} ${tr("món", "items", "款", "개", "品")})</span>
         </h2>
       </div>
       ${proSortHtml}
@@ -2075,9 +2075,12 @@
           orb.classList.toggle("border-white/80", !active);
         }
         if (lbl) {
-          lbl.classList.toggle("text-[#234d38]", active);
-          lbl.classList.toggle("font-bold", active);
-          lbl.classList.toggle("text-[#526348]", !active);
+          lbl.classList.toggle("border-[#234d38]", active);
+          lbl.classList.toggle("bg-[#234d38]", active);
+          lbl.classList.toggle("text-white", active);
+          lbl.classList.toggle("border-[#dce2d4]", !active);
+          lbl.classList.toggle("bg-white/95", !active);
+          lbl.classList.toggle("text-[#173727]", !active);
         }
       });
 
@@ -2360,7 +2363,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261216b")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261218a")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2564,7 +2567,7 @@
       `, "relative z-10 mb-3.5 px-4 py-3.5 sm:px-6 sm:py-4")}
 
       <!-- Hàng biểu tượng danh mục tròn màu pastel với hình bên trong -->
-      <div class="relative z-10 mb-3 sm:mb-4 flex items-center justify-start sm:justify-center gap-3 sm:gap-7 overflow-x-auto pb-2 pt-1 no-scrollbar">
+      <div class="relative z-10 mb-3 sm:mb-4 flex items-center justify-start sm:justify-center gap-2.5 sm:gap-4 overflow-x-auto pb-2 pt-1 px-1 no-scrollbar">
         ${CATEGORY_CIRCLES.map(cat => {
           const active = State.category === cat.id;
           return `
@@ -2574,7 +2577,7 @@
                    style="background-color: ${cat.bg};">
                 ${cat.icon}
               </div>
-              <span data-nb-cat-lbl class="text-xs sm:text-sm font-semibold transition-colors ${active ? 'text-[#234d38] font-bold' : 'text-[#526348] group-hover:text-[#234d38]'}">
+              <span data-nb-cat-lbl class="inline-block rounded-full border px-2.5 py-0.5 text-xs sm:text-sm font-bold transition-colors shadow-2xs ${active ? 'border-[#234d38] bg-[#234d38] text-white' : 'border-[#dce2d4] bg-white/95 text-[#173727] group-hover:border-[#234d38] group-hover:bg-white'}">
                 ${tr(cat.vi, cat.en, cat.zh, cat.ko, cat.ja)}
               </span>
             </button>
@@ -2585,7 +2588,7 @@
             <div class="size-16 sm:size-20 rounded-full flex items-center justify-center bg-[#fde8d8] border-2 border-[#f0925a] shadow-xs hover:scale-105 transition-all text-[#ea580c]">
               <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </div>
-            <span class="text-xs font-semibold text-[#ea580c]">${tr("Xóa lọc", "Clear", "清除筛选")}</span>
+            <span class="inline-block rounded-full border border-[#f0925a] bg-white/95 px-2.5 py-0.5 text-xs font-bold text-[#c2410c] shadow-2xs">${tr("Xóa lọc", "Clear", "清除筛选", "초기화", "解除")}</span>
           </button>
       </div>
 
