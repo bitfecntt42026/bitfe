@@ -338,7 +338,8 @@
       expText = tr5("Đã hết hạn — ngừng bán", "Expired — not for sale", "已过期 — 停止销售", "유통기한 만료 — 판매 중단", "賞味期限切れ — 販売停止");
       expCls = "bg-red-50 text-red-700 border-red-200";
     } else if (exp.status === "near") {
-      const expDate = p.expires_at && typeof window.nbFormatDateDMY === "function" ? ` · HSD ${window.nbFormatDateDMY(p.expires_at)}` : "";
+      const hsdLbl = tr5("HSD", "Exp", "保质期", "유통기한", "賞味期限");
+      const expDate = p.expires_at && typeof window.nbFormatDateDMY === "function" ? ` · ${hsdLbl} ${window.nbFormatDateDMY(p.expires_at)}` : "";
       expText = tr5(
         `Cận hạn (Giải cứu -${exp.discountPct || 30}%)${expDate}`,
         `Near expiry (Rescue -${exp.discountPct || 30}%)${expDate}`,

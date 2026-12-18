@@ -1640,7 +1640,7 @@
             <h2 class="text-lg sm:text-xl font-bold text-[#173727]">🍳 ${t5("Đầu Bếp AI Tủ Lạnh · Chụp & Nấu Eat Clean", "AI Fridge-to-Table Chef", "AI 冰箱大厨 · 拍照配菜", "AI 냉장고 셰프 · 재료 맞춤 요리", "AI冷蔵庫シェフ・食材からレシピ提案")}</h2>
             <p class="text-xs text-[#526348] mt-0.5">${t5("Chụp nguyên liệu vừa mua hoặc chọn nhanh bên dưới để AI gợi ý món hợp TDEE & tránh dị ứng.", "Snap your groceries or tap ingredients below for TDEE & allergen-safe recipes.", "拍照或点选现有食材，AI 即刻匹配热量目标并避开过敏原。", "식재료 사진이나 아래 재료 칩을 선택하면 TDEE·알레르기 맞춤 레시피를 제안합니다.", "食材写真または下のチップからTDEE・アレルゲン対応レシピを提案します。")}</p>
           </div>
-          <button type="button" data-fc-action="close" aria-label="Close" class="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f4f6f0] text-[#526348] hover:bg-emerald-100 hover:text-[#173727] cursor-pointer">✕</button>
+          <button type="button" data-fc-action="close" aria-label="${t5("Đóng", "Close", "关闭", "닫기", "閉じる")}" class="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f4f6f0] text-[#526348] hover:bg-emerald-100 hover:text-[#173727] cursor-pointer"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
 
         <!-- Synced Health & Allergen Badge -->
@@ -1661,7 +1661,7 @@
               <div class="flex items-center gap-2 rounded-xl border border-[#dce2d4] bg-[#fafcf7] px-2.5 py-1">
                 <img src="${fcState.previewUrl}" alt="preview" class="size-10 rounded-lg object-cover">
                 <span class="text-[11px] text-[#526348] max-w-[140px] truncate">${M2.escHtml(fcState.imageName || "photo.jpg")}</span>
-                <button type="button" data-fc-action="clear_photo" class="text-xs font-bold text-red-600 cursor-pointer">✕</button>
+                <button type="button" data-fc-action="clear_photo" aria-label="${t5("Xóa ảnh", "Remove photo", "移除图片", "사진 삭제", "写真を削除")}" class="inline-flex size-6 items-center justify-center rounded-full text-red-600 hover:bg-red-50 cursor-pointer"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>` : ""}
           </div>
 
@@ -1683,6 +1683,7 @@
               ✨ ${t5("Phân tích & Gợi ý món nấu", "Analyze & Suggest Recipes", "AI 分析并推荐菜谱", "분석 및 레시피 추천", "解析してレシピ提案")}
             </button>
           </div>
+          <p id="nbFcResyncHint" class="hidden text-[11px] font-semibold text-[#b45309]">🔄 ${t5("Nguyên liệu vừa thay đổi — đang cập nhật gợi ý mới...", "Ingredients updated — refreshing recipe suggestions...", "食材已更改 — 正在更新推荐菜谱...", "재료가 변경되었습니다 — 맞춤 레시피를 업데이트하는 중...", "食材が変更されました — レシピを更新しています...")}</p>
         </div>
 
         ${resultsHtml}
@@ -1713,12 +1714,16 @@
     });
   }
 
-  function scheduleSyncAfterInputChange(delayMs) {
+  function scheduleSyncAfterInputChange(delayMs, forceResync) {
     if (_autoSyncTimer) {
       clearTimeout(_autoSyncTimer);
       _autoSyncTimer = null;
     }
-    if (!fcState.result) return;
+    const hintEl = document.getElementById("nbFcResyncHint");
+    if (!forceResync && !fcState.result) {
+      if (hintEl) hintEl.classList.add("hidden");
+      return;
+    }
     const hasInput = !!(fcState.selectedChips.size > 0 || fcState.customText.trim() || fcState.imageBase64);
     if (!hasInput) {
       _analyzeSeq++;
@@ -1729,9 +1734,11 @@
       fcState.activeRecipeIdx = 0;
       fcState.activeStepIdx = 0;
       fcState.checkedSteps = new Set();
+      if (hintEl) hintEl.classList.add("hidden");
       renderModal();
       return;
     }
+    if (hintEl) hintEl.classList.remove("hidden");
     _autoSyncTimer = setTimeout(() => {
       _autoSyncTimer = null;
       if (fcState.open) {
@@ -1818,8 +1825,24 @@
         if (chip) {
           btn.textContent = `${active ? "✓ " : ""}${t5(chip.vi, chip.en, chip.zh, chip.ko, chip.ja)}`;
         }
-        if (fcState.result) {
-          scheduleSyncAfterInputChange(450);
+        const hadResultOrPending = !!(fcState.result || fcState.loading || _autoSyncTimer);
+        if (hadResultOrPending) {
+          _analyzeSeq++;
+          stopAllTimers();
+          stopVoice();
+          fcState.loading = false;
+          fcState.result = null;
+          fcState.activeRecipeIdx = 0;
+          fcState.activeStepIdx = 0;
+          fcState.checkedSteps = new Set();
+          const aBtn = document.getElementById("nbFcAnalyzeBtn");
+          if (aBtn) {
+            aBtn.disabled = false;
+            aBtn.removeAttribute("aria-busy");
+          }
+          const resEl = document.getElementById("nbFcResults");
+          if (resEl) resEl.remove();
+          scheduleSyncAfterInputChange(450, true);
         }
       };
     });

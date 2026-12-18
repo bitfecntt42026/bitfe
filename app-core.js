@@ -1087,9 +1087,11 @@
     // 5. RENDER HEADER — menu theo vai trò + đồng bộ ô tìm kiếm & bảng màu danh mục
     // ============================================================================
     function handleHeaderSearch(val) {
+      const prevTrimmed = (State.search || "").trim();
+      const nextTrimmed = (val || "").trim();
       State.search = val;
       const dd = document.getElementById("nbSearchDropdown");
-      const q = (val || "").trim().toLowerCase();
+      const q = nextTrimmed.toLowerCase();
       if (dd) {
         if (q.length < 2) {
           dd.classList.add("hidden");
@@ -1138,6 +1140,19 @@
       }
       if (State.route !== "shop") {
         navigate("shop");
+      } else if (document.getElementById("nbShopGridArea")) {
+        const clearingSearch = prevTrimmed !== "" && !nextTrimmed;
+        const prevY = window.scrollY || window.pageYOffset || 0;
+        const docEl = document.documentElement;
+        if (docEl) docEl.style.overflowAnchor = "none";
+        nbRefreshShopGrid();
+        if (clearingSearch) {
+          window.scrollTo({ top: prevY, behavior: "auto" });
+        }
+        requestAnimationFrame(() => {
+          if (clearingSearch) window.scrollTo({ top: prevY, behavior: "auto" });
+          if (docEl) docEl.style.overflowAnchor = "";
+        });
       } else {
         renderAll();
       }
@@ -2051,16 +2066,29 @@
       if (State.route !== "shop") { renderAll(); return; }
       const gridBox = document.getElementById("nbShopGridArea");
       if (!gridBox) { renderAll(); return; }
+      const prevY = window.scrollY || window.pageYOffset || 0;
+      const docEl = document.documentElement;
+      const morphWrap = document.getElementById("nbIntroMorphWrap");
+      const wasDefaultHidden = !!(morphWrap && morphWrap.classList.contains("hidden"));
       const filtered = getFilteredProducts();
       const { hasExtraFilters, isDefaultView } = nbComputeShopFilterFlags();
+      if (wasDefaultHidden && isDefaultView && docEl) {
+        docEl.style.overflowAnchor = "none";
+      }
       const defHero = document.getElementById("nbShopDefaultSections");
-      const morphWrap = document.getElementById("nbIntroMorphWrap");
       if (morphWrap) morphWrap.classList.toggle("hidden", !isDefaultView);
       const defCar = document.getElementById("nbShopDefaultCarousels");
       if (defHero) defHero.classList.toggle("hidden", !isDefaultView);
       if (defCar) defCar.classList.toggle("hidden", !isDefaultView);
 
       gridBox.innerHTML = renderShopGridAreaHtml(filtered, hasExtraFilters);
+      if (wasDefaultHidden && isDefaultView) {
+        window.scrollTo({ top: prevY, behavior: "auto" });
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: prevY, behavior: "auto" });
+          if (docEl) docEl.style.overflowAnchor = "";
+        });
+      }
 
       // Update active category, diet pills, wish pill & quick-search button highlights without full DOM rebuild
       document.querySelectorAll("[data-nb-cat-btn]").forEach(btn => {
@@ -2416,7 +2444,7 @@
         },
         {
           id: "meals",
-          vi: "Món chính", en: "Ready meals", zh: "熟食便当", ko: "식사 도시락", ja: "お弁当・主食",
+          vi: "Món nấu chín", en: "Ready meals", zh: "熟食便当", ko: "식사 도시락", ja: "お弁当・主食",
           bg: "#e8f5e9",
           border: "#c8e6c9",
           icon: `<svg class="size-6 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 8v2"/><path d="M12 7v3"/><path d="M17 8v2"/></svg>`
@@ -2545,7 +2573,7 @@
       </div>
 
       <!-- Khối Tìm kiếm & Thực đơn trượt Morph mượt lên trên Intro Video -->
-      <div id="nbMenuMorphPanel" class="nb-menu-morph-sheet">
+      <div id="nbMenuMorphPanel" class="nb-menu-morph-sheet scroll-mt-24">
       <!-- Dải tiêu đề Thực đơn gọn nhẹ (1 thanh tìm kiếm duy nhất trên Header) -->
       ${nbPageBannerHtml("menu.webp", `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -3690,7 +3718,7 @@
     function nbNutriBadge(p) {
       const g = nbNutri(p); if (!g) return "";
       const col = { A: "bg-[#2f7d4f]", B: "bg-[#8bb04a]", C: "bg-[#e0a82e]", D: "bg-[#d46a3a]" }[g];
-      return `<span title="${tr("Điểm dinh dưỡng ước tính (tham khảo): trừ điểm khi nhiều calo/đường/natri, cộng điểm khi nhiều đạm/chất xơ.", "Estimated grade (reference only): penalizes calories/sugar/sodium, rewards protein/fiber.")}" class="inline-flex size-6 items-center justify-center rounded-full text-xs font-bold text-white ${col}">${g}</span>`;
+      return `<span title="${tr("Điểm dinh dưỡng ước tính (tham khảo): trừ điểm khi nhiều calo/đường/natri, cộng điểm khi nhiều đạm/chất xơ.", "Estimated grade (reference only): penalizes calories/sugar/sodium, rewards protein/fiber.")}" class="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${col}">${g}</span>`;
     }
     function toggleWish(id) {
       const i = State.wishlist.indexOf(id);
@@ -4238,6 +4266,34 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
   if (typeof window !== "undefined" && !window._nbKeyListener) {
       window._nbKeyListener = true;
       window.addEventListener("keydown", (e) => {
+        if (e.target && e.target.id === "headerSearch" && e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          if (window.__nbSearchGridTimer) {
+            clearTimeout(window.__nbSearchGridTimer);
+            window.__nbSearchGridTimer = null;
+          }
+          const sdd = document.getElementById("nbSearchDropdown");
+          if (sdd) sdd.classList.add("hidden");
+          const val = e.target.value || "";
+          State.search = val;
+          if (State.route !== "shop") {
+            navigate("shop");
+          } else if (typeof nbRefreshShopGrid === "function" && document.getElementById("nbShopGridArea")) {
+            nbRefreshShopGrid();
+          } else {
+            handleHeaderSearch(val);
+          }
+          requestAnimationFrame(() => {
+            const targetEl = document.getElementById("nbMenuMorphPanel") || document.getElementById("nbMenuGridHeading");
+            if (targetEl) {
+              const hdr = document.querySelector("header");
+              const hdrH = hdr ? Math.ceil(hdr.getBoundingClientRect().height) + 12 : 136;
+              const topY = Math.max(0, Math.round(targetEl.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) - hdrH));
+              window.scrollTo({ top: topY, behavior: "smooth" });
+            }
+          });
+          return;
+        }
         if (e.key === "Escape") {
           const sdd = document.getElementById("nbSearchDropdown");
           if (sdd && !sdd.classList.contains("hidden")) {
@@ -5194,7 +5250,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           <div class="p-2.5 sm:p-4 flex-1 flex flex-col">
             <div class="nb-card-meta-row flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 mb-1">
               <div class="nb-card-meta-left flex items-center gap-1.5 flex-nowrap min-w-0">
-                <span class="inline-flex items-center whitespace-nowrap shrink-0 rounded-full bg-[#f4f6f0] px-2 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-normal text-[#526348]">${esc(categoryName(p.category))}</span>
+                <span class="inline-block min-w-0 max-w-full truncate rounded-full bg-[#f4f6f0] px-2 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-normal text-[#526348]">${esc(categoryName(p.category))}</span>
                 ${nbNutriBadge(p)}
               </div>
               <div class="flex items-center gap-0.5 sm:gap-1 shrink-0 ml-auto">
