@@ -110,23 +110,27 @@ async function callGeminiWithFallback(
   systemInstruction: string,
 ): Promise<{ text: string; model: string }> {
   const envModel = Deno.env.get("GEMINI_MODEL")?.trim();
-  const candidates = Array.from(
+  const baseCandidates = Array.from(
     new Set([
       ...(lastWorkingModel ? [lastWorkingModel] : []),
       ...(envModel ? [envModel] : []),
       "gemini-3.5-flash-lite",
       "gemini-3-flash-preview",
       "gemini-3.8-flash",
-      "gemini-3.5-flash-lite",
     ]),
   );
+  // Retry gemini-3.5-flash-lite once after transient 503/abort before failing
+  const candidates = [...baseCandidates, "gemini-3.5-flash-lite"];
 
   let lastError = "No Gemini model succeeded.";
   for (let i = 0; i < candidates.length; i++) {
     const model = candidates[i];
+    if (i === candidates.length - 1 && i > 0) {
+      await new Promise((r) => setTimeout(r, 850));
+    }
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const ac = new AbortController();
-    const timeoutMs = i === 0 ? 12000 : 18000;
+    const timeoutMs = i === 0 ? 10000 : 12000;
     const timer = setTimeout(() => ac.abort(), timeoutMs);
     const generationConfig: Record<string, unknown> = {
       temperature: 0.4,

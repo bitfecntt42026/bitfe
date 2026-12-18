@@ -727,3 +727,19 @@
   - Bấm preset `Ức gà + cải kale` rồi bỏ tích `Ức gà` → `Đã nhận diện` chỉ còn `["Cải Kale / Rau xanh"]`.
   - Gõ chậm `"thịt bò, bông cải"` vào `#nbFcCustomInput` → `focusLost: false`, `caretMismatch: false`; bấm `Enter` → chạy phân tích ngay.
   - **0 lỗi Console / Page Error**, **0px tràn ngang Mobile** (`scrollWidth = 390 === innerWidth = 390`).
+
+---
+
+## CHẶNG 31 (`?v=20261218b`, 18/12/2026) — Tổng kiểm tra chéo Toàn diện trước Tổng duyệt (19/12) & Báo cáo (20/12)
+
+### 1. Bảng Kết quả Kiểm tra Chéo (Mã nguồn + Live `https://bitfecntt42026.github.io/bitfe/` + Supabase `ezerqiqwaxmnifvqvlul`)
+| Hạng mục | Kết quả | Số liệu Thực đo |
+| :--- | :--- | :--- |
+| **1. QA & Bất biến hiệu năng** | **PASS** | `node scripts/qa-check.mjs` **27/27** (`?v=20261218b`, `1396` khóa `zh/ko/ja`, 0 mojibake, 0 `console.log`); `0` `backdrop-filter: blur` trong `3d-effects.css`; `0` `PMREMGenerator`; `0` `position: sticky` trên hero; đủ `12` file `assets/models/product-1..12.glb`. |
+| **2. Nút `#nbTopFridgeChefBtn` (1-click)** | **PASS** | Desktop (`1440×900` đầu trang & cuộn `650px`) và Mobile (`390×844`): `elementFromPoint` không bị che (`notBlocked: true`), mở `#nbFridgeChefModal` ngay ở cú click đầu tiên (`openedTop: true`, `openedScrolled: true`, `openedMobTop: true`). |
+| **3. Check 0–5 & 3 edge case Chặng 30** | **PASS** | Check 0 (`headingInset: 21px`, `sortBarInset: 21px`, pill nhãn rõ); Check 1 (Footer tối `#0e2218`, tiêu đề `#d9f99d`); Check 2 (`chicken_kale` → bỏ tích `Ức gà` → chỉ còn `["Cải Kale / Rau xanh"]`); Check 3 & 5 (`focusLost: false`, `caretMismatch: false`, `Enter` chạy ngay, `Chuối` + `thịt bò` không dính `Bơ Hass`/`Cải Kale`, bật 7 dị ứng không loại nhầm món rau); Check 4 (ảnh đề thi ở cả Đầu bếp AI & Tìm bằng ảnh trả `is_food: false`, không bịa món/rau). |
+| **4. Demo 5 phút + 5 ngôn ngữ + Vai trò + Mobile** | **PASS** | Smart Combo (`0 → 3`, `1` toast); Quick View 3D 360° qua 2 món (`hasCanvas: true`); QR Passport (`hasQrModal: true`, `hasSvg: true`); `#/health`, `#/diary`, `#/compare` Radar (`5` polygon, `hasNaN: false`), Quick Bag Drawer, `#/cart`, `#/policy` OK; cô lập vai trò (`#/seller_settings` chuyển về `shop`); 5 ngôn ngữ (`en/zh/ko/ja/vi`) 0 rò chữ Việt; Mobile `390×844` `scrollWidth === innerWidth === 390` (`0px` tràn ngang), cuộn sâu đổi route về `scrollY = 0`, **0 Console/Page Error**. |
+| **5. Supabase Live (`ezerqiqwaxmnifvqvlul`)** | **PASS** | Edge Function `nb-ai-nutrition` v28 (`ACTIVE`, bổ sung retry `850ms` cho lỗi `503` thoáng qua), `chat`/`fridge_chef`/`visual_search` trả HTTP `200`; `get_advisors(security)` giữ nguyên `rls_enabled_no_policy = 0`, `function_search_path_mutable = 0`, 5 hàm `DELETE` có `search_path=public` & ACL `authenticated`. |
+
+### 2. Thay đổi trong Chặng
+- Chỉ gia cố thêm cơ chế retry `850ms` cho lỗi `503` thoáng qua trên `gemini-3.5-flash-lite` tại `supabase/functions/nb-ai-nutrition/index.ts` (deploy v28 `ACTIVE`); **không sửa code giao diện frontend** (`?v=20261218b` giữ nguyên).
