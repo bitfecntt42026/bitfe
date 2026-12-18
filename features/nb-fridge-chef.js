@@ -1294,11 +1294,11 @@
       ko: "닭가슴살 + 케일",
       ja: "鶏むね肉 + ケール",
       chips: ["chicken", "kale"],
-      text_vi: "ức gà, cải kale",
-      text_en: "chicken breast, kale",
-      text_zh: "鸡胸肉、羽衣甘蓝",
-      text_ko: "닭가슴살, 케일",
-      text_ja: "鶏むね肉、ケール"
+      text_vi: "",
+      text_en: "",
+      text_zh: "",
+      text_ko: "",
+      text_ja: ""
     },
     {
       id: "avo_egg_bread",
@@ -1768,7 +1768,26 @@
           syncPresetPillsUI(root);
         }
         if (fcState.result) {
-          scheduleSyncAfterInputChange(450);
+          const hasAnyInput = !!(fcState.selectedChips.size > 0 || fcState.customText.trim() || fcState.imageBase64);
+          if (!hasAnyInput) {
+            if (_autoSyncTimer) { clearTimeout(_autoSyncTimer); _autoSyncTimer = null; }
+            _analyzeSeq++;
+            stopAllTimers();
+            stopVoice();
+            fcState.loading = false;
+            fcState.result = null;
+            fcState.activeRecipeIdx = 0;
+            fcState.activeStepIdx = 0;
+            fcState.checkedSteps = new Set();
+            const resEl = document.getElementById("nbFcResults");
+            if (resEl) resEl.remove();
+          }
+        }
+      };
+      customInp.onkeydown = (e) => {
+        if (e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          if (!fcState.loading) analyzeFridgeIngredients();
         }
       };
     }
@@ -1800,7 +1819,7 @@
           btn.textContent = `${active ? "✓ " : ""}${t5(chip.vi, chip.en, chip.zh, chip.ko, chip.ja)}`;
         }
         if (fcState.result) {
-          scheduleSyncAfterInputChange(280);
+          scheduleSyncAfterInputChange(450);
         }
       };
     });

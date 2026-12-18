@@ -1741,7 +1741,6 @@
       fileInp.className = "hidden";
       fileInp.addEventListener("change", (ev) => {
         const f = ev.target && ev.target.files && ev.target.files[0];
-        ev.target.value = "";
         if (f) handleVisualSearchFile(f);
       });
       input.parentElement.appendChild(fileInp);
@@ -1793,6 +1792,7 @@
       let detectedFood = "";
       let summary = "";
       let isFallback = false;
+      let isNotFood = false;
 
       let parsed = data;
       if (typeof parsed === "string") {
@@ -1800,12 +1800,31 @@
       }
 
       if (!error && parsed && typeof parsed === "object" && !parsed.error) {
-        const rawIds = parsed.matchedIds || parsed.matched_ids || parsed.recommended_ids || [];
-        matchedIds = (Array.isArray(rawIds) ? rawIds : [])
-          .map((x) => Number(x))
-          .filter((id, idx, arr) => Number.isFinite(id) && validIds.has(id) && arr.indexOf(id) === idx);
-        detectedFood = String(parsed.detectedFood || parsed.detected_food || parsed.food || "").trim();
-        summary = String(parsed.summary || parsed.description || parsed.reason || "").trim();
+        if (parsed.is_food === false) {
+          isNotFood = true;
+          matchedIds = [];
+          detectedFood = tr5(
+            "Ảnh không phải thực phẩm",
+            "Non-food image",
+            "非食品图片",
+            "음식이 아닌 이미지",
+            "食品ではない画像"
+          );
+          summary = String(parsed.summary || parsed.description || parsed.reason || "").trim() || tr5(
+            "Hình ảnh bạn tải lên không phải món ăn hay nguyên liệu thực phẩm. Vui lòng tải ảnh món ăn hoặc nguyên liệu thật để tìm kiếm chính xác.",
+            "The uploaded image does not appear to be food or ingredients. Please upload a real meal or ingredient photo for accurate search.",
+            "您上传的图片似乎不是食物或食材。请上传真实的餐品或食材照片进行识别。",
+            "업로드한 이미지가 음식이나 식재료가 아닌 것으로 보입니다. 정확한 검색을 위해 실제 음식 사진을 올려주세요.",
+            "アップロードされた画像は食品や食材ではないようです。正確な検索のために実際の料理や食材の写真をお選びください。"
+          );
+        } else {
+          const rawIds = parsed.matchedIds || parsed.matched_ids || parsed.recommended_ids || [];
+          matchedIds = (Array.isArray(rawIds) ? rawIds : [])
+            .map((x) => Number(x))
+            .filter((id, idx, arr) => Number.isFinite(id) && validIds.has(id) && arr.indexOf(id) === idx);
+          detectedFood = String(parsed.detectedFood || parsed.detected_food || parsed.food || "").trim();
+          summary = String(parsed.summary || parsed.description || parsed.reason || "").trim();
+        }
       } else {
         // Smart graceful fallback: keyword-match filename if possible, else top in-stock bestseller meals
         isFallback = true;
@@ -1841,10 +1860,11 @@
 
       st.visualSearch = {
         previewUrl: compressed.dataUrl,
-        detectedFood: detectedFood || tr5("Món ăn từ ảnh", "Photo dish", "图片餐品", "사진 속 메뉴", "写真の料理"),
+        detectedFood: isNotFood ? detectedFood : (detectedFood || tr5("Món ăn từ ảnh", "Photo dish", "图片餐品", "사진 속 메뉴", "写真の料理")),
         summary,
         matchedIds,
-        isFallback
+        isFallback,
+        isNotFood
       };
 
       // Close dropdown & reset blocking search text so visual results are clearly shown
@@ -1886,6 +1906,10 @@
       );
     } finally {
       _visualSearchBusy = false;
+      const fi = document.getElementById("nbVisualSearchFile");
+      if (fi) {
+        try { fi.value = ""; } catch (_) {}
+      }
       updateVisualSearchBtnUI();
     }
   }
@@ -1921,21 +1945,29 @@
       "사진 검색 지우기",
       "画像検索をクリア"
     );
-    const matchCountLabel = count > 0
+    const matchCountLabel = vs.isNotFood
       ? tr5(
-          `Ưu tiên ${count} món phù hợp nhất`,
-          `Showing ${count} closest matches`,
-          `优先展示 ${count} 款匹配餐品`,
-          `가장 유사한 ${count}개 메뉴 우선 표시`,
-          `最適な${count}件を優先表示`
+          "Không lọc thực đơn theo ảnh này — mời bạn tải ảnh món ăn thật",
+          "Menu kept intact — please upload a real food photo",
+          "未按此图筛选菜单 — 请上传真实餐品或食材照",
+          "이 이미지로 메뉴를 필터링하지 않았습니다 — 실제 음식 사진을 올려주세요",
+          "この画像ではメニューを絞り込みません — 実際の料理写真をお選びください"
         )
-      : tr5(
-          "Chưa tìm thấy món khớp trực tiếp — đang hiển thị toàn bộ thực đơn",
-          "No exact visual match — showing full menu",
-          "未找到完全匹配 — 展示全部菜单",
-          "정확한 일치 항목이 없어 전체 메뉴를 표시합니다",
-          "完全一致がないため全メニューを表示しています"
-        );
+      : (count > 0
+        ? tr5(
+            `Ưu tiên ${count} món phù hợp nhất`,
+            `Showing ${count} closest matches`,
+            `优先展示 ${count} 款匹配餐品`,
+            `가장 유사한 ${count}개 메뉴 우선 표시`,
+            `最適な${count}件を優先表示`
+          )
+        : tr5(
+            "Chưa tìm thấy món khớp trực tiếp — đang hiển thị toàn bộ thực đơn",
+            "No exact visual match — showing full menu",
+            "未找到完全匹配 — 展示全部菜单",
+            "정확한 일치 항목이 없어 전체 메뉴를 표시합니다",
+            "完全一致がないため全メニューを表示しています"
+          ));
 
     const fallbackBadge = vs.isFallback
       ? `<span class="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10.5px] font-semibold text-amber-800">⚡ ${tr5("AI ảnh đang ngoại tuyến · chọn nhanh nhóm món", "Visual AI offline · pick a quick filter", "识图AI离线 · 快捷筛选", "이미지 AI 오프라인 · 빠른 선택", "画像AIオフライン・クイック選択")}</span>`

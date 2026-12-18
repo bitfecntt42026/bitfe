@@ -707,3 +707,23 @@
 - **Kiểm thử trình duyệt thực (Desktop `1440×900` + Mobile `390×844` + 5 ngôn ngữ `vi/en/zh/ko/ja`):**
   - **0 lỗi Console / Page Error**, **0px tràn ngang Mobile** (`scrollWidth = 390 === innerWidth = 390`).
   - Xác nhận Check 0–5 đạt 100%: ảnh đề thi `TH VTP1B - De 1A.jpg` trả `is_food: false`, `recipes: []` không bịa rau xanh; `Chuối / Trái cây` + `thịt bò` không dính `Bơ Hass`/`Cải Kale`; bỏ chọn còn `Hạt Quinoa` tự cập nhật đúng 1 nguyên liệu `["Hạt Quinoa"]`; bật 7 dị ứng hiển thị tiếng Việt chuẩn; 5 ngôn ngữ và Footer tương phản cao đạt chuẩn.
+
+---
+
+## CHẶNG 30 (`?v=20261218b`, 18/12/2026) — Đánh bóng 3 Tình huống biên (Tìm bằng ảnh Non-Food & UX Nhập liệu Đầu bếp AI)
+
+### 1. Sửa 3 tình huống biên (`features/nb-nutrition-ai.js`, `features/nb-fridge-chef.js`)
+- **[P1 — Tìm bằng ảnh non-food] `features/nb-nutrition-ai.js`:**
+  - Xử lý riêng `parsed.is_food === false` trong `handleVisualSearchFile`: gán `matchedIds = []`, `isNotFood = true`, `detectedFood = "Ảnh không phải thực phẩm"` (5 ngôn ngữ, không fallback sang `"Món ăn từ ảnh"`), hiển thị lời nhắn lịch sự trong `#nbVisualSearchBanner` kèm nút `Xóa tìm bằng ảnh` và giữ nguyên toàn bộ thực đơn.
+  - Sửa lỗi đọc tệp trên Chrome (`NotFoundError`): dời lệnh reset `fi.value = ""` từ trước `handleVisualSearchFile(f)` sang khối `finally` sau khi `FileReader` đã xử lý xong tệp ảnh.
+- **[P2 — Preset `chicken_kale` & UX gõ phím Đầu bếp AI] `features/nb-fridge-chef.js`:**
+  - Xóa chữ trùng lặp (`text_vi`..`text_ja` → `""`) trong `DEMO_PRESETS[0]` (`chicken_kale`) để khi bỏ tích `Ức gà` không bị dính sót chữ trong `#nbFcCustomInput`.
+  - Bỏ tự động gọi `analyzeFridgeIngredients()` trong `customInp.oninput` để không làm mất con trỏ khi đang gõ; hỗ trợ nhấn `Enter` (`!e.isComposing`) để phân tích ngay; nâng debounce khi tích/bỏ tích chip lên `450ms`.
+
+### 2. Đồng bộ, QA & Phát hành
+- **Cache-busting & QA:** Nâng đồng bộ `?v=20261218b` trên `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`; `node scripts/qa-check.mjs` **PASS 27/27**. Supabase không có thay đổi backend mới (giữ nguyên Edge Function `nb-ai-nutrition` v27).
+- **Kiểm thử trình duyệt thực Google Chrome (Desktop `1440×900` + Mobile `390×844`):**
+  - Tải ảnh đề thi vào **"Tìm bằng ảnh"** → hiện `"Ảnh không phải thực phẩm"`, `matchedIds: []`, giữ nguyên `12` món và nút `Xóa tìm bằng ảnh`.
+  - Bấm preset `Ức gà + cải kale` rồi bỏ tích `Ức gà` → `Đã nhận diện` chỉ còn `["Cải Kale / Rau xanh"]`.
+  - Gõ chậm `"thịt bò, bông cải"` vào `#nbFcCustomInput` → `focusLost: false`, `caretMismatch: false`; bấm `Enter` → chạy phân tích ngay.
+  - **0 lỗi Console / Page Error**, **0px tràn ngang Mobile** (`scrollWidth = 390 === innerWidth = 390`).
