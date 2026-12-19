@@ -797,3 +797,33 @@
   - Quick View, `#/detail/1` (`3D` ↔ `Video` ↔ `2D`), QR Passport, Fallback không WebGL (`allHidden: true`), `#globalFeedback` tự xóa, cô lập `#/seller_settings`, Radar `#/compare` (`hasNaN: false`), 5 ngôn ngữ (`leakedVi: false`).
   - Mobile `390×844`: `overflow = 0px` trên trang chủ, `#/policy`, `#/cart`, `#/detail/1`; đổi tab từ `scrollY: 1399` về `scrollY: 0`; **`0` Console error, `0` Page error, `0` Network error**.
 - **Supabase (`ezerqiqwaxmnifvqvlul`):** Edge Function `nb-ai-nutrition` v28 `ACTIVE`; `get_advisors(security)` = **`0` lints**.
+
+---
+
+## CHẶNG 34 (`?v=20261219c`, 19/12/2026) — Nâng cấp toàn diện UI/UX Pro Max (Editorial Organic Flagship)
+
+### 1. Các đột phá UI/UX Pro Max đã triển khai
+1. **Hệ thống Typography & Design Tokens Editorial Organic (`index.html`, `3d-effects.css`):**
+   - Kết hợp `Playfair Display` (hỗ trợ đầy đủ dấu tiếng Việt) cho điểm nhấn tiêu đề biên tập (`.nb-editorial-serif` tại thương hiệu *Organics*, dòng nhấn Hero H1, tiêu đề `#/detail/:id`, Quick View & Footer) cùng `Be Vietnam Pro` và `Inter` (`tabular-nums`).
+   - Chuẩn hóa bộ token màu Flagship Organic (`#143324` Forest, `#fdfdf9` Warm Alabaster, `#c8521f` Harvest Terracotta, `#b88424` Warm Gold, `#d9f99d` Botanical Lime) với **0 `backdrop-filter: blur`** và **0 `will-change` tĩnh**.
+2. **Tái cấu trúc Header & Hero chuẩn Flagship (`index.html`, `app-core.js`, `3d-effects.css`):**
+   - Header bổ sung đường chỉ thương hiệu 2.5px (`forest → gold → forest`), logo huy hiệu rừng sâu, nền đặc `#fdfdf9` chống lộ chữ khi cuộn trên cả Desktop và Mobile, ẩn họa tiết lá góc trên mobile.
+   - Bỏ khoảng trống thừa `min-height: 76vh` trên `#nbHero3d`, đưa về tỷ lệ vàng `clamp(450px, 53vh, 520px)` để dải thực đơn và 5 nút chọn danh mục lộ diện mời gọi ngay phía dưới.
+   - Bổ sung dải chứng thực 3 trụ cột (`100% Hữu cơ · QR Truy xuất`, `Minh bạch Kcal & Macro`, `Giao tươi nóng 2 giờ` đủ 5 ngôn ngữ, icon SVG) và biến khung ảnh món nổi bật `#nbHeroFoodStage` thành khung ảnh tràn viền kèm nhãn Kcal/Protein dữ liệu thật.
+   - Cân dòng tiêu đề Hero trên mobile bằng `text-wrap: balance`.
+3. **Lột xác Thẻ sản phẩm Desktop & Mobile (`app-core.js`, `3d-effects.css`):**
+   - Thay nhãn giảm giá màu tím chói `#7c3aed` bằng nhãn rừng sâu `#143324` chữ `#d9f99d` đồng bộ thương hiệu; thu gọn nhãn `Giải cứu -30%` thành 1 dòng gọn gàng trên mobile 2 cột; làm tối thanh lịch nút `3D` trên nền vignette mịn.
+   - Sửa triệt để lỗi xuống dòng chữ `đ` trên thẻ mobile 2 cột bằng `whitespace-nowrap` (`.nb-price-main`) và căn chỉnh nút `+ Thêm` gọn thoáng (`13px` / padding cân đối trên `< 640px`).
+   - Thay toàn bộ emoji cấu trúc (`📦`, `🔥`, `⛔`, `⚠️`, `🌿`) ở nhãn tồn kho, nhãn giải cứu và tiêu đề thực đơn bằng icon SVG sắc nét.
+4. **Hoàn thiện Quick View, Chi tiết sản phẩm, Dải giao hàng & Footer (`app-core.js`, `index.html`, `3d-effects.css`):**
+   - Sửa nút `Chi tiết →` bị rơi lẻ hàng trong Quick View thành bố cục 2 hàng cân đối (`[− 1 +] [+ Thêm vào giỏ]` + `[Xem chi tiết đầy đủ →] [⚖️] [🔗]`) và giãn cách rõ `Mô tả món ăn` / `Thành phần nguyên liệu`.
+   - Nâng cấp tiêu đề `#/detail/:id` với `Playfair Display`, bổ sung `scroll-margin-top: 136px` cho `#nbMenuGridHeading`, bọc khối `Lưu ý sản phẩm MẪU` và `Giao hàng tận nơi` trong `.nb-surface-sheet`, và hoàn thiện Footer nền rừng sâu chuyển sắc kèm thương hiệu serif.
+5. **Đồng bộ cache-bust `?v=20261219c`** tại `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`.
+
+### 2. Kết quả Kiểm tra Thực tế (Desktop `1440×900` & Mobile `390×844`)
+- **Cú pháp, QA & Bất biến:** `node --check` 13/13 file JS PASS; `node scripts/qa-check.mjs` **PASS 27/27** (`?v=20261219c`, `1396` khóa `zh/ko/ja`, `0` mojibake); `0` `backdrop-filter: blur` và `0` `will-change` trong `3d-effects.css`; `0` `PMREMGenerator`.
+- **Kiểm chứng trực quan (2 vòng tự phê bình `after1 → after2 → final`) & E2E (`E2E_S34_LOCAL`):**
+  - Header nền đặc không lộ chữ khi cuộn; Hero cân đối, ảnh món tràn viền sắc nét; `10/10` Nutri-Score tròn chuẩn; giá tiền 1 dòng gọn thoáng trên mobile 2 cột; tìm `"ức gà"` = 1/1 (`Salad ức gà cải Kale`), `"quinoa"` + `Enter` cuộn đúng `panelTop: 114` (`headerBottom: 110`), xóa từ khóa không tụt footer.
+  - Quick View 3D, `#/detail/1` (`3D` ↔ `Video` ↔ `2D`), Hộ chiếu QR SVG, Đầu bếp AI (1-click, bỏ tích chip xóa kết quả cũ ngay, ảnh đề thi không bịa món), Fallback không WebGL (`allHidden: true`), phân quyền (`#/health`, `#/seller_settings`), 5 ngôn ngữ (`leakedVi: false`).
+  - Mobile `390×844`: `overflow = 0px` trên trang chủ, `#/policy`, `#/cart`, `#/detail/1`; đổi tab từ `scrollY: 1407` về `scrollY: 0`; **`0` Console error, `0` Page error, `0` Network error**.
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo bảo mật.

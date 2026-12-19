@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261219b");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261219c");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219b");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219c");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219b")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219c")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219b")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219c")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219b")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219c")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219b")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219c")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219b`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219c`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2391,7 +2391,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219b")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219c")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2508,17 +2508,17 @@
             <canvas id="nbHeroCanvas" class="nb-hero-canvas" aria-hidden="true"></canvas>
 
             <div class="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
-              <div class="nb-hero-layer-text nb-intro-morph-text nb-hero-glass-panel p-4 sm:p-7 lg:col-span-7 space-y-3.5 sm:space-y-4">
+              <div class="nb-hero-layer-text nb-intro-morph-text nb-hero-glass-panel p-5 sm:p-8 lg:col-span-7 space-y-4">
                 <div class="flex flex-wrap items-center gap-2">
-                  <div class="inline-flex items-center gap-2 rounded-full border border-[#234d38]/15 bg-white/95 px-3 py-1 text-[11px] sm:text-xs font-bold text-[#234d38] shadow-xs">
-                    <span class="flex size-5 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38]">${nbSvg('leaf', 'size-3.5')}</span>
+                  <div class="inline-flex items-center gap-2 rounded-full border border-[#143324]/15 bg-[#f4f7f1] px-3 py-1 text-[11px] sm:text-xs font-bold text-[#143324]">
+                    <span class="nb-hero-live-dot" aria-hidden="true"></span>
                     <span>${tr("NourishBitfe Organics · Ăn lành, sống vui", "NourishBitfe Organics · Eat well, live bright", "NourishBitfe 有机轻食 · 健康生活", "NourishBitfe 오가닉 · 건강한 매일", "NourishBitfe オーガニック・健やかな毎日")}</span>
                   </div>
                 </div>
 
-                <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#173727] font-heading leading-[1.15]">
+                <h1 class="text-2xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#143324] font-heading leading-[1.12]">
                   ${tr("Thực phẩm hữu cơ tươi ngon,", "Fresh organic meals,", "新鲜有机健康轻食，", "신선한 유기농 클린 식단,", "新鮮なオーガニック食で、")}
-                  <span class="block text-[#234d38]">${tr("ăn lành, sống vui mỗi ngày", "eat clean, live joyful every day", "健康美味，乐享每一天", "가볍고 즐거운 매일을 시작하세요", "軽やかで楽しい毎日を")}</span>
+                  <span class="nb-editorial-serif italic font-bold block mt-0.5 text-[#1d4732]">${tr("ăn lành, sống vui mỗi ngày", "eat clean, live joyful every day", "健康美味，乐享每一天", "가볍고 즐거운 매일을 시작하세요", "軽やかで楽しい毎日を")}</span>
                 </h1>
 
                 <p class="max-w-xl text-xs sm:text-sm text-[#3c4d35] leading-relaxed">
@@ -2533,34 +2533,55 @@
 
                 <div class="flex flex-wrap items-center gap-3 pt-1">
                   <button type="button" data-nb-magnetic onclick="const el=document.getElementById('nbMenuMorphPanel');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});"
-                          class="nb-tactile-btn nb-btn-shine inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#234d38] px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#173727] cursor-pointer">
+                          class="nb-tactile-btn nb-btn-shine nb-card-add-btn inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold cursor-pointer">
                     ${nbSvg('bowl', 'size-4')}
                     <span>${tr("Khám phá thực đơn ↓", "Explore Menu ↓", "探索精选菜单 ↓", "추천 메뉴 보기 ↓", "メニューを見る ↓")}</span>
                   </button>
                   <button type="button" data-nb-magnetic onclick="navigate('health')"
-                          class="nb-tactile-btn-light inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-[#234d38]/20 bg-white/95 px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold text-[#234d38] hover:border-[#234d38]/40 cursor-pointer">
+                          class="nb-tactile-btn-light inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-[#143324]/20 bg-white px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold text-[#143324] hover:border-[#143324]/45 cursor-pointer">
                     ${nbSvg('target', 'size-4 text-[#ea580c]')}
                     <span>${tr("Tính BMI & TDEE", "BMI & TDEE Tool", "计算 BMI & TDEE", "BMI & TDEE 계산", "BMI・TDEE計算")}</span>
                   </button>
+                </div>
+
+                <div class="nb-hero-trust-strip">
+                  <span class="nb-hero-trust-item">
+                    <span class="nb-hero-trust-icon" aria-hidden="true">${nbSvg('leaf', 'size-3.5')}</span>
+                    <span>${tr("100% Hữu cơ · QR Truy xuất", "100% Organic · QR Trace", "100%有机 · 扫码溯源", "100% 유기농 · QR 이력", "100%有機・QRトレーサビリティ")}</span>
+                  </span>
+                  <span class="nb-hero-trust-item">
+                    <span class="nb-hero-trust-icon" aria-hidden="true">${nbSvg('scale', 'size-3.5')}</span>
+                    <span>${tr("Minh bạch Kcal & Macro", "Exact Kcal & Macro", "透明热量与营养", "투명한 칼로리·영양", "明朗カロリー・栄養")}</span>
+                  </span>
+                  <span class="nb-hero-trust-item">
+                    <span class="nb-hero-trust-icon" aria-hidden="true">${nbSvg('truck', 'size-3.5')}</span>
+                    <span>${tr("Giao tươi nóng 2 giờ", "2h Fresh Delivery", "2小时鲜温直达", "2시간 신선 배송", "2時間フレッシュ配送")}</span>
+                  </span>
                 </div>
               </div>
 
               <div class="nb-hero-layer-stage lg:col-span-5 flex justify-center lg:justify-end">
                 <div id="nbHeroFoodStage" class="nb-hero-food-stage" title="${tr("Rê chuột để nghiêng · Bấm để nhún 3D", "Hover to parallax · Click to bounce 3D", "移动鼠标互动 · 点击弹跳 3D", "마우스 패럴랙스 · 클릭 3D 바운스", "ホバー連動・クリックで3Dバウンス")}">
+                  ${heroFeatured && heroFeatured.calories_kcal !== null ? `
+                    <span class="nb-hero-macro-chip tabular-nums">
+                      ${nbSvg('sparkles', 'size-3')}
+                      <span>${fmtNum(heroFeatured.calories_kcal)} kcal · ${fmtNum(heroFeatured.protein_g)}g P</span>
+                    </span>
+                  ` : ''}
                   <canvas id="nbHeroFoodCanvas" class="nb-hero-food-canvas" aria-label="${tr("Mô hình 3D thực phẩm hữu cơ nổi bật", "Featured 3D Organic Food Showcase", "精选3D有机美食展示", "3D 유기농 푸드 쇼케이스", "3Dオーガニックフードショーケース")}"></canvas>
                   ${heroFeatured ? `
                     <div class="nb-hero-food-fallback">
-                      <img src="${imgSrc(heroFeatured, 'card')}" alt="${pname(heroFeatured)}" loading="eager" fetchpriority="high" decoding="async" class="h-[220px] w-full max-w-[300px] rounded-2xl object-cover shadow-md">
+                      <img src="${imgSrc(heroFeatured, 'detail')}" alt="${pname(heroFeatured)}" loading="eager" fetchpriority="high" decoding="async" class="h-[240px] sm:h-full w-full object-cover">
                     </div>
                   ` : ''}
-                  <div class="relative z-10 flex items-center justify-between gap-2 border-t border-[#234d38]/10 bg-white/95 px-3.5 sm:px-4 py-2.5">
+                  <div class="relative z-10 flex items-center justify-between gap-2.5 border-t border-[#143324]/10 bg-white px-4 py-3">
                     <div class="min-w-0">
-                      <p class="text-xs font-bold text-[#234d38] font-heading truncate">${heroFeatured ? pname(heroFeatured) : "NourishBitfe Organic Set"}</p>
+                      <p class="text-xs sm:text-sm font-bold text-[#143324] font-heading truncate">${heroFeatured ? pname(heroFeatured) : "NourishBitfe Organic Set"}</p>
                       <p class="text-[11px] text-[#526348] truncate">${tr("Chạm để bật 3D 360° tương tác", "Tap to launch interactive 3D", "点击开启互动 3D", "탭하여 3D 열기", "タップで3Dを表示")}</p>
                     </div>
                     ${heroFeatured ? `
                       <button type="button" data-nb-magnetic onclick="event.stopPropagation(); openQuickView(${heroFeatured.id}, '3d')"
-                              class="nb-tactile-btn shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#234d38] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#173727] cursor-pointer">
+                              class="nb-tactile-btn nb-card-add-btn shrink-0 inline-flex min-h-[36px] items-center gap-1 rounded-full px-3.5 py-1 text-[11px] font-bold cursor-pointer">
                         <span>3D 360°</span> →
                       </button>
                     ` : ''}
@@ -2578,8 +2599,9 @@
       ${nbPageBannerHtml("menu.webp", `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div class="min-w-0">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#d9f99d] px-3 py-0.5 text-[11px] font-bold text-[#173727]">
-              🌿 ${tr("Thực đơn tươi mỗi ngày · Minh bạch Kcal", "Fresh Daily Menu · Transparent Kcal", "每日新鲜轻食 · 透明热量", "매일 신선한 메뉴 · 투명한 칼로리", "毎日新鮮メニュー・明朗カロリー")}
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#d9f99d] px-3 py-0.5 text-[11px] font-bold text-[#143324]">
+              ${nbSvg('leaf', 'size-3.5 shrink-0')}
+              <span>${tr("Thực đơn tươi mỗi ngày · Minh bạch Kcal", "Fresh Daily Menu · Transparent Kcal", "每日新鲜轻食 · 透明热量", "매일 신선한 메뉴 · 투명한 칼로리", "毎日新鮮メニュー・明朗カロリー")}</span>
             </span>
             <h2 class="mt-1.5 text-lg sm:text-2xl font-extrabold text-[#173727] font-heading tracking-tight">
               ${tr("Chọn nhanh món sạch hợp mục tiêu", "Pick clean meals for your goal", "快速挑选符合目标的健康餐", "목표에 맞는 클린 식단 선택", "目標に合うヘルシーメニュー")}
@@ -2774,8 +2796,8 @@
       </div>
       </div>
 
-      <div class="relative z-10 mt-8 flex items-start gap-3 rounded-2xl border border-[#dce2d4] bg-[#e8f5e9]/50 p-4 text-xs leading-5 text-[#234d38]">
-        <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#e8f5e9] text-[#234d38] font-bold">${nbSvg("info", "size-3 inline-block align-middle")}</span>
+      <div class="nb-surface-sheet relative z-10 mt-8 flex items-start gap-3 rounded-2xl p-4 text-xs leading-5 text-[#143324]">
+        <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#e8f5e9] text-[#143324] font-bold">${nbSvg("info", "size-3.5 inline-block align-middle")}</span>
         <p>
           <strong>${tr("Lưu ý về sản phẩm MẪU: ", "About items marked SAMPLE: ", "关于标注为样品的商品：")}</strong>
           ${tr(
@@ -2805,15 +2827,17 @@
     })()}
 
     <!-- Dải giao hàng chân trang tinh gọn -->
-    <div class="flex flex-wrap items-center justify-center gap-2 border-y border-[#dce2d4] bg-[#e8f5e9]/40 px-5 py-3 text-xs font-semibold text-[#234d38]">
-      <svg class="size-4 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
-      <span>${tr("Giao hàng tận nơi toàn quốc", "Nationwide express delivery", "全国快捷送达")}</span>
-      <span class="mx-2 text-[#88b394]">·</span>
-      <span>${(() => {
-        const sFee = money(Number((State.settings && State.settings.shipping_fee) ?? 30000));
-        const fMin = money(Number((State.settings && State.settings.free_shipping_min) ?? 300000));
-        return tr(`Phí ${sFee} · Miễn phí giao từ ${fMin}`, `${sFee} fee · Free on orders over ${fMin}`, `基础运费 ${sFee} · 订单满 ${fMin} 享包邮`, `배송비 ${sFee} · ${fMin} 이상 무료배송`, `配送料 ${sFee}・${fMin}以上で送料無料`);
-      })()}</span>
+    <div class="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-16 mt-2">
+      <div class="nb-surface-sheet flex flex-wrap items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-xs font-semibold text-[#143324]">
+        <svg class="size-4 text-[#1d4732] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>
+        <span>${tr("Giao hàng tận nơi toàn quốc", "Nationwide express delivery", "全国快捷送达", "전국 신속 배송", "全国スピード配送")}</span>
+        <span class="mx-1.5 text-[#88b394]" aria-hidden="true">·</span>
+        <span>${(() => {
+          const sFee = money(Number((State.settings && State.settings.shipping_fee) ?? 30000));
+          const fMin = money(Number((State.settings && State.settings.free_shipping_min) ?? 300000));
+          return tr(`Phí ${sFee} · Miễn phí giao từ ${fMin}`, `${sFee} fee · Free on orders over ${fMin}`, `基础运费 ${sFee} · 订单满 ${fMin} 享包邮`, `배송비 ${sFee} · ${fMin} 이상 무료배송`, `配送料 ${sFee}・${fMin}以上で送料無料`);
+        })()}</span>
+      </div>
     </div>
   `;
     }
@@ -3039,7 +3063,7 @@
         </div>
         <div>
           <p class="text-xs font-semibold uppercase tracking-widest text-[#648358]">${categoryName(p.category)}</p>
-          <h1 class="mt-3 text-3xl font-medium tracking-tight text-[#234d38] sm:text-4xl">${pname(p)}</h1>
+          <h1 class="nb-editorial-serif mt-2.5 text-3xl font-bold tracking-tight text-[#143324] sm:text-4xl">${pname(p)}</h1>
        <div class="mt-5 text-2xl font-semibold text-[#234d38]">
             ${hasOrig ? `<s class="block text-sm font-normal text-[#526348]">${money(crossedPrice)}</s>` : ''}
             ${money(sellPrice)}
@@ -4477,22 +4501,22 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const stock = Math.max(0, Number(p.stock_quantity) || 0);
       const inCart = Math.max(0, Number((State.cart && State.cart[p.id]) || 0));
       if (stock <= 0) {
-        return `<p class="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">⛔ ${tr("Hết hàng", "Out of stock", "已售罄", "품절", "在庫切れ")}</p>`;
+        return `<p class="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">${nbSvg("warn", "size-3 shrink-0")} <span>${tr("Hết hàng", "Out of stock", "已售罄", "품절", "在庫切れ")}</span></p>`;
       }
       if (inCart >= stock) {
-        return `<p class="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">⚠️ ${tr(`Đã đạt tối đa trong giỏ (${inCart}/${stock})`, `Max in bag (${inCart}/${stock})`, `已达上限 (${inCart}/${stock})`, `최대 수량 담김 (${inCart}/${stock})`, `上限到達 (${inCart}/${stock})`)}</p>`;
+        return `<p class="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">${nbSvg("warn", "size-3 shrink-0")} <span>${tr(`Đã đạt tối đa trong giỏ (${inCart}/${stock})`, `Max in bag (${inCart}/${stock})`, `已达上限 (${inCart}/${stock})`, `최대 수량 담김 (${inCart}/${stock})`, `上限到達 (${inCart}/${stock})`)}</span></p>`;
       }
       if (stock <= 5) {
         return `<div class="mt-1.5">
           <div class="flex items-center justify-between gap-1 text-[11px] font-semibold text-amber-800 mb-0.5">
-            <span>🔥 ${tr(`Sắp hết · còn ${stock} phần`, `Low stock · ${stock} left`, `仅剩 ${stock} 份`, `품절 임박 · ${stock}개`, `残りわずか · ${stock}点`)}${inCart > 0 ? ` · ${tr(`giỏ ${inCart}`, `bag ${inCart}`, `已加 ${inCart}`, `담김 ${inCart}`, `カート${inCart}`)}` : ""}</span>
+            <span class="inline-flex items-center gap-1">${nbSvg("flame", "size-3 text-[#ea580c] shrink-0")} <span>${tr(`Sắp hết · còn ${stock} phần`, `Low stock · ${stock} left`, `仅剩 ${stock} 份`, `품절 임박 · ${stock}개`, `残りわずか · ${stock}点`)}${inCart > 0 ? ` · ${tr(`giỏ ${inCart}`, `bag ${inCart}`, `已加 ${inCart}`, `담김 ${inCart}`, `カート${inCart}`)}` : ""}</span></span>
           </div>
           <div class="h-1.5 w-full overflow-hidden rounded-full bg-amber-100">
             <div class="h-full rounded-full bg-amber-500" style="width:${Math.min(100, stock * 18)}%"></div>
           </div>
         </div>`;
       }
-      return `<p class="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[10.5px] sm:text-[11px] font-medium text-[#2f5b42] tabular-nums"><span class="whitespace-nowrap">📦 ${tr(`Còn ${stock} phần`, `${stock} left`, `剩余 ${stock} 份`, `재고 ${stock}개`, `残り${stock}点`)}</span>${inCart > 0 ? `<span class="whitespace-nowrap">· ${tr(`trong giỏ: ${inCart}`, `in bag: ${inCart}`, `购物车: ${inCart}`, `장바구니: ${inCart}`, `カート: ${inCart}`)}</span>` : ""}</p>`;
+      return `<p class="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[10.5px] sm:text-[11px] font-medium text-[#2f5b42] tabular-nums"><span class="inline-flex items-center gap-1 whitespace-nowrap">${nbSvg("box", "size-3 shrink-0 text-[#4f7258]")} ${tr(`Còn ${stock} phần`, `${stock} left`, `剩余 ${stock} 份`, `재고 ${stock}개`, `残り${stock}点`)}</span>${inCart > 0 ? `<span class="whitespace-nowrap">· ${tr(`trong giỏ: ${inCart}`, `in bag: ${inCart}`, `购物车: ${inCart}`, `장바구니: ${inCart}`, `カート: ${inCart}`)}</span>` : ""}</p>`;
     }
         function updateDetailQty(delta, maxStock, productId) {
       const pid = Number(productId || State.detailId || 0);
@@ -4638,7 +4662,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                         <div class="nb-qv-glare" aria-hidden="true"></div>
                       </div>
                       ${sample ? `<span class="nb-qv-float-badge absolute left-3 top-3 rounded-lg bg-[#4b5563] px-2.5 py-0.5 text-xs font-bold text-white pointer-events-none">${tr("SẢN PHẨM MẪU", "SAMPLE", "样品展示", "샘플", "サンプル")}</span>` : ''}
-                      ${hasOrig ? `<span class="nb-qv-float-badge absolute right-3 top-3 rounded-lg bg-[#7c3aed] px-2.5 py-0.5 text-xs font-bold text-white pointer-events-none">-${Math.round((1 - sellPrice / crossedPrice) * 100)}%</span>` : ''}
+                      ${hasOrig ? `<span class="nb-qv-float-badge nb-badge-discount absolute right-3 top-3 rounded-lg px-2.5 py-0.5 text-xs font-bold pointer-events-none tabular-nums">-${Math.round((1 - sellPrice / crossedPrice) * 100)}%</span>` : ''}
                       ${p.calories_kcal !== null ? `<span class="nb-qv-float-badge absolute left-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#c2410c] pointer-events-none tabular-nums">${nbSvg('flame', 'size-3 text-[#ea580c]')} ${fmtNum(p.calories_kcal)} kcal · ${fmtNum(p.protein_g)}g P</span>` : ''}
                     </div>
                     <div id="nbQvPedestal" class="nb-qv-pedestal" aria-hidden="true"></div>
@@ -4780,68 +4804,67 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               </div>
 
               <div class="flex flex-col">
-                <span class="inline-block w-fit rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-xs font-bold text-[#234d38] uppercase tracking-wider mb-1.5">${esc(categoryName(p.category))}</span>
-                <h2 class="text-lg sm:text-xl font-bold text-[#234d38] font-heading leading-snug">${pname(p)}</h2>
+                <span class="inline-block w-fit rounded-full bg-[#e8f5e9] px-2.5 py-0.5 text-[11px] font-bold text-[#143324] uppercase tracking-wider mb-1.5">${esc(categoryName(p.category))}</span>
+                <h2 class="nb-editorial-serif text-xl sm:text-2xl font-bold text-[#143324] leading-snug">${pname(p)}</h2>
                 <div class="mt-1.5 flex items-center gap-2">
                   ${nbRatingHtml(p)}
                 </div>
 
                 <div class="mt-3 flex items-baseline gap-2.5">
-                  <span class="text-2xl sm:text-3xl font-extrabold text-[#ea580c]">${money(sellPrice)}</span>
-                  ${hasOrig ? `<span class="text-sm text-[#526348] line-through font-medium">${money(crossedPrice)}</span>` : ''}
+                  <span class="nb-price-main text-2xl sm:text-3xl font-extrabold">${money(sellPrice)}</span>
+                  ${hasOrig ? `<span class="nb-price-crossed text-sm text-[#526348] line-through font-medium">${money(crossedPrice)}</span>` : ''}
                 </div>
 
-                <div class="mt-3 border-t border-[#e3e7db] pt-3">
-                  <h4 class="text-xs font-bold uppercase tracking-wider text-[#526348] mb-1">${tr("Mô tả món ăn", "Description", "餐品介绍")}</h4>
-                  <p class="text-xs leading-relaxed text-[#434f3d]">${pdesc(p)}</p>
-                </div>
-
-                ${p.ingredients_vi ? `
-                  <div class="mt-2.5">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-[#526348] mb-1">${tr("Thành phần nguyên liệu", "Ingredients", "配料成分")}</h4>
-                    <p class="text-xs text-[#526348] leading-relaxed">${pingr(p)}</p>
+                <div class="mt-3.5 border-t border-[#e6e4da] pt-3.5 space-y-3">
+                  <div>
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-[#526348] mb-1">${tr("Mô tả món ăn", "Description", "餐品介绍", "메뉴 소개", "メニュー説明")}</h4>
+                    <p class="text-xs leading-relaxed text-[#3c4d35]">${pdesc(p)}</p>
                   </div>
-                ` : ''}
+
+                  ${p.ingredients_vi ? `
+                    <div>
+                      <h4 class="text-[11px] font-bold uppercase tracking-wider text-[#526348] mb-1">${tr("Thành phần nguyên liệu", "Ingredients", "配料成分", "원재료", "原材料")}</h4>
+                      <p class="text-xs text-[#526348] leading-relaxed">${pingr(p)}</p>
+                    </div>
+                  ` : ''}
+                </div>
 
                 ${al.length ? `
-                  <div class="mt-2.5 rounded-xl bg-red-50 border border-red-200 p-2 text-xs text-red-800">
-                    <span class="font-bold">${nbSvg('warn')} ${tr("Dị ứng", "Allergens", "致敏成分")}:</span> ${nbAllergenNames(al)}
+                  <div class="mt-3 rounded-xl bg-red-50 border border-red-200 p-2.5 text-xs text-red-800">
+                    <span class="font-bold">${nbSvg('warn')} ${tr("Dị ứng", "Allergens", "致敏成分", "알레르기", "アレルゲン")}:</span> ${nbAllergenNames(al)}
                   </div>
                 ` : ''}
 
-                <div class="mt-5 pt-3.5 border-t border-[#e3e7db] flex flex-wrap items-center gap-2.5">
-                  <!-- Bộ chọn số lượng -->
-                  <div class="inline-flex items-center rounded-xl border border-[#dce2d4] bg-[#f4f6f0] p-1 shadow-2xs">
-                    <button type="button" onclick="updateQuickViewQty(-1, ${p.stock_quantity || 0}, ${p.id})" class="flex size-8 items-center justify-center rounded-lg bg-white text-[#234d38] font-bold shadow-2xs hover:bg-[#e8f5e9] cursor-pointer" aria-label="Decrease">−</button>
-                    <span id="qvQtyValue" class="w-8 text-center text-xs font-bold text-[#234d38] tabular-nums">${State.quickViewQty || 1}</span>
-                    <button id="qvQtyIncBtn" type="button" onclick="updateQuickViewQty(1, ${p.stock_quantity || 0}, ${p.id})" ${((State.cart[p.id] || 0) + (State.quickViewQty || 1)) >= p.stock_quantity ? "disabled" : ""} class="flex size-8 items-center justify-center rounded-lg bg-white text-[#234d38] font-bold shadow-2xs hover:bg-[#e8f5e9] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer" aria-label="Increase">+</button>
+                <div class="mt-auto pt-4 mt-5 border-t border-[#e6e4da] space-y-2.5">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Bộ chọn số lượng -->
+                    <div class="inline-flex items-center rounded-xl border border-[#dce2d4] bg-[#f4f6f0] p-1 shadow-2xs shrink-0">
+                      <button type="button" onclick="updateQuickViewQty(-1, ${p.stock_quantity || 0}, ${p.id})" class="flex size-8 items-center justify-center rounded-lg bg-white text-[#143324] font-bold shadow-2xs hover:bg-[#e8f5e9] cursor-pointer" aria-label="Decrease">−</button>
+                      <span id="qvQtyValue" class="w-8 text-center text-xs font-bold text-[#143324] tabular-nums">${State.quickViewQty || 1}</span>
+                      <button id="qvQtyIncBtn" type="button" onclick="updateQuickViewQty(1, ${p.stock_quantity || 0}, ${p.id})" ${((State.cart[p.id] || 0) + (State.quickViewQty || 1)) >= p.stock_quantity ? "disabled" : ""} class="flex size-8 items-center justify-center rounded-lg bg-white text-[#143324] font-bold shadow-2xs hover:bg-[#e8f5e9] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer" aria-label="Increase">+</button>
+                    </div>
+                    <!-- Nút thêm vào giỏ -->
+                    <button data-nb-magnetic onclick="nbAddToCartWithFly(this, ${p.id}, State.quickViewQty || 1, '${imgSrc(p, 'card')}', true)" ${unavailable ? 'disabled' : ''} 
+                            class="nb-tactile-btn nb-btn-shine nb-card-add-btn flex-1 min-w-[150px] inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                      <span>${tr("Thêm vào giỏ", "Add to Bag", "加入购物车", "장바구니 담기", "カートに追加")}</span>
+                    </button>
                   </div>
                   ${nbStockBadgeHtml(p)}
-
-                  <!-- Nút thêm vào giỏ -->
-                  <button data-nb-magnetic onclick="nbAddToCartWithFly(this, ${p.id}, State.quickViewQty || 1, '${imgSrc(p, 'card')}', true)" ${unavailable ? 'disabled' : ''} 
-                          class="nb-tactile-btn nb-btn-shine flex-1 min-w-[130px] inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#234d38] px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#193a2a] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
-                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-                    <span>${tr("Thêm vào giỏ", "Add to Bag", "加入购物车", "장바구니 담기", "カートに追加")}</span>
-                  </button>
-
-                  <!-- Nút so sánh dinh dưỡng nhanh -->
-                  <button type="button" onclick="toggleCompare(${p.id}); closeQuickView();" 
-                          class="inline-flex size-11 items-center justify-center rounded-xl border border-[#dce2d4] bg-white text-[#526348] hover:bg-[#e8f5e9] hover:text-[#234d38] transition-colors cursor-pointer" 
-                          title="${tr("So sánh dinh dưỡng", "Compare nutrition", "对比营养", "영양 성분 비교", "栄養成分を比較")}">
-                    ${nbSvg("scale", "size-4 text-[#234d38]")}
-                  </button>
-
-                  <!-- Nút chia sẻ món ăn -->
-                  <button type="button" onclick="shareProduct(${p.id})" class="inline-flex size-11 items-center justify-center rounded-xl border border-[#dce2d4] bg-white text-[#526348] hover:bg-[#e8f5e9] hover:text-[#234d38] transition-colors cursor-pointer" title="${tr("Chia sẻ món ăn", "Share item", "分享餐品", "상품 공유", "商品を共有")}">
-                    ${nbSvg("share", "size-4 text-[#234d38]")}
-                  </button>
-
-                  <!-- Nút chi tiết -->
-                  <button onclick="closeQuickView(); navigate('detail', ${p.id});" 
-                          class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#dce2d4] bg-white px-3.5 py-2 text-xs font-semibold text-[#234d38] hover:bg-[#e8f5e9] transition-colors cursor-pointer">
-                    ${tr("Chi tiết", "Details", "详情", "상세보기", "詳細")} →
-                  </button>
+                  <div class="flex items-center gap-2 pt-0.5">
+                    <button type="button" onclick="closeQuickView(); navigate('detail', ${p.id});" 
+                            class="flex-1 inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[#dce2d4] bg-[#fbfaf6] px-3.5 py-2 text-xs font-bold text-[#143324] hover:bg-[#e8f5e9] transition-colors cursor-pointer">
+                      <span>${tr("Xem chi tiết đầy đủ", "Full Product Details", "查看完整详情", "상세 정보 보기", "詳細ページを見る")}</span> →
+                    </button>
+                    <button type="button" onclick="toggleCompare(${p.id}); closeQuickView();" 
+                            class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#dce2d4] bg-white text-[#526348] hover:bg-[#e8f5e9] hover:text-[#143324] transition-colors cursor-pointer" 
+                            title="${tr("So sánh dinh dưỡng", "Compare nutrition", "对比营养", "영양 성분 비교", "栄養成分を比較")}" aria-label="${esc(tr("So sánh dinh dưỡng", "Compare nutrition", "对比营养", "영양 성분 비교", "栄養成分を比較"))}">
+                      ${nbSvg("scale", "size-4 text-[#143324]")}
+                    </button>
+                    <button type="button" onclick="shareProduct(${p.id})" class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#dce2d4] bg-white text-[#526348] hover:bg-[#e8f5e9] hover:text-[#143324] transition-colors cursor-pointer" title="${tr("Chia sẻ món ăn", "Share item", "分享餐品", "상품 공유", "商品を共有")}" aria-label="${esc(tr("Chia sẻ món ăn", "Share item", "分享餐品", "상품 공유", "商品を共有"))}">
+                      ${nbSvg("share", "size-4 text-[#143324]")}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -5230,16 +5253,16 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             </div>
             
             <!-- Badges top-left (lớp nổi 3D cao hơn ảnh) -->
-            <div class="nb-depth-3 absolute left-2.5 top-2.5 flex flex-col gap-1 items-start pointer-events-none">
-              ${isBestSeller ? `<span class="nb-pill-3d rounded-lg bg-[#ea580c] px-2 py-0.5 text-xs sm:text-xs font-bold text-white">${tr("Bán chạy", "Best Seller", "热销")}</span>` : ''}
-              ${isNew ? `<span class="nb-pill-3d rounded-lg bg-[#16a34a] px-2 py-0.5 text-xs sm:text-xs font-bold text-white">${tr("Món mới", "New", "新品")}</span>` : ''}
-              ${sample ? `<span class="nb-pill-3d rounded-lg bg-[#4b5563] px-2 py-0.5 text-xs font-bold text-white">${tr("MẪU", "SAMPLE", "样品")}</span>` : ''}
+            <div class="nb-depth-3 absolute left-2 top-2 sm:left-2.5 sm:top-2.5 flex flex-col gap-1 items-start pointer-events-none">
+              ${isBestSeller ? `<span class="nb-pill-3d nb-badge-bestseller rounded-lg px-2 py-0.5 text-[10.5px] sm:text-[11px] font-bold">${tr("Bán chạy", "Best Seller", "热销", "베스트", "人気")}</span>` : ''}
+              ${isNew ? `<span class="nb-pill-3d nb-badge-new rounded-lg px-2 py-0.5 text-[10.5px] sm:text-[11px] font-bold">${tr("Món mới", "New", "新品", "신메뉴", "新着")}</span>` : ''}
+              ${sample ? `<span class="nb-pill-3d rounded-lg bg-[#4b5563] px-2 py-0.5 text-[10.5px] sm:text-[11px] font-bold text-white">${tr("MẪU", "SAMPLE", "样品", "샘플", "サンプル")}</span>` : ''}
             </div>
 
             <!-- Badges top-right (lớp nổi 3D cao hơn ảnh) -->
-            <div class="nb-depth-3 absolute right-2.5 top-2.5 flex flex-col gap-1 items-end pointer-events-none">
-              ${isNearExpiry ? `<span class="nb-pill-3d rounded-lg bg-gradient-to-r from-[#16a34a] to-[#ea580c] px-2 py-0.5 text-[11px] font-bold text-white shadow-xs">🌿 ${tr("Giải cứu thực phẩm", "Food Rescue", "临期抢救", "푸드 레스큐", "フードレスキュー")}${exp.discountPct > 0 ? ` -${exp.discountPct}%` : ""}</span>` : ''}
-              ${(!isNearExpiry && hasOrig) ? `<span class="nb-pill-3d rounded-lg bg-[#7c3aed] px-2 py-0.5 text-xs font-bold text-white">-${Math.round((1 - sellPrice / crossedPrice) * 100)}%</span>` : ''}
+            <div class="nb-depth-3 absolute right-2 top-2 sm:right-2.5 sm:top-2.5 flex flex-col gap-1 items-end pointer-events-none">
+              ${isNearExpiry ? `<span class="nb-pill-3d nb-badge-rescue inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] sm:text-[11px] font-bold shadow-xs">${nbSvg("leaf", "size-3 shrink-0")}<span>${tr("Giải cứu", "Rescue", "临期抢救", "레스큐", "レスキュー")}${exp.discountPct > 0 ? ` -${exp.discountPct}%` : ""}</span></span>` : ''}
+              ${(!isNearExpiry && hasOrig) ? `<span class="nb-pill-3d nb-badge-discount rounded-lg px-2 py-0.5 text-[10.5px] sm:text-[11px] font-bold tabular-nums">-${Math.round((1 - sellPrice / crossedPrice) * 100)}%</span>` : ''}
             </div>
 
             <!-- 1-Tap Direct 3D 360° Discovery Pill (góc phải dưới ảnh sản phẩm) -->
@@ -5266,37 +5289,37 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               </div>
             </div>
 
-            <h3 onclick="event.stopPropagation(); navigate('detail', ${p.id})" class="text-xs sm:text-base font-bold text-[#234d38] font-heading line-clamp-2 h-[2.5rem] sm:h-[2.75rem] leading-snug hover:text-[#ea580c] hover:underline transition-colors cursor-pointer overflow-hidden">${pname(p)}</h3>
+            <h3 onclick="event.stopPropagation(); navigate('detail', ${p.id})" class="mt-1 text-[13px] sm:text-base font-bold text-[#143324] font-heading line-clamp-2 leading-snug hover:text-[#c8521f] hover:underline transition-colors cursor-pointer overflow-hidden">${pname(p)}</h3>
             
-            <p class="mt-1 text-xs text-[#526348] line-clamp-2 leading-relaxed">${pdesc(p)}</p>
+            <p class="mt-1.5 text-[11.5px] sm:text-xs text-[#526348] line-clamp-2 leading-relaxed">${pdesc(p)}</p>
 
             <!-- 2 viên thuốc nhỏ kcal và đạm -->
-            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
               ${p.calories_kcal !== null ? `
-                <span class="inline-flex items-center gap-1 rounded-full bg-[#fff3e0] px-2 py-0.5 text-xs font-semibold text-[#c2410c]">
-                  <svg class="size-3 text-[#ea580c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                <span class="inline-flex items-center gap-1 rounded-full bg-[#fff3e0] px-2 py-0.5 text-[11px] sm:text-xs font-semibold text-[#c2410c] tabular-nums">
+                  <svg class="size-3 text-[#ea580c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
                   ${fmtNum(p.calories_kcal)} kcal
                 </span>
               ` : ''}
               ${p.protein_g !== null ? `
-                <span class="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-2 py-0.5 text-xs font-semibold text-[#234d38]">
-                  <svg class="size-3 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
-                  ${fmtNum(p.protein_g)}g ${tr("đạm", "pro", "蛋白质")}
+                <span class="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-2 py-0.5 text-[11px] sm:text-xs font-semibold text-[#143324] tabular-nums">
+                  <svg class="size-3 text-[#1d4732] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+                  ${fmtNum(p.protein_g)}g ${tr("đạm", "pro", "蛋白", "단백", "たんぱく")}
                 </span>
               ` : ''}
               ${nbFitBadge(p)}
             </div>
 
             <!-- Giá là ngôi sao của thẻ & nút + Thêm -->
-            <div class="nb-depth-2 mt-auto pt-3 flex items-center justify-between gap-2 border-t border-[#f4f6f0]">
-              <div class="flex flex-col">
-                ${hasOrig ? `<span class="text-xs font-medium text-[#526348] line-through leading-tight tabular-nums">${money(crossedPrice)}</span>` : ''}
-                <span class="nb-price-badge-3d text-base sm:text-lg font-extrabold text-[#ea580c] tracking-tight leading-none tabular-nums">${money(sellPrice)}</span>
+            <div class="nb-depth-2 mt-auto pt-3 flex items-center justify-between gap-1.5 sm:gap-2 border-t border-[#f0eee6]">
+              <div class="flex flex-col min-w-0">
+                ${hasOrig ? `<span class="nb-price-crossed text-[11px] sm:text-xs font-medium text-[#526348] line-through leading-tight">${money(crossedPrice)}</span>` : ''}
+                <span class="nb-price-badge-3d nb-price-main text-[14px] sm:text-lg font-extrabold leading-tight">${money(sellPrice)}</span>
               </div>
               <button type="button" onclick="event.stopPropagation(); nbAddToCartWithFeedback(this, ${p.id}, '${imgSrc(p, 'card')}')" ${unavailable ? 'disabled' : ''} 
-                      class="nb-tactile-btn inline-flex min-h-[44px] min-w-[44px] sm:min-h-[40px] items-center justify-center gap-1 rounded-xl bg-[#234d38] px-3 py-2 text-xs sm:text-sm font-bold text-white hover:bg-[#193a2a] transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer" title="${tr("Thêm vào giỏ", "Add to bag")}">
-                ${nbSvg("plus", "size-3.5 sm:size-4")}
-                <span>${tr("Thêm", "Add", "加入")}</span>
+                      class="nb-tactile-btn nb-card-add-btn inline-flex min-h-[40px] sm:min-h-[40px] items-center justify-center gap-1 rounded-xl px-2.5 sm:px-3.5 py-2 text-[11.5px] sm:text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer" title="${tr("Thêm vào giỏ", "Add to bag", "加入购物车", "장바구니 담기", "カートに追加")}">
+                ${nbSvg("plus", "size-3.5 sm:size-4 shrink-0")}
+                <span>${tr("Thêm", "Add", "加入", "담기", "追加")}</span>
               </button>
             </div>
             ${unavailable ? `<p class="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">${sample ? nbT("Mẫu minh họa · không thể mua", "Sample only · not for sale", "仅供样品展示") : (p.stock_quantity <= 0 ? nbT("⛔ Hết hàng", "⛔ Out of stock", "⛔ 已售罄", "⛔ 품절", "⛔ 在庫切れ") : nbT("Chế độ xem thử", "Preview mode", "预览模式"))}</p>` : nbStockBadgeHtml(p)}

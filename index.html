@@ -31,9 +31,9 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261219b">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261219c">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="importmap">
     {
@@ -43,14 +43,14 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./3d-effects.css?v=20261219b">
-  <script defer src="./app-core.js?v=20261219b"></script>
+  <link rel="stylesheet" href="./3d-effects.css?v=20261219c">
+  <script defer src="./app-core.js?v=20261219c"></script>
   <!-- food-3d-viewer.js (317 KB) is lazy-loaded on demand via window.nbEnsure3dViewer() -->
-  <script defer src="./3d-engine.js?v=20261219b"></script>
+  <script defer src="./3d-engine.js?v=20261219c"></script>
   <!-- [M2 Features] Consolidated architecture (nb-nutrition-ai.js & nb-checkout-flow.js lazy-loaded on demand) -->
-  <link rel="stylesheet" href="./features/nb-features.css?v=20261219b">
-  <script defer src="./features/nb-core.js?v=20261219b"></script>
-  <script defer src="./features/nb-shop-ux.js?v=20261219b"></script>
+  <link rel="stylesheet" href="./features/nb-features.css?v=20261219c">
+  <script defer src="./features/nb-core.js?v=20261219c"></script>
+  <script defer src="./features/nb-shop-ux.js?v=20261219c"></script>
   <style>
     /* BẢNG 10 MÀU CHUẨN ĐỒNG NHẤT CỦA NOURISHBITFE */
     :root {
@@ -437,16 +437,17 @@
   <!-- HEADER -->
   <header
     style="view-transition-name: nb-sticky-header;"
-    class="sticky top-0 z-30 w-full border-b border-[#e6ede0] bg-white/95 lg:bg-white/85 lg:backdrop-blur-xs shadow-xs transition-colors transition-shadow duration-300">
-    <!-- Họa tiết lá xanh nhạt tinh tế, không che chữ và không làm cắt dropdown tìm kiếm -->
-    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <svg class="pointer-events-none select-none absolute -left-5 -top-5 size-24 text-[#88b394] opacity-25"
+    class="nb-flagship-header sticky top-0 z-30 w-full border-b border-[#e2e7dc] bg-[#fdfdf9]/[0.97] shadow-xs transition-colors transition-shadow duration-300">
+    <div class="nb-header-brand-bar" aria-hidden="true"></div>
+    <!-- Họa tiết lá xanh nhạt tinh tế trên desktop, ẩn trên mobile để thanh điều hướng sạch gọn -->
+    <div class="pointer-events-none hidden sm:block absolute inset-0 overflow-hidden" aria-hidden="true">
+      <svg class="pointer-events-none select-none absolute -left-5 -top-5 size-24 text-[#88b394] opacity-20"
         viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M20 100 C20 45, 65 15, 105 15 C105 55, 75 100, 20 100 Z" fill="#e8f5e9" />
         <path d="M20 100 L85 35" stroke="#88b394" stroke-width="2" stroke-linecap="round" />
         <path d="M45 75 C60 70, 75 60, 85 45" stroke="#88b394" stroke-width="1.5" stroke-linecap="round" />
       </svg>
-      <svg class="pointer-events-none select-none absolute -right-4 -bottom-5 size-24 text-[#88b394] opacity-20"
+      <svg class="pointer-events-none select-none absolute -right-4 -bottom-5 size-24 text-[#88b394] opacity-15"
         viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <path d="M100 20 C100 75, 55 105, 15 105 C15 65, 45 20, 100 20 Z" fill="#e8f5e9" />
         <path d="M100 20 L35 85" stroke="#88b394" stroke-width="2" stroke-linecap="round" />
@@ -454,16 +455,16 @@
     </div>
 
     <div
-      class="relative z-10 mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 px-3 py-1.5 sm:py-3.5 sm:px-8 lg:px-16">
+      class="relative z-10 mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 px-3 py-1.5 sm:py-3 sm:px-8 lg:px-16">
       <a href="#/" onclick="event.preventDefault(); navigate('shop')"
-        class="order-1 inline-flex min-h-[34px] sm:min-h-[44px] items-center gap-1.5 sm:gap-2.5 min-w-0 focus-visible:outline-2 focus-visible:outline-[#234d38]">
-        <span class="flex size-7 sm:size-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-[#e8f5e9] text-[#234d38] shadow-xs">
-          <svg class="size-4 sm:size-6 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        class="order-1 inline-flex min-h-[34px] sm:min-h-[44px] items-center gap-1.5 sm:gap-2.5 min-w-0 focus-visible:outline-2 focus-visible:outline-[#143324]">
+        <span class="nb-brand-emblem flex size-7 sm:size-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl shadow-xs">
+          <svg class="size-4 sm:size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
             <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
           </svg>
         </span>
-        <span class="font-heading text-sm font-bold tracking-tight text-[#234d38] sm:text-xl truncate">NourishBitfe <span class="font-normal text-[#4d6342] hidden sm:inline">Organics</span></span>
+        <span class="font-heading text-sm font-extrabold tracking-tight text-[#143324] sm:text-xl truncate">NourishBitfe <span class="nb-editorial-serif italic font-semibold text-[#3f6246] hidden sm:inline">Organics</span></span>
       </a>
 
       <!-- Ô tìm kiếm trên Header (giữa logo và cụm nút ngôn ngữ/giỏ hàng, xuống dòng riêng rộng 100% trên điện thoại) -->
@@ -539,11 +540,11 @@
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
         <!-- Brand & Slogan -->
         <div class="space-y-3">
-          <div class="flex items-center gap-2 text-xl font-bold font-heading text-white">
-            <span class="flex size-8 items-center justify-center rounded-xl bg-[#1d4230] text-[#d9f99d] border border-[#d9f99d]/25">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          <div class="flex items-center gap-2.5 text-xl font-bold font-heading text-white">
+            <span class="flex size-9 items-center justify-center rounded-xl bg-[#1a3f2d] text-[#d9f99d] border border-[#d9f99d]/30">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
             </span>
-            NourishBitfe Organics
+            <span>NourishBitfe <span class="nb-editorial-serif italic font-semibold text-[#d9f99d]">Organics</span></span>
           </div>
           <p id="footerSlogan" class="text-sm text-[#e6efe8] leading-relaxed" data-vi="Ăn lành. Sống nhẹ. Mỗi ngày." data-en="Good food. Light living. Every day." data-zh="安心轻食，活力每一天。" data-ko="건강한 한 끼. 가벼운 일상. 매일 함께합니다." data-ja="健やかな食事。軽やかな毎日。いつもあなたのそばに。">Ăn lành. Sống nhẹ. Mỗi ngày.</p>
           <div class="pt-2 text-xs text-[#d6e5da] space-y-1.5">
