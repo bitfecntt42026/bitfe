@@ -758,17 +758,18 @@
           </div>`;
 
         return `
-          <div id="nbSmartCombosSection" class="nb-combo-flagship nb-reveal-3d relative z-10 mb-8 rounded-3xl p-5 sm:p-6">
-            <div class="flex flex-wrap items-end justify-between gap-2 mb-3.5">
+          <div id="nbSmartCombosSection" class="nb-combo-flagship nb-reveal-3d relative z-10 mt-12 mb-12 rounded-3xl p-5 sm:p-7">
+            <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
               <div>
-                <h2 class="nb-editorial-serif text-xl sm:text-2xl font-bold text-[#143324] flex items-center gap-2.5">
-                  <span class="flex size-8 items-center justify-center rounded-xl bg-[#143324] text-[#d9f99d] shrink-0">${svg("bowl", "size-4")}</span>
-                  <span>${M2.tr5("Combo Bữa Ăn Thông Minh 1 Chạm", "1-Tap Smart Meal Combos", "一键加购智能轻食组合", "1터치 스마트 식단 콤보", "ワンタップ スマートミールセット")}</span>
+                <p class="nb-eyebrow text-[#7c6a46] mb-1.5">${M2.tr5("Tuyển chọn dinh dưỡng · 1 chạm", "Curated Nutrition · 1-Tap", "甄选营养套装 · 一键配齐", "맞춤 영양 큐레이션 · 원터치", "厳選栄養セット・ワンタップ")}</p>
+                <h2 class="nb-editorial-serif text-xl sm:text-2xl font-bold text-[#122c20] flex items-center gap-2.5">
+                  <span class="flex size-8 items-center justify-center rounded-xl bg-[#122c20] text-[#d4b572] border border-[#b6914c]/30 shrink-0">${svg("bowl", "size-4")}</span>
+                  <span>${M2.tr5("Combo Bữa Ăn ", "1-Tap ", "一键加购 ", "1터치 ", "ワンタップ ") }<em class="nb-editorial-italic font-semibold text-[#183929]">${M2.tr5("Thông Minh", "Smart Meal Combos", "智能轻食组合", "스마트 식단 콤보", "スマートミールセット")}</em>${M2.tr5(" 1 Chạm", "", "", "", "")}</span>
                 </h2>
                 <p class="text-xs text-[#526348] mt-1">${M2.tr5("Gợi ý bữa ăn trọn bộ theo BMI/TDEE, đủ chất dinh dưỡng và tối ưu chi phí", "BMI/TDEE-matched nutrient-balanced full meal combos", "结合 BMI/TDEE 的便捷营养轻食套装", "BMI/TDEE 기반 영양 균형 맞춤 식단 세트", "BMI/TDEEに合わせた栄養バランスの良いお得なセット")}</p>
               </div>
-              <span class="nb-pill-3d hidden md:inline-flex items-center gap-1.5 rounded-full bg-[#143324] px-3.5 py-1 text-[11px] font-bold text-[#d9f99d]">
-                ${svg("leaf", "size-3.5")} 3D Combo Tray
+              <span class="nb-pill-3d hidden md:inline-flex items-center gap-1.5 rounded-full bg-[#122c20] border border-[#b6914c]/35 px-3.5 py-1 text-[11px] font-semibold tracking-wide text-[#e8d5a8]">
+                ${svg("leaf", "size-3.5 text-[#d4b572]")} 3D Combo Tray
               </span>
             </div>
 
@@ -783,13 +784,13 @@
                   return `
                     <div class="min-w-0 text-center">
                       <img src="${thumbUrl}" alt="${M2.escHtml(nameOf(p))}" loading="lazy" decoding="async" class="mx-auto size-16 sm:size-24 rounded-2xl object-cover border border-white shadow-sm">
-                      <p class="mt-1 text-[10px] sm:text-xs font-semibold text-[#234d38] line-clamp-2 leading-tight">${M2.escHtml(nameOf(p))}</p>
+                      <p class="mt-1 text-[10px] sm:text-xs font-semibold text-[#122c20] line-clamp-2 leading-tight">${M2.escHtml(nameOf(p))}</p>
                     </div>`;
                 }).join("")}
               </div>
               <div class="pointer-events-none absolute inset-x-3 top-3 hidden md:flex items-center justify-between gap-2">
-                <div class="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-[#234d38] px-3 py-1 text-[11px] font-bold text-white shadow-md">
-                  <span class="size-2 shrink-0 rounded-full bg-[#86efac] animate-pulse"></span>
+                <div class="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-[#122c20] border border-[#b6914c]/30 px-3 py-1 text-[11px] font-semibold text-[#fbfaf6] shadow-md">
+                  <span class="size-1.5 shrink-0 rounded-full bg-[#d4b572]"></span>
                   <span id="nbCombo3dTitle" class="truncate">${activeCombo.title}</span>
                 </div>
                 ${typeof window.nbRenderMoodToggleBtn === "function" ? window.nbRenderMoodToggleBtn("combo") : ""}
@@ -2860,7 +2861,7 @@
             // Earlier script tag may have executed before window.NBM2 was ready; reload cleanly.
             try { existing.remove(); } catch (_) {}
             const s = document.createElement("script");
-            s.src = "./features/nb-fridge-chef.js?v=20261219e";
+            s.src = "./features/nb-fridge-chef.js?v=20261219f";
             s.async = true;
             s.onload = () => waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
               _fridgeChefPromise = null;
@@ -2875,7 +2876,7 @@
         return;
       }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261219e";
+      s.src = "./features/nb-fridge-chef.js?v=20261219f";
       s.async = true;
       s.onload = () => {
         waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
@@ -2923,7 +2924,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261219e";
+      s.src = "./features/nb-cheat-rescue.js?v=20261219f";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

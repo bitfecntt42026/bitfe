@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261219e");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261219f");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219e");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219f");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219e")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219f")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219e")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219f")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219e")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219f")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219e")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219f")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219e`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219f`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1793,17 +1793,18 @@
       window._nbActiveComboPayload = { id: activeCombo.id, items: activeCombo.items };
 
       return `
-        <div id="nbSmartCombosSection" class="nb-glass-card nb-specular-edge nb-reveal-3d relative z-10 mb-8 rounded-3xl border border-[#dce2d4] bg-gradient-to-br from-[#fafcf7] via-white to-[#f4f7ee] p-5 sm:p-6">
+        <div id="nbSmartCombosSection" class="nb-glass-card nb-specular-edge nb-reveal-3d relative z-10 mt-12 mb-12 rounded-3xl border border-[#122c20]/10 bg-[#fbfaf6] p-5 sm:p-7">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
-              <h2 class="text-lg sm:text-xl font-bold text-[#234d38] font-heading flex items-center gap-2">
-                ${nbSvg('bowl', 'size-5 text-[#234d38]')}
-                <span>${tr("Combo Bữa Ăn Thông Minh 1 Chạm", "1-Tap Smart Meal Combos", "一键加购智能轻食组合", "1터치 스마트 식단 콤보", "ワンタップ スマートミールセット")}</span>
+              <p class="nb-eyebrow text-[#7c6a46] mb-1">${tr("Tuyển chọn dinh dưỡng · 1 chạm", "Curated Nutrition · 1-Tap", "甄选营养套装 · 一键配齐", "맞춤 영양 큐레이션 · 원터치", "厳選栄養セット・ワンタップ")}</p>
+              <h2 class="nb-editorial-serif text-xl sm:text-2xl font-bold text-[#122c20] flex items-center gap-2">
+                ${nbSvg('bowl', 'size-5 text-[#122c20]')}
+                <span>${tr("Combo Bữa Ăn ", "1-Tap ", "一键加购 ", "1터치 ", "ワンタップ ")}<em class="nb-editorial-italic font-semibold text-[#183929]">${tr("Thông Minh", "Smart Meal Combos", "智能轻食组合", "스마트 식단 콤보", "スマートミールセット")}</em>${tr(" 1 Chạm", "", "", "", "")}</span>
               </h2>
               <p class="text-xs text-[#526348] mt-0.5">${tr("Gợi ý bữa ăn trọn bộ tiện lợi, đủ chất dinh dưỡng và tối ưu chi phí", "Convenient, nutrient-balanced full meal combos", "便捷营养、高性价比的健康轻食套装", "영양 균형과 실속을 모두 갖춘 든든한 세트", "栄養バランスとコスパを両立したお得なセット")}</p>
             </div>
-            <span class="nb-pill-3d hidden md:inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-3 py-1 text-xs font-bold text-[#234d38]">
-              ${nbSvg('leaf', 'size-3.5')} 3D Combo Tray
+            <span class="nb-pill-3d hidden md:inline-flex items-center gap-1 rounded-full bg-[#122c20] border border-[#b6914c]/35 px-3 py-1 text-xs font-semibold text-[#e8d5a8]">
+              ${nbSvg('leaf', 'size-3.5 text-[#d4b572]')} 3D Combo Tray
             </span>
           </div>
 
@@ -1819,8 +1820,8 @@
               `).join("")}
             </div>
             <div class="pointer-events-none absolute inset-x-3 top-2.5 z-10 hidden md:flex items-center justify-between gap-2">
-              <div class="min-w-0 inline-flex items-center gap-1.5 rounded-full bg-[#234d38] px-3 py-1 text-[11px] font-bold text-white shadow-md">
-                <span class="size-2 shrink-0 rounded-full bg-[#86efac] animate-pulse"></span>
+              <div class="min-w-0 inline-flex items-center gap-1.5 rounded-full bg-[#122c20] border border-[#b6914c]/30 px-3 py-1 text-[11px] font-semibold text-[#fbfaf6] shadow-md">
+                <span class="size-1.5 shrink-0 rounded-full bg-[#d4b572]"></span>
                 <span id="nbCombo3dTitle" class="truncate">${activeCombo.title}</span>
               </div>
               ${nbRenderMoodToggleBtn("combo")}
@@ -2385,7 +2386,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219e")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219f")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2504,15 +2505,15 @@
             <div class="relative z-10 w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
               <div class="nb-hero-layer-text nb-intro-morph-text nb-hero-glass-panel p-5 sm:p-8 lg:col-span-7 space-y-4">
                 <div class="flex flex-wrap items-center gap-2">
-                  <div class="inline-flex items-center gap-2 rounded-full border border-[#143324]/15 bg-[#f4f7f1] px-3 py-1 text-[11px] sm:text-xs font-bold text-[#143324]">
+                  <p class="nb-eyebrow text-[#7c6a46] flex items-center gap-2">
                     <span class="nb-hero-live-dot" aria-hidden="true"></span>
-                    <span>${tr("NourishBitfe Organics · Ăn lành, sống vui", "NourishBitfe Organics · Eat well, live bright", "NourishBitfe 有机轻食 · 健康生活", "NourishBitfe 오가닉 · 건강한 매일", "NourishBitfe オーガニック・健やかな毎日")}</span>
-                  </div>
+                    <span>${tr("NourishBitfe Organics · Ăn lành, sống nhẹ", "NourishBitfe Organics · Eat well, live light", "NourishBitfe 有机轻食 · 健康生活", "NourishBitfe 오가닉 · 건강한 매일", "NourishBitfe オーガニック・健やかな毎日")}</span>
+                  </p>
                 </div>
 
-                <h1 class="text-2xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#143324] font-heading leading-[1.12]">
+                <h1 class="text-2xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#122c20] font-heading leading-[1.12]">
                   ${tr("Thực phẩm hữu cơ tươi ngon,", "Fresh organic meals,", "新鲜有机健康轻食，", "신선한 유기농 클린 식단,", "新鮮なオーガニック食で、")}
-                  <span class="nb-editorial-serif italic font-bold block mt-0.5 text-[#1d4732]">${tr("ăn lành, sống vui mỗi ngày", "eat clean, live joyful every day", "健康美味，乐享每一天", "가볍고 즐거운 매일을 시작하세요", "軽やかで楽しい毎日を")}</span>
+                  <em class="nb-editorial-serif nb-editorial-italic font-semibold block mt-0.5 text-[#183929]">${tr("ăn lành, sống vui mỗi ngày", "eat clean, live joyful every day", "健康美味，乐享每一天", "가볍고 즐거운 매일을 시작하세요", "軽やかで楽しい毎日を")}</em>
                 </h1>
 
                 <p class="max-w-xl text-xs sm:text-sm text-[#3c4d35] leading-relaxed">
@@ -2588,27 +2589,27 @@
       </div>
 
       <!-- Khối Tìm kiếm & Thực đơn trượt Morph mượt lên trên Intro Video -->
-      <div id="nbMenuMorphPanel" class="nb-menu-morph-sheet scroll-mt-24">
+      <div id="nbMenuMorphPanel" class="nb-menu-morph-sheet scroll-mt-24 mt-10 sm:mt-14">
       <!-- Dải tiêu đề Thực đơn gọn nhẹ (1 thanh tìm kiếm duy nhất trên Header) -->
       ${nbPageBannerHtml("menu.webp", `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div class="min-w-0">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#d9f99d] px-3 py-0.5 text-[11px] font-bold text-[#143324]">
-              ${nbSvg('leaf', 'size-3.5 shrink-0')}
+            <p class="nb-eyebrow text-[#7c6a46] flex items-center gap-1.5">
+              ${nbSvg('leaf', 'size-3 shrink-0 text-[#b6914c]')}
               <span>${tr("Thực đơn tươi mỗi ngày · Minh bạch Kcal", "Fresh Daily Menu · Transparent Kcal", "每日新鲜轻食 · 透明热量", "매일 신선한 메뉴 · 투명한 칼로리", "毎日新鮮メニュー・明朗カロリー")}</span>
-            </span>
-            <h2 class="mt-1.5 text-lg sm:text-2xl font-extrabold text-[#173727] font-heading tracking-tight">
+            </p>
+            <h2 class="mt-1.5 text-lg sm:text-2xl font-extrabold text-[#122c20] font-heading tracking-tight">
               ${tr("Chọn nhanh món sạch hợp mục tiêu", "Pick clean meals for your goal", "快速挑选符合目标的健康餐", "목표에 맞는 클린 식단 선택", "目標に合うヘルシーメニュー")}
             </h2>
           </div>
           ${nbIsStaffOrSeller() ? "" : `<div class="flex items-center gap-2 shrink-0">
             <button id="nbTopFridgeChefBtn" type="button"
-                    class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-gradient-to-r from-[#16a34a] to-[#ea580c] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:brightness-105 active:scale-95 transition-all cursor-pointer whitespace-nowrap">
-              🍳 <span>${tr("Đầu bếp AI", "AI Chef", "AI 冰箱大厨", "AI 셰프", "AIシェフ")}</span>
+                    class="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#b6914c]/40 bg-[#122c20] px-4 py-1.5 text-xs font-semibold text-[#fbfaf6] shadow-xs hover:bg-[#0c2017] active:scale-95 transition-all cursor-pointer whitespace-nowrap">
+              ${nbSvg('sparkles', 'size-3.5 text-[#d4b572]')} <span>${tr("Đầu bếp AI", "AI Chef", "AI 冰箱大厨", "AI 셰프", "AIシェフ")}</span>
             </button>
           </div>`}
         </div>
-      `, "relative z-10 mb-3.5 px-4 py-3.5 sm:px-6 sm:py-4")}
+      `, "relative z-10 mb-5 px-4 py-4 sm:px-6 sm:py-5")}
 
       <!-- Hàng biểu tượng danh mục tròn màu pastel với hình bên trong -->
       <div class="relative z-10 mb-3 sm:mb-4 flex items-center justify-start sm:justify-center gap-2.5 sm:gap-4 overflow-x-auto pb-2 pt-1 px-1 no-scrollbar">
@@ -2749,7 +2750,7 @@
       <div id="nbPromoBannerBox" class="mt-8">${renderSlimPromoBanner()}</div>
 
       <!-- Hàng cuộn ngang 3 Tab Khám phá & Smart Combos (ẩn/hiện bằng CSS để không phá hủy 3D Tray) -->
-      <div id="nbShopDefaultCarousels" class="mt-8 ${isDefaultView ? '' : 'hidden'}">
+      <div id="nbShopDefaultCarousels" class="mt-12 sm:mt-16 ${isDefaultView ? '' : 'hidden'}">
         ${(() => {
           const sc = nbGetShowcaseData(State.showcaseTab);
           if (!bestSellers.length && !todayDeals.length && !newArrivals.length) return "";
@@ -2759,9 +2760,10 @@
             { id: "new", icon: "sparkles", label: tr("Món mới cập nhật", "Fresh Arrivals", "新品上架", "신메뉴", "新着メニュー") }
           ];
           return `
-            <section id="nbShowcaseCarouselSection" class="nb-reveal-3d relative z-10 mb-8">
-              <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <section id="nbShowcaseCarouselSection" class="nb-reveal-3d relative z-10 mb-12">
+              <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
                 <div class="space-y-2">
+                  <p class="nb-eyebrow text-[#7c6a46] pl-1">${tr("Bộ sưu tập nổi bật", "Featured Showcase", "精选专题展示", "추천 쇼케이스", "ピックアップ")}</p>
                   <div role="tablist" aria-label="${tr("Khám phá thực đơn", "Explore menu", "探索菜单", "메뉴 둘러보기", "メニューを探す")}" class="nb-showcase-tab-rail">
                     ${tabs.map(t => {
                       const active = sc.key === t.id;
@@ -3056,13 +3058,13 @@
           <p class="mt-3 text-center text-xs text-[#526348]">${tr("Hình minh họa & mô hình 3D trực quan; sản phẩm thực tế có thể khác đôi chút.", "Illustrative photo & 3D preview; actual product may vary slightly.", "示意图片与3D模型仅供参考，请以实物为准。", "참고 이미지 및 3D 미리보기이며 실제 상품과 다를 수 있습니다.", "画像および3Dプレビューはイメージです。実物と多少異なる場合があります。")}</p>
         </div>
         <div>
-          <p class="text-xs font-semibold uppercase tracking-widest text-[#648358]">${categoryName(p.category)}</p>
-          <h1 class="nb-editorial-serif mt-2.5 text-3xl font-bold tracking-tight text-[#143324] sm:text-4xl">${pname(p)}</h1>
-       <div class="mt-5 text-2xl font-semibold text-[#234d38]">
-            ${hasOrig ? `<s class="block text-sm font-normal text-[#526348]">${money(crossedPrice)}</s>` : ''}
+          <p class="nb-eyebrow text-[#7c6a46]">${categoryName(p.category)}</p>
+          <h1 class="nb-editorial-serif mt-2.5 text-3xl font-bold tracking-tight text-[#122c20] sm:text-4xl"><em class="nb-editorial-italic font-semibold">${pname(p)}</em></h1>
+       <div class="mt-5 text-2xl font-semibold text-[#b94d1e] tabular-nums">
+            ${hasOrig ? `<s class="block text-sm font-normal text-[#7c6a46] tabular-nums">${money(crossedPrice)}</s>` : ''}
             ${money(sellPrice)}
           </div>
-          ${exp.status === "near" ? `<p class="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-emerald-300 bg-gradient-to-r from-emerald-50 to-amber-50 px-3 py-1 text-xs font-bold text-[#173727]">🌿 ${tr("Giải cứu thực phẩm", "Food Rescue", "临期抢救", "푸드 레스큐", "フードレスキュー")}${exp.discountPct > 0 ? ` -${exp.discountPct}%` : ""}${p.expires_at ? ` · ${tr("HSD:", "Exp:", "保质期:", "유통기한:", "賞味期限:")} ${nbFormatDateDMY(p.expires_at)}` : ""}${exp.daysLeft !== null && exp.daysLeft >= 0 ? ` (${exp.daysLeft} ${tr("ngày", "days", "天", "일", "日")})` : ""}</p>` : ""}
+          ${exp.status === "near" ? `<p class="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#b6914c]/35 bg-[#f8f4ec] px-3 py-1 text-xs font-semibold text-[#183929]">${nbSvg('leaf', 'size-3.5 text-[#7c6a46] shrink-0')} ${tr("Giải cứu thực phẩm", "Food Rescue", "临期抢救", "푸드 레스큐", "フードレスキュー")}${exp.discountPct > 0 ? ` -${exp.discountPct}%` : ""}${p.expires_at ? ` · ${tr("HSD:", "Exp:", "保质期:", "유통기한:", "賞味期限:")} ${nbFormatDateDMY(p.expires_at)}` : ""}${exp.daysLeft !== null && exp.daysLeft >= 0 ? ` (${exp.daysLeft} ${tr("ngày", "days", "天", "일", "日")})` : ""}</p>` : ""}
           ${isExpired ? `<p class="mt-2 inline-block rounded-full border border-red-300 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">${nbSvg('warn')} ${nbT("Sản phẩm đã hết hạn", "Product expired")}</p>` : ""}
           <p class="mt-5 text-sm leading-7 text-[#526348]">${pdesc(p)}</p>
           ${nbDetailExtras(p)}
@@ -5238,7 +5240,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         <article class="nb-card-hover nb-tilt-card ${isFilteredGrid ? 'nb-filter-flip-in' : 'nb-reveal-3d'} group relative w-full min-w-0 rounded-2xl border border-[#e3e7db] bg-white flex flex-col cursor-pointer" style="--nb-idx:${Math.min(idx || 0, 10)}; --nb-stagger:${Math.min(idx || 0, 5)}" data-product-id="${p.id}" data-nb-tilt data-nb-tilt-max="8.5" onclick="openQuickView(${p.id})">
           <div class="nb-tilt-glare-wrap" aria-hidden="true"><div class="nb-tilt-glare"></div></div>
           <div class="nb-tilt-media nb-depth-1 relative block aspect-[4/3]">
-            <div class="nb-tilt-media-crop bg-[#f4f6f0] nb-img-sheen">
+            <div class="nb-tilt-media-crop bg-[#f3f1e8] nb-img-sheen">
               <img src="${imgSrc(p, 'card')}" alt="${pname(p)}" ${idx < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 nb-img-reveal" onload="this.classList.add('nb-img-loaded')" onerror="if(!this.dataset.nbErr){this.dataset.nbErr='1';this.src=NB_PLACEHOLDER_IMG;this.classList.add('nb-img-loaded');}">
               <!-- Hover overlay button -->
               <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
@@ -5293,14 +5295,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
             <!-- 2 viên thuốc nhỏ kcal và đạm -->
             <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
               ${p.calories_kcal !== null ? `
-                <span class="inline-flex items-center gap-1 rounded-full bg-[#fff3e0] px-2 py-0.5 text-[11px] sm:text-xs font-semibold text-[#c2410c] tabular-nums">
-                  <svg class="size-3 text-[#ea580c] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                <span class="inline-flex items-center gap-1 rounded-full border border-[#b6914c]/20 bg-[#f8f4ec] px-2 py-0.5 text-[11px] sm:text-xs font-medium text-[#7c4d25] tabular-nums">
+                  <svg class="size-3 text-[#b94d1e] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
                   ${fmtNum(p.calories_kcal)} kcal
                 </span>
               ` : ''}
               ${p.protein_g !== null ? `
-                <span class="inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-2 py-0.5 text-[11px] sm:text-xs font-semibold text-[#143324] tabular-nums">
-                  <svg class="size-3 text-[#1d4732] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+                <span class="inline-flex items-center gap-1 rounded-full border border-[#122c20]/10 bg-[#f0f3ee] px-2 py-0.5 text-[11px] sm:text-xs font-medium text-[#183929] tabular-nums">
+                  <svg class="size-3 text-[#183929] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
                   ${fmtNum(p.protein_g)}g ${tr("đạm", "pro", "蛋白", "단백", "たんぱく")}
                 </span>
               ` : ''}

@@ -1638,11 +1638,11 @@
         <div class="nb-fc-top-accent" aria-hidden="true"></div>
         <div class="flex items-start justify-between gap-3 mb-4">
           <div class="min-w-0">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#e8f5e9] border border-[#cde0cf] px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#143324] mb-1.5">
-              ${typeof window.nbSvg === "function" ? window.nbSvg("sparkles", "size-3 text-[#c8521f]") : ""}
+            <p class="nb-eyebrow text-[#7c6a46] flex items-center gap-1.5 mb-1.5">
+              ${typeof window.nbSvg === "function" ? window.nbSvg("sparkles", "size-3 text-[#b6914c]") : ""}
               <span>${t5("Bếp Ăn Lành AI", "AI Clean Kitchen", "AI 健康厨房", "AI 클린 키친", "AIヘルシーキッチン")}</span>
-            </span>
-            <h2 class="nb-editorial-serif text-xl sm:text-2xl font-bold text-[#143324] leading-snug">${t5("Đầu Bếp AI Tủ Lạnh · Chụp & Nấu Eat Clean", "AI Fridge-to-Table Chef", "AI 冰箱大厨 · 拍照配菜", "AI 냉장고 셰프 · 재료 맞춤 요리", "AI冷蔵庫シェフ・食材からレシピ提案")}</h2>
+            </p>
+            <h2 class="nb-editorial-serif text-xl sm:text-2xl font-bold text-[#122c20] leading-snug">${t5("Đầu Bếp AI Tủ Lạnh · ", "AI Fridge-to-Table ", "AI 冰箱大厨 · ", "AI 냉장고 셰프 · ", "AI冷蔵庫シェフ・")}<em class="nb-editorial-italic font-semibold text-[#183929]">${t5("Chụp & Nấu Eat Clean", "Chef", "拍照配菜", "재료 맞춤 요리", "食材レシピ")}</em></h2>
             <p class="text-xs text-[#526348] mt-1">${t5("Chụp nguyên liệu vừa mua hoặc chọn nhanh bên dưới để AI gợi ý món hợp TDEE & tránh dị ứng.", "Snap your groceries or tap ingredients below for TDEE & allergen-safe recipes.", "拍照或点选现有食材，AI 即刻匹配热量目标并避开过敏原。", "식재료 사진이나 아래 재료 칩을 선택하면 TDEE·알레르기 맞춤 레시피를 제안합니다.", "食材写真または下のチップからTDEE・アレルゲン対応レシピを提案します。")}</p>
           </div>
           <button type="button" data-fc-action="close" aria-label="${t5("Đóng", "Close", "关闭", "닫기", "閉じる")}" class="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#143324] hover:bg-[#e8f5e9] cursor-pointer"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -1686,7 +1686,7 @@
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="nbFcCustomInput" type="text" value="${M2.escHtml(fcState.customText)}" placeholder="${t5("Gõ thêm nguyên liệu (vd: bông cải xanh, nấm đùi gà...)", "Add extra ingredients (e.g., broccoli, mushrooms...)", "补充其他食材（如：西兰花、杏鲍菇...）", "추가 재료 입력 (예: 브로콜리, 버섯...)", "追加食材を入力（例：ブロッコリー、しめじ）")}" class="min-h-[44px] flex-1 rounded-xl border border-[#dce2d4] bg-white px-3.5 py-2 text-xs text-[#143324] focus:border-[#143324] focus:outline-none">
             <button id="nbFcAnalyzeBtn" type="button" data-fc-action="analyze" ${fcState.loading ? 'disabled aria-busy="true"' : ''} class="nb-card-add-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0">
-              ${typeof window.nbSvg === "function" ? window.nbSvg("sparkles", "size-3.5 text-[#d9f99d]") : ""}
+              ${typeof window.nbSvg === "function" ? window.nbSvg("sparkles", "size-3.5 text-[#d4b572]") : ""}
               <span>${t5("Phân tích & Gợi ý món nấu", "Analyze & Suggest Recipes", "AI 分析并推荐菜谱", "분석 및 레시피 추천", "解析してレシピ提案")}</span>
             </button>
           </div>

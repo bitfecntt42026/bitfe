@@ -25,7 +25,7 @@
   <meta name="twitter:title" content="NourishBitfe Organics — Thực phẩm sạch, ăn lành mỗi ngày">
   <meta name="twitter:description" content="Thực đơn eat clean tươi ngon chuẩn hữu cơ, minh bạch dinh dưỡng Kcal & Protein, công cụ tính BMI/TDEE, giao nhanh 2 giờ tận nơi.">
   <meta name="twitter:image" content="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=1200&h=630&q=85">
-  <meta name="theme-color" content="#234d38">
+  <meta name="theme-color" content="#122c20">
   <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
   <link rel="preconnect" href="https://ezerqiqwaxmnifvqvlul.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261219e">
+  <link rel="stylesheet" href="./assets/tailwind.min.css?v=20261219f">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="importmap">
     {
@@ -43,14 +43,14 @@
       }
     }
   </script>
-  <link rel="stylesheet" href="./3d-effects.css?v=20261219e">
-  <script defer src="./app-core.js?v=20261219e"></script>
+  <link rel="stylesheet" href="./3d-effects.css?v=20261219f">
+  <script defer src="./app-core.js?v=20261219f"></script>
   <!-- food-3d-viewer.js (317 KB) is lazy-loaded on demand via window.nbEnsure3dViewer() -->
-  <script defer src="./3d-engine.js?v=20261219e"></script>
+  <script defer src="./3d-engine.js?v=20261219f"></script>
   <!-- [M2 Features] Consolidated architecture (nb-nutrition-ai.js & nb-checkout-flow.js lazy-loaded on demand) -->
-  <link rel="stylesheet" href="./features/nb-features.css?v=20261219e">
-  <script defer src="./features/nb-core.js?v=20261219e"></script>
-  <script defer src="./features/nb-shop-ux.js?v=20261219e"></script>
+  <link rel="stylesheet" href="./features/nb-features.css?v=20261219f">
+  <script defer src="./features/nb-core.js?v=20261219f"></script>
+  <script defer src="./features/nb-shop-ux.js?v=20261219f"></script>
   <style>
     /* BẢNG 10 MÀU CHUẨN ĐỒNG NHẤT CỦA NOURISHBITFE */
     :root {
@@ -432,7 +432,7 @@
 <body class="flex min-h-dvh w-full flex-col text-[#30382e]">
 
   <!-- Thanh chỉ báo tiến trình cuộn trang -->
-  <div id="nbScrollProgress" class="fixed top-0 left-0 z-50 h-[2.5px] bg-gradient-to-r from-[#234d38] via-[#ea580c] to-[#234d38]" style="width:100%;transform:scaleX(0);transform-origin:left center;will-change:transform"></div>
+  <div id="nbScrollProgress" class="fixed top-0 left-0 z-50 h-[2px] bg-gradient-to-r from-[#122c20] via-[#b6914c] to-[#122c20]" style="width:100%;transform:scaleX(0);transform-origin:left center"></div>
 
   <!-- HEADER -->
   <header
@@ -464,7 +464,7 @@
             <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
           </svg>
         </span>
-        <span class="font-heading text-sm font-extrabold tracking-tight text-[#143324] sm:text-xl truncate">NourishBitfe <span class="nb-editorial-serif italic font-semibold text-[#3f6246] hidden sm:inline">Organics</span></span>
+        <span class="font-heading text-sm font-extrabold tracking-tight text-[#122c20] sm:text-xl truncate">NourishBitfe <em class="nb-editorial-serif italic font-semibold text-[#7c6a46] hidden sm:inline">Organics</em></span>
       </a>
 
       <!-- Ô tìm kiếm trên Header (giữa logo và cụm nút ngôn ngữ/giỏ hàng, xuống dòng riêng rộng 100% trên điện thoại) -->
@@ -506,7 +506,7 @@
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
           </svg>
           <span id="headerCartCount"
-            class="flex size-4 sm:size-5 items-center justify-center rounded-full bg-[#ea580c] text-[10px] sm:text-xs font-bold text-white shadow-xs tabular-nums">0</span>
+            class="flex size-4 sm:size-5 items-center justify-center rounded-full bg-[#b94d1e] text-[10px] sm:text-xs font-bold text-white shadow-xs tabular-nums">0</span>
         </button>
       </div>
 
@@ -525,7 +525,7 @@
   <div id="nbToastContainer" style="top: 134px;" class="fixed right-4 sm:right-6 z-50 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2rem)] sm:max-w-sm"></div>
 
   <footer
-    class="nb-footer-3d relative overflow-hidden border-t border-[#d9f99d]/20 bg-[#0e2218]/[0.96] text-[#e6efe8] px-6 pt-12 pb-40 sm:pb-14 sm:px-8 lg:px-16 mt-16">
+    class="nb-footer-3d relative overflow-hidden border-t border-[#b6914c]/30 bg-[#0d2218] text-[#e8ece7] px-6 pt-16 pb-40 sm:pb-16 sm:px-8 lg:px-16 mt-20">
     <!-- Họa tiết lá xanh nhạt nền footer -->
     <svg class="pointer-events-none select-none absolute -left-8 -bottom-8 size-44 text-[#d9f99d] opacity-10"
       viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
@@ -540,11 +540,12 @@
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
         <!-- Brand & Slogan -->
         <div class="space-y-3">
+          <p class="nb-eyebrow text-[#d4b572]" data-vi="Bộ sưu tập hữu cơ · Từ 2026" data-en="Organic Atelier · Est. 2026" data-zh="有机甄选工坊 · 2026" data-ko="오가닉 아뜰리에 · 2026" data-ja="オーガニックアトリエ · 2026">Bộ sưu tập hữu cơ · Từ 2026</p>
           <div class="flex items-center gap-2.5 text-xl font-bold font-heading text-white">
-            <span class="flex size-9 items-center justify-center rounded-xl bg-[#1a3f2d] text-[#d9f99d] border border-[#d9f99d]/30">
-              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            <span class="flex size-9 items-center justify-center rounded-xl bg-[#183929] text-[#d4b572] border border-[#b6914c]/35">
+              <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
             </span>
-            <span>NourishBitfe <span class="nb-editorial-serif italic font-semibold text-[#d9f99d]">Organics</span></span>
+            <span>NourishBitfe <em class="nb-editorial-serif italic font-semibold text-[#d4b572]">Organics</em></span>
           </div>
           <p id="footerSlogan" class="text-sm text-[#e6efe8] leading-relaxed" data-vi="Ăn lành. Sống nhẹ. Mỗi ngày." data-en="Good food. Light living. Every day." data-zh="安心轻食，活力每一天。" data-ko="건강한 한 끼. 가벼운 일상. 매일 함께합니다." data-ja="健やかな食事。軽やかな毎日。いつもあなたのそばに。">Ăn lành. Sống nhẹ. Mỗi ngày.</p>
           <div class="pt-2 text-xs text-[#d6e5da] space-y-1.5">
@@ -561,7 +562,7 @@
 
         <!-- Liên hệ & Mạng xã hội -->
         <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-[#d9f99d] font-heading mb-3" data-vi="Kết nối & Hỗ trợ" data-en="Connect & Support" data-zh="联系与客服" data-ko="고객 지원 & 소통" data-ja="サポート＆コミュニティ">Kết nối & Hỗ trợ</h3>
+          <h3 class="nb-eyebrow text-[#d4b572] mb-3.5" data-vi="Kết nối & Hỗ trợ" data-en="Connect & Support" data-zh="联系与客服" data-ko="고객 지원 & 소통" data-ja="サポート＆コミュニティ">Kết nối & Hỗ trợ</h3>
           <ul class="space-y-2.5 text-xs text-[#e6efe8]">
             <li>
               <a href="https://zalo.me" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-[#e6efe8] hover:text-[#d9f99d] hover:underline">
@@ -588,7 +589,7 @@
 
         <!-- Khám phá cửa hàng -->
         <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-[#d9f99d] font-heading mb-3" data-vi="Khám phá" data-en="Explore" data-zh="探索商城" data-ko="메뉴 둘러보기" data-ja="メニュー探索">Khám phá</h3>
+          <h3 class="nb-eyebrow text-[#d4b572] mb-3.5" data-vi="Khám phá" data-en="Explore" data-zh="探索商城" data-ko="메뉴 둘러보기" data-ja="メニュー探索">Khám phá</h3>
           <ul class="space-y-2 text-xs text-[#e6efe8]">
             <li><a href="#/" onclick="event.preventDefault(); navigate('shop')" class="text-[#e6efe8] hover:underline hover:text-[#d9f99d]" data-vi="Khám phá thực đơn" data-en="Explore menu" data-zh="精选菜单" data-ko="추천 식단 메뉴" data-ja="おすすめメニュー">Khám phá thực đơn</a></li>
             <li><a href="#/cart" onclick="event.preventDefault(); navigate('cart')" class="text-[#e6efe8] hover:underline hover:text-[#d9f99d]" data-vi="Giỏ hàng của bạn" data-en="Your shopping bag" data-zh="购物车" data-ko="나의 장바구니" data-ja="ショッピングカート">Giỏ hàng của bạn</a></li>
@@ -601,7 +602,7 @@
 
         <!-- Cam kết chất lượng -->
         <div>
-          <h3 class="text-sm font-bold uppercase tracking-wider text-[#d9f99d] font-heading mb-3" data-vi="Cam kết chất lượng" data-en="Our Promise" data-zh="品质承诺" data-ko="품질 보증 약속" data-ja="安心・安全の品質へのこだわり">Cam kết chất lượng</h3>
+          <h3 class="nb-eyebrow text-[#d4b572] mb-3.5" data-vi="Cam kết chất lượng" data-en="Our Promise" data-zh="品质承诺" data-ko="품질 보증 약속" data-ja="安心・安全の品質へのこだわり">Cam kết chất lượng</h3>
           <div class="space-y-2 text-xs text-[#e6efe8]">
             <p class="flex items-start gap-2">
               <svg class="size-4 text-[#d9f99d] shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>

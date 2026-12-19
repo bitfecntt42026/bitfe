@@ -882,3 +882,31 @@
   - Fallback không WebGL (`Page.enable` + chặn `getContext("webgl")`): `#nbCombo3dStage` nhận đúng class `nb-combo-fallback-2d` (`hasFallback: true`, `hasReady: false`).
   - **`0` Console error, `0` Page error, `0` Network error**.
 - **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo bảo mật.
+
+---
+
+## CHẶNG 37 (`?v=20261219f`, 19/12/2026) — Quiet Luxury Organic Polish
+
+### 1. Các nâng cấp CSS, Markup & sửa lỗi tương phản đã thực hiện
+1. **Hệ thống màu, typography & bề mặt Quiet Luxury Boutique Organic (`3d-effects.css`, `features/nb-features.css`):**
+   - Bổ sung block `Chặng 37` trong `3d-effects.css` (+605 dòng ban đầu) và đồng bộ token trong `features/nb-features.css` với bảng màu mới: `#fbfaf6`, `#f5f3ec`, `#f3f1e8`, `#122c20`, `#183929`, `#0c2017`, `#0d2218`, `#b6914c`, `#b94d1e`, `#7c6a46`.
+   - Hoàn thiện typography biên tập (`.nb-editorial-serif em`, `.nb-editorial-italic`, `.nb-eyebrow`, `.nb-eyebrow--light`, `tabular-nums`), khung ảnh sản phẩm chuẩn gallery (`#f3f1e8` + inset hairline + hover `450ms scale(1.035)`), nền studio radial ấm cho `#nbCombo3dStage`, header nền ngà đặc với đường chỉ champagne → pine, footer rừng đêm sâu (`#0d2218`) với viền trên champagne gold, và đồng bộ bề mặt warm ivory cho Quick View / Detail / AI Chef / QR Passport / Cart.
+   - Giữ vững các bất biến: `0` `backdrop-filter: blur` hoạt động, `0` `will-change` tĩnh, không đặt `overflow: hidden` trên `.nb-tilt-card`, bảo toàn `transform: none` cho VietQR.
+2. **Nâng cấp Markup & đồng bộ cache-bust `?v=20261219e` → `?v=20261219f` (`index.html`, `app-core.js`, `features/nb-shop-ux.js`, `features/nb-fridge-chef.js`, `features/nb-trace-qr.js`, `food-3d-viewer.js`):**
+   - `index.html` (7 refs): `theme-color #122c20`, thanh tiến trình cuộn champagne → pine (bỏ `will-change` tĩnh), chữ *Organics* nghiêng `<em>`, badge giỏ hàng `#b94d1e`, footer `#0d2218` viền hairline champagne với `.nb-eyebrow` đủ 5 ngôn ngữ (`data-vi/en/zh/ko/ja`).
+   - `app-core.js` (8 refs): `.nb-eyebrow` & Playfair `<em>` trên Hero H1, Menu, Smart Combo fallback & Showcase, Detail; nút Đầu bếp AI deep pine / champagne; khung ảnh thẻ `#f3f1e8` kèm macro pills warm-parchment/sage (giữ `tabular-nums`); giá Detail `#b94d1e` & khoảng cách section thoáng hơn.
+   - `features/nb-shop-ux.js` (3 refs): override Smart Combo với `.nb-eyebrow`, tiêu đề Playfair `<em>`, badge & chấm chỉ báo champagne / deep-pine.
+   - `features/nb-fridge-chef.js` & `features/nb-trace-qr.js`: `.nb-eyebrow`, tiêu đề Playfair `<em>`, icon sparkles champagne, badge mã lô `#091811/#d4b572`.
+   - `food-3d-viewer.js`: chỉ nâng `media-manifest.json?v=20261219f` (giữ nguyên toàn bộ 12 `.glb` và `populateComboItems` của Chặng 36).
+3. **Vòng 1 → Vòng 2 sửa lỗi cầu nối Tailwind & tương phản (`3d-effects.css`, +49 dòng):**
+   - Round 1 QA phát hiện các class màu Tailwind arbitrary chưa được biên dịch sẵn trong `assets/tailwind.min.css` gây lỗi tương phản tối-trên-tối (nút *Đầu bếp AI* ở Hero, icon cạnh tiêu đề *Combo Bữa Ăn Thông Minh 1 Chạm*, badge *3D Combo Tray*, nhãn *Combo Giảm Cân Nhẹ Bụng* trong `#nbCombo3dStage`).
+   - Đã bổ sung đầy đủ utility bridges còn thiếu trong `3d-effects.css` (26 class arbitrary + 10 bridge warm/sage bổ sung gồm `text-[#fbfaf6]`, `text-[#e8d5a8]`, `text-[#d4b572]`, `text-[#c5d1bc]`, `text-[#e8ece7]`, `text-[#1d4732]`, `text-[#4f7258]`, `text-[#7c4d25]`, `bg-[#d4b572]`, `bg-[#091811]/70`, `border-[#b6914c]/35`, `border-[#143324]/10`, `border-[#143324]/45`, `border-[#234d38]/35`, `border-[#e2e7dc]`, biến thể hover/focus, nền warm/sage và gradient stops `from-[#122c20]`, `via-[#b6914c]`, `to-[#122c20]`). Kiểm toán lại 6 file: `Missing (0): []`.
+
+### 2. Kết quả Kiểm tra Thực tế (Round 2 — Desktop `1440×900` WebGL & Mobile `390×844`)
+- **Cú pháp, QA & Bất biến:** `node --check` PASS trên toàn bộ file JS đang dùng (`app-core.js`, `food-3d-viewer.js`, `features/*.js`); `node scripts/qa-check.mjs` **PASS 27/27** (`?v=20261219f` đồng bộ, `i18n zh/ko/ja = 1,396` khóa, `0` `console.log` thừa, `21` media assets OK); `0` `backdrop-filter: blur` hoạt động trong `3d-effects.css`, `0` `will-change` tĩnh, `0` `PMREMGenerator` chủ động, `0` chuỗi `20261219e` còn sót.
+- **Trình duyệt Chrome WebGL (Round 2, server tạm cổng `8770` đã tắt):**
+  - **`0` Console error, `0` Page error, `0` Network `>= 400`**.
+  - Mobile `390×844`: tràn ngang **`0px`** trên Hero, Product Grid, Smart Combo, Cart (Desktop: `-15px`).
+  - Smart Combo 3D: `nb-combo-3d-ready=true`, `fallback=false`, tải thật HTTP `200` các model `product-1.glb`, `product-2.glb`, `product-6.glb`.
+  - Xác nhận trực quan trên Desktop (Hero, Product Grid, Smart Combo 3D, Quick View 3D, `#/detail/1`, AI Chef `#nbFridgeChefModal`, `#/cart`, Footer) và Mobile (Hero, Grid, Smart Combo, Cart): tương phản ivory/champagne trên nền deep-pine sắc nét ở mọi nút và badge, wordmark *Organics* & `.nb-eyebrow` màu `#d4b572` nổi bật ở footer, bề mặt warm ivory đồng nhất.
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo lints/bảo mật.

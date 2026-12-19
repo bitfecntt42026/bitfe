@@ -383,14 +383,14 @@
             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
           <div class="pr-10">
-            <span class="inline-flex items-center gap-1.5 rounded-full border border-[#d9f99d]/35 bg-white/10 px-3 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#d9f99d]">
-              <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            <p class="nb-eyebrow text-[#d4b572] flex items-center gap-1.5">
+              <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
               <span>${tr5("Hộ chiếu thực phẩm sạch Bitfe", "Bitfe Clean Food Passport", "Bitfe 洁净食品溯源护照", "Bitfe 클린 푸드 패스포트", "Bitfe クリーンフードパスポート")}</span>
-            </span>
-            <h2 class="nb-editorial-serif mt-2.5 text-xl sm:text-2xl font-bold text-white leading-snug">${nameTxt}</h2>
-            <p class="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-[#0a1d13]/60 border border-white/15 px-2.5 py-0.5 text-[11px] font-mono text-[#e6efe8]">
+            </p>
+            <h2 class="nb-editorial-serif mt-2 text-xl sm:text-2xl font-bold text-white leading-snug"><em class="nb-editorial-italic font-semibold">${nameTxt}</em></h2>
+            <p class="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-[#091811]/70 border border-[#b6914c]/25 px-2.5 py-0.5 text-[11px] font-mono tabular-nums text-[#e8ece7]">
               <span>${tr5("Mã lô:", "Batch ID:", "批次号：", "로트 번호:", "ロット番号：")}</span>
-              <b class="text-[#d9f99d]">${escHtml(lotCode)}</b>
+              <b class="text-[#d4b572]">${escHtml(lotCode)}</b>
             </p>
           </div>
         </div>
