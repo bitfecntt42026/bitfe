@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261219d");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261219e");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219d");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219e");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219d")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219e")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219d")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219e")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219d")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219e")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219d")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219e")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219d`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219e`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2385,7 +2385,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219d")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219e")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {

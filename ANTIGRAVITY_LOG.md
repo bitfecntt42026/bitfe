@@ -858,3 +858,27 @@
   - Ghi chú kịch bản cũ: `comboTest`/`cartCheck` trong `e2e_stage33.mjs` dò selector cũ `nbM2AddCombo` nên đã kiểm chứng thêm bằng `snap_stage35.mjs final` với selector thật `[onclick*="nbAddPlan"]` (thêm đủ 3 món vào giỏ, xác nhận trực quan trên `s35-final-desktop-cart.png`).
   - **`0` Console error, `0` Page error, `0` Network error**.
 - **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `get_advisors(security)` = `0` cảnh báo.
+
+---
+
+## CHẶNG 36 (`?v=20261219e`, 19/12/2026) — Đồng nhất 100% model `.glb` thật trên khay Smart Combo 3D
+
+### 1. Các thay đổi chính đã thực hiện
+1. **Nâng cấp `populateComboItems(session, items)` sang `buildFoodOrGLB` (`food-3d-viewer.js`):**
+   - Thay hoàn toàn việc gọi trực tiếp `buildProceduralFood(THREE, prod, ...)` bằng `await buildFoodOrGLB(THREE, prod, { lightGlass: true })`, tải song song tối đa 3 model `.glb` thật (`assets/models/product-1..12.glb` theo `assets/media-manifest.json`, tự động fallback về `buildProceduralFood` nếu thiếu `.glb` hoặc lỗi tải).
+   - **Chống race-condition & rò rỉ GPU:** Bổ sung bộ đếm thế hệ `_comboGen` và cờ `_comboLoading` (bao gồm cả khi `unmountComboTray` và chống tải trùng trong `setComboTray`). Giữ nguyên model cũ trên khay cho đến khi bộ mới tải xong để không nhấp nháy trống khay; nếu `session.destroyed || !session.itemsRoot || session._comboGen !== gen` thì gọi `disposeObject3D` hủy sạch model dư thừa và `return` ngay.
+   - **Chuẩn hóa kích thước & vị trí theo `Box3`:** Đo lại kích thước thật từng model sau khi tải, tính tỷ lệ phù hợp giữa món thấp/rộng (tô/đĩa, `targetRadius: 0.54–0.56`, giới hạn chiều cao `<= 1.06`) và món cao/hẹp (chai/hũ/túi, chiều cao mục tiêu `1.16`, bán kính ngang `<= 0.48`), căn tâm `X/Z` và đặt đáy khít mặt đan mây (`TRAY_SURFACE_Y = 0.132`, mặt trên khay `0.130`). Bố trí lại 3 slot tam giác cân đối (`(-1.16, 0.02)`, `(0.0, -0.32)`, `(1.16, 0.02)`) để khoảng cách tâm `>= 1.21` không chạm/đè nhau khi xoay 360°, giữ hiệu ứng `dropAnim` đàn hồi không lún khay (đáy nảy `targetY - 0.006`, dao động `bob` `>= 0` biên độ `0.005`), ánh sáng `morning`/`golden`, `comboSteam` và truyền `causticUniforms`/`mixer` lên `holder.userData`.
+2. **Rà soát caller `buildProceduralFood` (`food-3d-viewer.js`):**
+   - `populateComboItems` là nơi duy nhất ngoài `buildFoodOrGLB` gọi trực tiếp `buildProceduralFood`. Khu vực `mountHeroShowcase` (Hero 3D cũ) không còn được mount trên giao diện Stage 34–36 (`#nbHero3dCanvas` không tồn tại trong `index.html`/`app-core.js`) và dùng `buildSaladBowlModel`/`buildBottleModel` gắn vật lý chất lỏng `liquidRig`, nên giữ nguyên để tránh chỉnh thừa.
+3. **Đồng bộ cache-bust `?v=20261219d` → `?v=20261219e`** tại `index.html` (7 vị trí), `app-core.js` (8 vị trí), `features/nb-shop-ux.js` (3 vị trí) và `food-3d-viewer.js` (`media-manifest.json`).
+
+### 2. Kết quả Kiểm tra Thực tế (Desktop `1440×900` WebGL & Mobile `390×844`)
+- **Cú pháp, QA & Bất biến:** `node --check food-3d-viewer.js app-core.js features/nb-shop-ux.js` PASS; `node scripts/qa-check.mjs` **PASS 27/27** (`?v=20261219e`, `1396` khóa `zh/ko/ja`, `0` mojibake, `0` `console.log` thừa); `0` `backdrop-filter: blur` hoạt động, `0` `will-change` tĩnh, `0` `PMREMGenerator` chủ động (giữ `getLightweightStudioEnvTex(THREE)` 64×32).
+- **Trình duyệt Chrome WebGL (`verify_stage36.mjs`, `s36-local-*.png`):**
+  - Đã tải thực tế đủ 8 file `.glb` của 3 combo (`product-1.glb`, `product-2.glb`, `product-3.glb`, `product-4.glb`, `product-5.glb`, `product-6.glb`, `product-8.glb`, `product-9.glb`, tất cả HTTP `200`, `28` request GLB gồm cả stress-test).
+  - Xác nhận trực quan cả 3 Combo (*Giảm Cân Nhẹ Bụng*, *Tăng Cơ Giàu Đạm*, *Bữa Sáng & Văn Phòng*), góc xoay kéo 360°, chế độ **Nắng chiều** (`golden`), và đối chiếu cạnh nhau với Quick View 3D của `product-1.glb` (`Quinoa bowl`): đúng 100% cùng model thật, ngồi khít mặt khay mây, không lơ lửng, không lún khay, không va chạm.
+  - Stress-test đổi nhanh 6 lần liên tiếp (mỗi 50ms) kết thúc tại `combo_lowcal`: chỉ hiển thị đúng **3 model** trên khay, không bị chồng 6–9 model.
+  - Mobile `390×844`: `overflow = 0px`, `#nbComboMobilePreview` hiển thị `3/3` ảnh nét (`previewBroken = 0`).
+  - Fallback không WebGL (`Page.enable` + chặn `getContext("webgl")`): `#nbCombo3dStage` nhận đúng class `nb-combo-fallback-2d` (`hasFallback: true`, `hasReady: false`).
+  - **`0` Console error, `0` Page error, `0` Network error**.
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo bảo mật.

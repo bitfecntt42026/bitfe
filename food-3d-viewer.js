@@ -260,7 +260,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261219d")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261219e")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -839,6 +839,8 @@
     const s = _causticsSession;
     _causticsSession = null;
     s.destroyed = true;
+    s._comboGen = (s._comboGen || 0) + 1;
+    s._comboLoading = false;
     if (s.rafId) cancelAnimationFrame(s.rafId);
     if (s.io) s.io.disconnect();
     if (s.ro) s.ro.disconnect();
@@ -6047,6 +6049,8 @@
     const s = _heroSession;
     _heroSession = null;
     s.destroyed = true;
+    s._comboGen = (s._comboGen || 0) + 1;
+    s._comboLoading = false;
 
     if (s.rafId) cancelAnimationFrame(s.rafId);
     if (s.io) s.io.disconnect();
@@ -6695,6 +6699,8 @@
     const s = _comboSession;
     _comboSession = null;
     s.destroyed = true;
+    s._comboGen = (s._comboGen || 0) + 1;
+    s._comboLoading = false;
     if (s.rafId) cancelAnimationFrame(s.rafId);
     if (s.io) s.io.disconnect();
     if (s.ro) s.ro.disconnect();
@@ -6710,11 +6716,42 @@
     if (s.renderer) { try { s.renderer.dispose(); } catch (_) {} }
   }
 
-  function populateComboItems(session, items) {
+  async function populateComboItems(session, items) {
     if (!session || session.destroyed || !session.THREE || !session.itemsRoot) return;
     const THREE = session.THREE;
+    const gen = (session._comboGen = (session._comboGen || 0) + 1);
+    session._comboLoading = true;
 
-    // Dispose old combo models cleanly
+    const list = Array.isArray(items) && items.length ? items.slice(0, 3) : [];
+    const reduced = prefersReducedMotion();
+
+    // Load up to 3 real product .glb models in parallel (fallback to buildProceduralFood automatically)
+    // Keep current tray items visible while loading so swapping combos never flashes empty.
+    const loadedResults = await Promise.all(
+      list.map(async (prod) => {
+        try {
+          const model = await buildFoodOrGLB(THREE, prod, { lightGlass: true });
+          return { prod, model };
+        } catch (_) {
+          try {
+            return { prod, model: buildProceduralFood(THREE, prod, { lightGlass: true }) };
+          } catch (__) {
+            return { prod, model: null };
+          }
+        }
+      })
+    );
+
+    // Anti race-condition & GPU leak guard: discard stale async results immediately
+    if (session.destroyed || !session.itemsRoot || session._comboGen !== gen) {
+      loadedResults.forEach((entry) => {
+        if (entry && entry.model) disposeObject3D(entry.model);
+      });
+      return;
+    }
+    session._comboLoading = false;
+
+    // Dispose old combo models cleanly right before mounting the new ones
     while (session.itemsRoot.children.length) {
       const child = session.itemsRoot.children[0];
       session.itemsRoot.remove(child);
@@ -6722,39 +6759,71 @@
     }
     session.dropAnim = [];
 
+    // Oval rattan base inner radius: X=1.865, Z=1.199, top surface Y=0.130.
+    // Spaced triangle gives >= 1.24 center distance so bowls (radius ~0.55) never collide on 360° spin.
+    const TRAY_SURFACE_Y = 0.132;
     const slots = [
-      { x: -1.02, z: 0.14, scale: 0.62, rotY: 0.24 },
-      { x: 0.02, z: -0.18, scale: 0.64, rotY: -0.12 },
-      { x: 1.04, z: 0.14, scale: 0.62, rotY: -0.28 }
+      { x: -1.16, z: 0.02, targetRadius: 0.54, rotY: 0.24 },
+      { x: 0.0, z: -0.32, targetRadius: 0.56, rotY: -0.08 },
+      { x: 1.16, z: 0.02, targetRadius: 0.54, rotY: -0.26 }
     ];
 
-    const list = Array.isArray(items) && items.length ? items.slice(0, 3) : [];
-    const reduced = prefersReducedMotion();
-
-    list.forEach((prod, idx) => {
+    loadedResults.forEach(({ prod, model }, idx) => {
+      if (!model) return;
       const slot = slots[idx] || slots[0];
-      const model = buildProceduralFood(THREE, prod, { lightGlass: true });
       const cls = classifyFood(prod);
-      const scaleMul =
-        cls.type === "bottle" || cls.type === "pouch" || cls.type === "canister"
-          ? 0.56
-          : cls.type === "jar"
-          ? 0.62
-          : slot.scale;
-      model.scale.setScalar(scaleMul);
 
-      const targetY = 0.14;
-      const startY = reduced ? targetY : targetY + 0.48;
-      model.position.set(slot.x, startY, slot.z);
-      model.rotation.y = slot.rotY;
-      session.itemsRoot.add(model);
+      model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+
+      const horizMax = Math.max(size.x, size.z, 0.001);
+      const vertMax = Math.max(size.y, 0.001);
+      const isTallItem =
+        cls.type === "bottle" ||
+        cls.type === "pouch" ||
+        cls.type === "canister" ||
+        vertMax > horizMax * 1.25;
+
+      // Normalize footprint cleanly onto the tray: bowls sit wide & grounded; tall bottles balance height vs width
+      let fitScale = (slot.targetRadius * 2.0) / horizMax;
+      if (isTallItem) {
+        const targetHeight = 1.16;
+        fitScale = Math.min(targetHeight / vertMax, (0.48 * 2.0) / horizMax);
+      } else {
+        // Slightly temper ultra-tall non-bottle items (e.g. jars/boxes) so they stay proportional to bowls
+        fitScale = Math.min(fitScale, 1.06 / vertMax);
+      }
+
+      model.scale.setScalar(fitScale);
+      model.position.set(
+        -center.x * fitScale,
+        -box.min.y * fitScale,
+        -center.z * fitScale
+      );
+
+      const holder = new THREE.Group();
+      holder.add(model);
+      if (model.userData) {
+        if (model.userData.causticUniforms) holder.userData.causticUniforms = model.userData.causticUniforms;
+        if (model.userData.mixer) holder.userData.mixer = model.userData.mixer;
+      }
+
+      const targetY = TRAY_SURFACE_Y;
+      const startY = reduced ? targetY : targetY + 0.44;
+      holder.position.set(slot.x, startY, slot.z);
+      holder.rotation.y = slot.rotY;
+      session.itemsRoot.add(holder);
 
       session.dropAnim.push({
-        mesh: model,
+        mesh: holder,
         targetY,
         curY: startY,
         velY: 0,
-        delay: reduced ? 0 : idx * 0.07,
+        delay: reduced ? 0 : idx * 0.065,
         elapsed: 0,
         baseRotY: slot.rotY,
         phase: idx * 1.9
@@ -6769,11 +6838,15 @@
       session.comboSteam.group.visible = !!session.hasWarmCombo;
     }
     session.trayPulseVel = 0.12;
+    if (session.renderOnce) session.renderOnce();
+    if (session.startLoop) session.startLoop();
   }
 
   function setComboTray(comboId, items) {
     if (!_comboSession || _comboSession.destroyed) return;
-    if (_comboSession.activeComboId === comboId && _comboSession.dropAnim && _comboSession.dropAnim.length) return;
+    const alreadyLoadedOrLoading =
+      (_comboSession.dropAnim && _comboSession.dropAnim.length) || _comboSession._comboLoading;
+    if (_comboSession.activeComboId === comboId && alreadyLoadedOrLoading) return;
     _comboSession.activeComboId = comboId;
     if (_comboSession.ready) {
       populateComboItems(_comboSession, items);
@@ -7029,12 +7102,12 @@
               a.velY += force * dt;
               a.velY *= Math.pow(0.035, dt);
               a.curY += a.velY * dt;
-              if (a.curY < a.targetY - 0.035) {
-                a.curY = a.targetY - 0.035;
-                a.velY = Math.abs(a.velY) * 0.34;
+              if (a.curY < a.targetY - 0.006) {
+                a.curY = a.targetY - 0.006;
+                a.velY = Math.abs(a.velY) * 0.3;
               }
             }
-            const bob = reduced ? 0 : Math.sin(elapsed * 1.4 + a.phase) * 0.02;
+            const bob = reduced ? 0 : (Math.sin(elapsed * 1.4 + a.phase) * 0.5 + 0.5) * 0.005;
             a.mesh.position.y = a.curY + bob;
             if (!reduced) a.mesh.rotation.y = a.baseRotY + Math.sin(elapsed * 0.65 + a.phase) * 0.14;
           }
@@ -7128,6 +7201,8 @@
     const s = _qvActive;
     _qvActive = null;
     s.destroyed = true;
+    s._comboGen = (s._comboGen || 0) + 1;
+    s._comboLoading = false;
 
     if (s.rafId) cancelAnimationFrame(s.rafId);
     if (s.ro) s.ro.disconnect();
