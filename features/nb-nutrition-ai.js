@@ -1976,7 +1976,7 @@
     const quickChips = vs.isFallback
       ? `<div class="mt-2 flex flex-wrap gap-1.5">
           ${[
-            ["meals", "Món chính", "Meals", "主食", "식사", "主食"],
+            ["meals", "Món nấu chín", "Meals", "主食", "식사", "主食"],
             ["snacks", "Ăn nhẹ", "Snacks", "轻食零食", "간식", "スナック"],
             ["supplements", "Bổ sung", "Supplements", "营养补剂", "보충제", "サプリ"],
             ["ingredients", "Nguyên liệu", "Ingredients", "有机原料", "식재료", "食材"]

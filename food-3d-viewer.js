@@ -260,7 +260,7 @@
   function loadMediaManifest() {
     if (_manifestCache) return Promise.resolve(_manifestCache);
     if (!_manifestPromise) {
-      _manifestPromise = fetch("./assets/media-manifest.json?v=20261219a")
+      _manifestPromise = fetch("./assets/media-manifest.json?v=20261219b")
         .then((r) => (r && r.ok ? r.json() : {}))
         .catch(() => ({}))
         .then((data) => {
@@ -7871,7 +7871,9 @@
       console.warn("[NBFood3D] QuickView 3D init error:", err && err.message ? err.message : err);
       try {
         if (containerEl) {
-          const fallbackUrl = product && (product.image_url || product.img) ? (product.image_url || product.img) : "./assets/bg/farm-meadow-bg.webp";
+          const rawUrl = product && (product.image_url || product.img) ? String(product.image_url || product.img).trim() : "";
+          const safeUrl = /^(https?:\/\/|\.\/|\/|data:image\/)/i.test(rawUrl) ? rawUrl : "./assets/bg/farm-meadow-bg.webp";
+          const fallbackUrl = safeUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
           const fallbackMsg = t5(
             "Hiển thị ảnh 2D (không thể khởi tạo mô hình 3D trên thiết bị này).",
             "Showing 2D photo (3D model could not be initialized on this device).",

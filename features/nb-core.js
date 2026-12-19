@@ -69,13 +69,18 @@
 
     function fuzzyTokenMatch(hayNorm, hayWords, tokenNorm) {
       if (!tokenNorm) return true;
+      const words = Array.isArray(hayWords) && hayWords.length ? hayWords : (hayNorm ? hayNorm.split(/\s+/).filter(Boolean) : []);
+      if (tokenNorm.length <= 2) {
+        return words.includes(tokenNorm);
+      }
+      if (tokenNorm.length === 3) {
+        return words.some(w => w.startsWith(tokenNorm));
+      }
       if (hayNorm.includes(tokenNorm)) return true;
-      if (tokenNorm.length >= 4) {
-        for (let i = 0; i < hayWords.length; i++) {
-          const w = hayWords[i];
-          if (w.length < 3) continue;
-          if (w.startsWith(tokenNorm) || levenshtein1(w, tokenNorm) <= 1) return true;
-        }
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        if (w.length < 3) continue;
+        if (w.startsWith(tokenNorm) || levenshtein1(w, tokenNorm) <= 1) return true;
       }
       return false;
     }

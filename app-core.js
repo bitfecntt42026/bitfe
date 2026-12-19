@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261219a");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261219b");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219a");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219b");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219a")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219b")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219a")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219b")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219a")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219b")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219a")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219b")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219a`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219b`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1708,10 +1708,10 @@
               <p class="mt-0.5 text-xs text-[#526348]">${subtitle}</p>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="const c=document.getElementById('${id}');if(c)c.scrollBy({left:-280,behavior:'smooth'})" class="flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="Cuộn danh sách sang trái">
+              <button type="button" onclick="const c=document.getElementById('${id}');if(c)c.scrollBy({left:-280,behavior:'smooth'})" class="flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="${esc(tr("Cuộn danh sách sang trái", "Scroll list left", "向左滚动列表", "목록 왼쪽으로 스크롤", "リストを左へスクロール"))}">
                 ‹
               </button>
-              <button type="button" onclick="const c=document.getElementById('${id}');if(c)c.scrollBy({left:280,behavior:'smooth'})" class="flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="Cuộn danh sách sang phải">
+              <button type="button" onclick="const c=document.getElementById('${id}');if(c)c.scrollBy({left:280,behavior:'smooth'})" class="flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="${esc(tr("Cuộn danh sách sang phải", "Scroll list right", "向右滚动列表", "목록 오른쪽으로 스크롤", "リストを右へスクロール"))}">
                 ›
               </button>
             </div>
@@ -2391,7 +2391,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219a")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219b")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2920,8 +2920,9 @@
       if (!dVideoUrl) setTimeout(() => nbRevealVideoTabIfAvailable(p, "nbDetailTabVideo", "nbDetailVideoPlayer"), 60);
       if (!hasArGlb) setTimeout(() => nbRevealArBtnIfAvailable(p, "nbDetailArWrap"), 60);
       return `
-    <div class="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 lg:px-16">
-      <a href="#/" onclick="event.preventDefault(); navigate('shop')" class="mb-7 inline-flex min-h-[44px] items-center gap-2 text-sm text-[#557448] hover:underline">
+    <div class="mx-auto w-full max-w-[1440px] px-3 py-6 sm:px-8 sm:py-10 lg:px-16 pb-28 sm:pb-12">
+      <div class="nb-surface-sheet rounded-3xl p-4 sm:p-8">
+      <a href="#/" onclick="event.preventDefault(); navigate('shop')" class="mb-5 sm:mb-7 inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#234d38] hover:underline">
         ← ${tr("Quay lại cửa hàng", "Back to the shop", "返回商店", "스토어로 돌아가기", "ショップに戻る")}
       </a>
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12 items-start">
@@ -3043,7 +3044,7 @@
             ${hasOrig ? `<s class="block text-sm font-normal text-[#526348]">${money(crossedPrice)}</s>` : ''}
             ${money(sellPrice)}
           </div>
-          ${exp.status === "near" ? `<p class="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-emerald-300 bg-gradient-to-r from-emerald-50 to-amber-50 px-3 py-1 text-xs font-bold text-[#173727]">🌿 ${tr("Giải cứu thực phẩm", "Food Rescue", "临期抢救", "푸드 레스큐", "フードレスキュー")}${exp.discountPct > 0 ? ` -${exp.discountPct}%` : ""}${p.expires_at ? ` · ${nbT("HSD:", "Exp:")} ${nbFormatDateDMY(p.expires_at)}` : ""}${exp.daysLeft !== null && exp.daysLeft >= 0 ? ` (${exp.daysLeft} ${tr("ngày", "days", "天", "일", "日")})` : ""}</p>` : ""}
+          ${exp.status === "near" ? `<p class="mt-2 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-emerald-300 bg-gradient-to-r from-emerald-50 to-amber-50 px-3 py-1 text-xs font-bold text-[#173727]">🌿 ${tr("Giải cứu thực phẩm", "Food Rescue", "临期抢救", "푸드 레스큐", "フードレスキュー")}${exp.discountPct > 0 ? ` -${exp.discountPct}%` : ""}${p.expires_at ? ` · ${tr("HSD:", "Exp:", "保质期:", "유통기한:", "賞味期限:")} ${nbFormatDateDMY(p.expires_at)}` : ""}${exp.daysLeft !== null && exp.daysLeft >= 0 ? ` (${exp.daysLeft} ${tr("ngày", "days", "天", "일", "日")})` : ""}</p>` : ""}
           ${isExpired ? `<p class="mt-2 inline-block rounded-full border border-red-300 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">${nbSvg('warn')} ${nbT("Sản phẩm đã hết hạn", "Product expired")}</p>` : ""}
           <p class="mt-5 text-sm leading-7 text-[#526348]">${pdesc(p)}</p>
           ${nbDetailExtras(p)}
@@ -3124,6 +3125,7 @@
           <p class="nb-glass-card nb-specular-edge mt-5 rounded-2xl border border-[#dce2d4] bg-[#f0f3e8]/85 p-4 text-xs leading-6 text-[#526348]">${pnotes(p)}</p>
           ${nbReviewsHtml(p)}
         </div>
+      </div>
       </div>
     </div>
   `;
@@ -3230,9 +3232,9 @@
       <!-- Thanh tiến trình 3 bước -->
       ${renderCheckoutSteps(1)}
 
-      <div class="mb-6">
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#234d38] font-heading">${tr("Giỏ hàng của bạn", "Your shopping bag", "您的购物车")}</h1>
-        <p class="mt-1 text-xs sm:text-sm text-[#526348]">${tr("Kiểm tra sản phẩm, khẩu phần dinh dưỡng và tổng tiền trước khi đặt hàng.", "Review items, nutrition facts and totals before ordering.", "在下单前核对餐品清单、营养成分与应付金额。")}</p>
+      <div class="nb-surface-sheet mb-6 rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#234d38] font-heading">${tr("Giỏ hàng của bạn", "Your shopping bag", "您的购物车", "장바구니", "ショッピングバッグ")}</h1>
+        <p class="mt-1 text-xs sm:text-sm text-[#3c4d35]">${tr("Kiểm tra sản phẩm, khẩu phần dinh dưỡng và tổng tiền trước khi đặt hàng.", "Review items, nutrition facts and totals before ordering.", "在下单前核对餐品清单、营养成分与应付金额。", "주문 전 상품, 영양 성분 및 총 금액을 확인하세요.", "ご注文前に商品・栄養成分・合計金額をご確認ください。")}</p>
       </div>
 
       ${items.length ? `
@@ -6752,7 +6754,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
                 <button onclick="navigate('diary')" class="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#234d38] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#183728] transition-colors">
                   ${nbSvg('book', 'size-3.5 inline-block')} ${tr("Xem nhật ký ăn uống", "View food diary", "查看饮食日记")} →
                 </button>
-                <button onclick="this.closest('[role=status]').remove()" class="inline-flex size-8 items-center justify-center rounded-full hover:bg-black/5" aria-label="Đóng">✕</button>
+                <button onclick="this.closest('[role=status]').remove()" class="inline-flex size-8 items-center justify-center rounded-full hover:bg-black/5 cursor-pointer" aria-label="${esc(tr("Đóng thông báo", "Close notice", "关闭通知", "알림 닫기", "通知を閉じる"))}"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
               </div>
             </div>
           `;
@@ -9250,7 +9252,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       }
 
       box.innerHTML = `
-        <nav aria-label="Mobile Navigation" class="fixed bottom-0 left-0 right-0 z-40 flex sm:hidden items-center justify-around border-t border-[#234d38]/10 bg-[#fafaf5]/90 backdrop-blur-md px-1.5 py-1.5 shadow-lg pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
+        <nav aria-label="Mobile Navigation" style="background-color: #fafaf5;" class="fixed bottom-0 left-0 right-0 z-40 flex sm:hidden items-center justify-around border-t border-[#234d38]/15 px-1.5 py-1.5 shadow-lg pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]">
           ${navItems.map(item => {
             const active = r === item.route;
             return `

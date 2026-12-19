@@ -771,3 +771,29 @@
   - **`#globalFeedback`:** `#/health` chưa đăng nhập hiện alert (`aria-label="Đóng thông báo"`), chuyển sang `#/policy` hoặc `#/cart` tự xóa sạch.
   - **Mobile `390×844`:** `scrollWidth = 390 === innerWidth = 390` (`0px` tràn ngang), **`0` Console error, `0` Page error, `0` request lỗi/404**.
 - **Supabase (`ezerqiqwaxmnifvqvlul`):** Không phát sinh thay đổi backend trong Chặng 32 (Edge Function `nb-ai-nutrition` v28 vẫn `ACTIVE`).
+
+---
+
+## CHẶNG 33 (`?v=20261219b`, 19/12/2026) — Vòng lặp kiểm toán, trải nghiệm khách hàng & sửa lỗi tự hành
+
+### 1. Các lỗi đã xác nhận & sửa chữa (0 lỗi P0/P1, 5 lỗi P2, 5 tinh chỉnh P3)
+1. **[P2 — `features/nb-core.js:70`] Khớp chuỗi con sai trong `fuzzyTokenMatch`:** Tìm kiếm `"ức gà"` (`["uc", "ga"]`) trên cả bản local và live trước đó trả về 3 món sai (dính `"Bột đạm thực vật hữu cơ"` và `"Quinoa bowl và rau củ"`). Đã sửa yêu cầu khớp nguyên từ cho token `<= 2` ký tự và khớp tiền tố từ cho token `3` ký tự; giữ fuzzy cho token `>= 4` ký tự.
+2. **[P2 — `index.html:524`] Toast bị header dính che mất phần trên:** `#nbToastContainer` đặt `top-20 sm:top-24` (`80px` / `96px`) nhỏ hơn chiều cao header thực tế (`123px` Desktop / `124px` Mobile). Đã chuyển sang `style="top: 134px;"` để toast luôn hiển thị trọn vẹn dưới thanh header.
+3. **[P2 — `app-core.js:2923`, `3d-effects.css:1996`] Độ tương phản thấp trên `#/detail/:id`:** Toàn bộ cột thông tin, link quay lại và chú thích ảnh trước đó đặt trực tiếp lên nền ảnh cánh đồng. Đã bổ sung `.nb-surface-sheet` (nền sáng đặc `rgba(250, 251, 247, 0.94)`, `0` `backdrop-filter: blur`) bọc nội dung trang chi tiết trên cả Desktop và Mobile.
+4. **[P2 — `app-core.js:3233`] Tiêu đề `#/cart` mờ trên nền ảnh:** Đã bọc tiêu đề `"Giỏ hàng của bạn"` và mô tả bằng `.nb-surface-sheet` cho độ tương phản rõ nét.
+5. **[P2 — `app-core.js:9253`] Thanh điều hướng đáy Mobile lộ chữ phía sau:** Đã đổi `bg-[#fafaf5]/90 backdrop-blur-md` sang nền đục `style="background-color: #fafaf5;"` (`rgb(250, 250, 245)`), chấm dứt hiện tượng giá sản phẩm xuyên qua thanh nav di động.
+6. **[P3 — `app-core.js:1711,1714,3046,6755`] Đa ngôn ngữ & icon SVG:** Dịch `aria-label` nút cuộn trái/phải carousel, nút đóng banner sau mua và nâng `nbT("HSD:", "Exp:")` lên `tr(...)` đủ 5 ngôn ngữ; thay `✕` ở dòng `6755` bằng icon `<svg>`.
+7. **[P3 — `features/nb-nutrition-ai.js:1979`, `features/nb-seller-ops.js:212`] Đồng nhất thuật ngữ:** Đổi `"Món chính"` thành `"Món nấu chín"` khớp `categoryName("meals")`.
+8. **[P3 — `food-3d-viewer.js:7882`] Phòng vệ XSS `fallbackUrl`:** Kiểm tra scheme URL hợp lệ (`https://`, `http://`, `./`, `/`, `data:image/`) và thoát ký tự HTML trước khi chèn vào `<img src="...">`.
+9. **Đồng bộ cache-bust `?v=20261219b`** tại `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`.
+
+### 2. Kết quả Kiểm tra Thực tế (Hậu sửa lỗi)
+- **Kiểm tra tĩnh & QA:** `node --check` 13/13 file JS PASS; `node scripts/qa-check.mjs` **PASS 27/27** (`?v=20261219b`, `1396` khóa `zh/ko/ja`, `0` khóa rỗng, `0` thiếu asset, `0` handler thiếu định nghĩa, `0` `backdrop-filter: blur` trong `3d-effects.css`, `0` `will-change`, `0` `PMREMGenerator`).
+- **Trình duyệt Google Chrome (`E2E_LOCAL_AFTER` + ảnh trực quan `s33v2-*.png`):**
+  - Tìm kiếm: `"ức gà"` → **1/1** (`["Salad ức gà cải Kale"]`); `"cá hồi"` → `["Bowl cá hồi gạo lứt"]`; `"bơ"` → đúng 4 món có bơ; `"quinoa"` + `Enter` → `panelTop: 135`, `scrollY: 12`, `1` món; xóa từ khóa → giữ `scrollY: 12`, `footerInView: false`.
+  - Toast & điều hướng: `headerBottom: 123`, `toastTop: 134` (`toastClearsHeader: true`); `mobNavBg: rgb(250, 250, 245)`; `#/detail/1` và `#/cart` hiển thị sắc nét trên nền `.nb-surface-sheet`.
+  - Smart Combo & giỏ hàng: `+ Thêm trọn bộ` (`0 → 3`), nút `+` (`3 → 4`), freeship `55%` (`165.300đ / 300.000đ`).
+  - Đầu bếp AI: mở 1-click, nút đóng SVG, gõ tùy chỉnh giữ focus, chọn 2 chip → bỏ tích `Ức gà` → xóa ngay `#nbFcResults` cũ & bật `#nbFcResyncHint` → đồng bộ lại chỉ còn `["Cải Kale / Rau xanh"]`; ảnh đề thi (`TH_VTP1B_De1A.jpg`) được Gemini AI Live từ chối lịch sự (`hallucinatedKale: false`).
+  - Quick View, `#/detail/1` (`3D` ↔ `Video` ↔ `2D`), QR Passport, Fallback không WebGL (`allHidden: true`), `#globalFeedback` tự xóa, cô lập `#/seller_settings`, Radar `#/compare` (`hasNaN: false`), 5 ngôn ngữ (`leakedVi: false`).
+  - Mobile `390×844`: `overflow = 0px` trên trang chủ, `#/policy`, `#/cart`, `#/detail/1`; đổi tab từ `scrollY: 1399` về `scrollY: 0`; **`0` Console error, `0` Page error, `0` Network error**.
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Edge Function `nb-ai-nutrition` v28 `ACTIVE`; `get_advisors(security)` = **`0` lints**.

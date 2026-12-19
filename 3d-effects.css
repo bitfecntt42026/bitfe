@@ -1993,6 +1993,12 @@ body::after {
   transform: none;
   opacity: 1;
 }
+.nb-surface-sheet {
+  background: rgba(250, 251, 247, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 12px 32px -20px rgba(23, 55, 39, 0.22);
+}
+
 .nb-menu-morph-sheet {
   --nb-morph: 1;
   position: relative;
