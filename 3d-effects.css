@@ -2457,8 +2457,8 @@ html.nb-eco-mode .nb-menu-morph-sheet {
 }
 
 .nb-editorial-serif {
-  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif !important;
-  letter-spacing: -0.015em;
+  font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif !important;
+  letter-spacing: -0.02em;
 }
 
 /* Flagship Header Hairline, Solid Warm Alabaster Surface & Emblem */
@@ -3003,20 +3003,22 @@ section[id^="carousel_"] article[data-product-id] {
   --nb-ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* --- 1. Editorial Typography Helpers --- */
-.nb-editorial-serif {
-  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif !important;
-  letter-spacing: -0.015em;
+/* --- 1. Editorial Typography Helpers (Stage 39: 100% Sans-Serif Unification) --- */
+.nb-editorial-serif,
+.font-serif {
+  font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif !important;
+  letter-spacing: -0.02em;
 }
 .nb-editorial-serif em,
 .nb-editorial-italic,
 h1 em.nb-editorial-italic,
 h2 em.nb-editorial-italic,
-h3 em.nb-editorial-italic {
-  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif !important;
-  font-style: italic;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+h3 em.nb-editorial-italic,
+.nb-editorial-serif .italic {
+  font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-style: normal !important;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .nb-eyebrow {
   display: inline-flex;
@@ -3865,6 +3867,93 @@ summary:focus-visible,
   #nbFloatingSupport button,
   #nbMobileBottomNav a,
   #nbMobileBottomNav button {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ============================================================================
+   CHẶNG 39: 100% SANS-SERIF UNIFICATION & QUIET LUXURY BACK BUTTON
+   Invariants: 0 backdrop-filter: blur, 0 static will-change, 0 overflow on .nb-tilt-card
+   ============================================================================ */
+
+/* Guarantee zero fallback italic serif on headings/accents/wordmarks */
+header em,
+footer em,
+h1 em,
+h2 em,
+h3 em,
+h4 em,
+em.nb-editorial-italic,
+.nb-editorial-serif em,
+.font-serif {
+  font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif !important;
+  font-style: normal !important;
+}
+
+/* Refined Quiet Luxury Back Button (.nb-back-btn) */
+.nb-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.42rem 0.9rem 0.42rem 0.72rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(18, 44, 32, 0.14);
+  background-color: #fbfaf6;
+  color: #122c20;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(18, 44, 32, 0.04);
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease,
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nb-back-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nb-back-btn:hover {
+  background-color: #f3f1e8;
+  border-color: rgba(182, 145, 76, 0.45);
+  color: #0c2017;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 4px 12px -6px rgba(18, 44, 32, 0.14);
+}
+.nb-back-btn:hover svg {
+  transform: translateX(-2px);
+}
+.nb-back-btn:active {
+  transform: scale(0.98);
+}
+.nb-back-btn:focus-visible {
+  outline: 2px solid rgba(182, 145, 76, 0.55) !important;
+  outline-offset: 2px !important;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .nb-back-btn {
+    min-height: 40px;
+    padding: 0.48rem 0.95rem 0.48rem 0.78rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-back-btn,
+  .nb-back-btn svg {
     transition: none !important;
     transform: none !important;
   }

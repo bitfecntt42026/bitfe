@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261219g");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261219h");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219g");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219h");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219g")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219h")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219g")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219h")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219g")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219h")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219g")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219h")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219g`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219h`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -2386,7 +2386,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219g")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219h")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2942,9 +2942,7 @@
       return `
     <div class="mx-auto w-full max-w-[1440px] px-3 py-6 sm:px-8 sm:py-10 lg:px-16 pb-28 sm:pb-12">
       <div class="nb-surface-sheet rounded-3xl p-4 sm:p-8">
-      <a href="#/" onclick="event.preventDefault(); navigate('shop')" class="mb-5 sm:mb-7 inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[#234d38] hover:underline">
-        ← ${tr("Quay lại cửa hàng", "Back to the shop", "返回商店", "스토어로 돌아가기", "ショップに戻る")}
-      </a>
+      ${nbBackBtnHtml('shop', 'mb-5 sm:mb-7')}
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12 items-start">
         <div class="lg:sticky lg:top-24">
           <!-- Studio 2D Photo | 3D 360° Interactive Mode Switcher -->
@@ -3249,6 +3247,7 @@
 
       return `
     <div class="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-8 sm:py-10 lg:px-16 pb-24 sm:pb-12">
+      ${nbBackBtnHtml('shop', 'mb-4')}
       <!-- Thanh tiến trình 3 bước -->
       ${renderCheckoutSteps(1)}
 
@@ -5384,8 +5383,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     function renderCompare() {
       const items = State.compare.map(id => State.products.find(p => p.id === id)).filter(Boolean);
       if (items.length < 2) {
-        return `<div class="mx-auto max-w-3xl px-5 py-20 text-center"><h1 class="text-2xl font-medium text-[#234d38]">${nbT("Chọn ít nhất 2 sản phẩm để so sánh", "Pick at least 2 products to compare")}</h1>
-          <button onclick="navigate('shop')" class="mt-6 rounded-full bg-[#234d38] px-6 py-3 text-sm font-semibold text-white">${nbT("Quay lại cửa hàng", "Back to the shop")}</button></div>`;
+        return `<div class="mx-auto max-w-3xl px-5 py-16 text-center"><div class="flex justify-center">${nbBackBtnHtml('shop', 'mb-5')}</div><h1 class="text-2xl font-semibold text-[#122c20]">${nbT("Chọn ít nhất 2 sản phẩm để so sánh", "Pick at least 2 products to compare")}</h1>
+          <button type="button" onclick="navigate('shop')" class="mt-6 rounded-full bg-[#122c20] px-6 py-3 text-sm font-semibold text-white cursor-pointer">${nbT("Quay lại cửa hàng", "Back to the shop")}</button></div>`;
       }
       const per100 = State.compareMode === "100g";
       const val = (p, k) => {
@@ -5428,7 +5427,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       return `
         <div class="mx-auto w-full max-w-[1100px] px-5 py-10 sm:px-8">
           <div class="nb-surface-sheet mb-5 rounded-3xl p-4 sm:p-6">
-            <a href="#/" onclick="event.preventDefault(); navigate('shop')" class="mb-2 inline-flex min-h-[36px] items-center text-xs sm:text-sm font-medium text-[#143324] hover:underline">← ${nbT("Quay lại cửa hàng", "Back to the shop")}</a>
+            ${nbBackBtnHtml('shop', 'mb-3')}
             <h1 class="nb-editorial-serif flex items-center gap-2 text-2xl sm:text-3xl font-bold text-[#143324]">${nbSvg('scale', 'size-6 text-[#1d4732] shrink-0')}<span>${tr("So sánh dinh dưỡng", "Nutrition comparison", "营养成分对比", "영양 성분 비교", "栄養成分比較")}</span></h1>
             <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
               <button type="button" onclick="State.compareMode='serving';renderAll()" class="${!per100 ? "nb-tactile-btn border-[#143324] bg-[#143324] text-white shadow-xs" : "nb-tactile-btn-light border-[#dce2d4] bg-white text-[#143324]"} inline-flex min-h-[40px] items-center rounded-full border px-4 py-1.5 font-bold transition-colors cursor-pointer">${tr("Mỗi khẩu phần", "Per serving", "每份", "1회 제공량당", "1食あたり")}</button>
@@ -5933,6 +5932,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const opt = (v, cur, label) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${label}</option>`;
       return `
     <div class="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 lg:px-16">
+      ${nbBackBtnHtml('shop', 'mb-4')}
       ${nbPageBannerHtml("health.webp", `<h1 class="nb-editorial-serif text-2xl sm:text-3xl font-bold text-[#143324]">${nbT("Công cụ tính BMI, BMR, TDEE & Cân nặng lý tưởng", "Health Calculator: BMI, BMR, TDEE & Ideal Weight")}</h1>
       <p class="mt-2 text-sm text-[#3c4d35]">${nbT("Ước tính nhu cầu năng lượng hàng ngày và gợi ý thực đơn từ các món đang bán. Lưu vào hồ sơ để cửa hàng tự cảnh báo dị ứng và gợi ý món hợp mục tiêu.", "Estimate daily energy needs and get menus from products in stock. Save to your profile to get allergen warnings and goal-matched suggestions.")}</p>`, "mb-7 p-5 sm:p-7")}
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -6419,7 +6419,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       ${renderCheckoutSteps(3)}
 
       <div class="nb-surface-sheet mb-5 rounded-2xl px-4 py-4 sm:px-6 sm:py-5">
-        <a href="#/cart" onclick="event.preventDefault(); navigate('cart')" class="mb-2 inline-flex min-h-[36px] items-center gap-2 text-xs sm:text-sm font-medium text-[#143324] hover:underline">← ${nbT("Quay lại giỏ hàng", "Back to your bag", "返回购物车")}</a>
+        ${nbBackBtnHtml('cart', 'mb-3')}
         <h1 class="nb-editorial-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#143324]">${nbT("Xác nhận thông tin & Thanh toán", "Checkout & Payment", "配送信息与付款确认")}</h1>
       </div>
       <div class="grid w-full grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px] mt-5">
@@ -7311,6 +7311,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const list = nbFilteredOrders();
       return `
     <section class="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 lg:px-16">
+      ${nbBackBtnHtml('shop', 'mb-4')}
       ${nbPageBannerHtml("orders.webp", `<h1 class="nb-editorial-serif text-2xl sm:text-3xl font-bold text-[#143324]">${nbT("Đơn hàng của bạn", "Your orders")}</h1>
       <p class="mt-2 text-sm text-[#3c4d35]">${nbT("Theo dõi đơn, hủy khi còn chờ xác nhận, mua lại, in hóa đơn, đánh giá từng món và nhắn tin với cửa hàng.", "Track orders, cancel while pending, buy again, print invoices, review each item and message the shop.")}</p>`, "mb-6 p-5 sm:p-7")}
       ${State.orders.length ? nbOrderFilterBar() : ""}
@@ -7542,8 +7543,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     // ============================================================================
 
     // Phân tích và đồng bộ hash trên URL (#/policy, #/health, #/orders, #/cart...)
-    function nbRouteFromHash() {
-      const rawHash = (window.location.hash || "").replace(/^#\/?/, "").trim();
+    function nbRouteFromHash(hashOverride = null) {
+      const rawHash = (hashOverride !== null ? String(hashOverride) : (window.location.hash || "")).replace(/^#\/?/, "").trim();
       const pathOnly = rawHash.split("?")[0].replace(/^\/+/, "");
       if (!pathOnly) return { route: "shop", param: null };
       const parts = pathOnly.split("/");
@@ -7555,14 +7556,78 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       return { route, param };
     }
 
+    // ---- SPA Route Stack & Safe Back Navigation (never exits app unexpectedly) ----
+    if (!Array.isArray(window._nbRouteStack)) {
+      window._nbRouteStack = [window.location.hash || "#/"];
+    }
+
+    function nbBackBtnHtml(fallback = "shop", extraCls = "mb-4") {
+      const lbl = tr("Quay lại", "Back", "返回", "뒤로", "戻る");
+      return `<button type="button" onclick="nbGoBack('${esc(fallback)}')" class="nb-back-btn ${extraCls}"><svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>${lbl}</span></button>`;
+    }
+
+    window._nbCloseTopOverlay = function () {
+      const qv = document.getElementById("nbQuickViewModal");
+      if (qv && !qv.classList.contains("hidden") && typeof closeQuickView === "function") {
+        closeQuickView();
+        return true;
+      }
+      const fc = document.getElementById("nbFridgeChefModal");
+      if (fc && !fc.classList.contains("hidden") && window.NBM2 && typeof window.NBM2.closeFridgeChef === "function") {
+        window.NBM2.closeFridgeChef();
+        return true;
+      }
+      const qr = document.getElementById("nbTracePassportModal");
+      if (qr && typeof window.nbCloseTracePassport === "function") {
+        window.nbCloseTracePassport();
+        return true;
+      }
+      const qb = document.getElementById("nbQuickBagDrawer");
+      if (qb && !qb.classList.contains("hidden") && typeof window.nbCloseQuickBag === "function") {
+        window.nbCloseQuickBag();
+        return true;
+      }
+      return false;
+    };
+
+    window.nbGoBack = function (fallback = "shop") {
+      if (window._nbCloseTopOverlay && window._nbCloseTopOverlay()) return;
+      const stack = Array.isArray(window._nbRouteStack) ? window._nbRouteStack : [];
+      if (stack.length > 1) {
+        const curHash = window.location.hash || "#/";
+        stack.pop();
+        const prevHash = stack[stack.length - 1] || "#/";
+        let settled = false;
+        const onPop = () => { settled = true; };
+        try { window.addEventListener("popstate", onPop, { once: true }); } catch (_) {}
+        try { window.addEventListener("hashchange", onPop, { once: true }); } catch (_) {}
+        try { history.back(); } catch (_) {}
+        setTimeout(() => {
+          if (!settled && (window.location.hash || "#/") === curHash) {
+            const parsed = nbRouteFromHash(prevHash);
+            navigate(parsed.route || fallback, parsed.param, { fromHistory: true });
+          }
+        }, 120);
+        return;
+      }
+      navigate(fallback);
+    };
+
     function nbSyncHashRoute() {
+      if (window._nbCloseTopOverlay && window._nbCloseTopOverlay()) return;
       const { route, param } = nbRouteFromHash();
-      const rawHash = window.location.hash || "";
+      const rawHash = window.location.hash || "#/";
       if (rawHash.includes("nb_plan=")) {
         nbEnsureNutritionAi().catch(() => {});
       }
+      const stack = window._nbRouteStack || (window._nbRouteStack = []);
+      if (stack.length > 1 && stack[stack.length - 2] === rawHash) {
+        stack.pop();
+      } else if (stack[stack.length - 1] !== rawHash) {
+        stack.push(rawHash);
+      }
       if (route && (route !== State.route || (route === "detail" && param && Number(param) !== Number(State.selectedProductId)))) {
-        navigate(route, param);
+        navigate(route, param, { fromHistory: true });
       }
       if (route === "detail" && param && /[?&]passport=1\b/.test(rawHash)) {
         setTimeout(() => window.nbOpenTracePassportLazy(Number(param)), 220);
@@ -7570,6 +7635,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
     }
     if (typeof window !== "undefined" && window.addEventListener) {
       window.addEventListener("hashchange", nbSyncHashRoute);
+      window.addEventListener("popstate", nbSyncHashRoute);
     }
 
     function nbPublicRoute(route) { return ["shop", "detail", "compare", "policy", "cart"].includes(route); }
@@ -7584,7 +7650,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       } catch (_) {}
     }
 
-    function navigate(route, param = null) {
+    function navigate(route, param = null, opts = {}) {
       if (window.NBM2 && typeof window.NBM2.closeFridgeChef === "function") {
         try { window.NBM2.closeFridgeChef(); } catch (_) {}
       }
@@ -7657,8 +7723,17 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
         nbTrackRecentView(param);
       }
       const targetHash = route === "shop" ? "#/" : ("#/" + route + (param !== null ? "/" + param : ""));
-      if (window.location.hash !== targetHash) {
-        try { history.replaceState(null, "", targetHash); } catch (e) { window.location.hash = targetHash; }
+      const fromHistory = !!(opts && opts.fromHistory);
+      if (!fromHistory && window.location.hash !== targetHash) {
+        try { history.pushState({ nbRoute: route, nbParam: param }, "", targetHash); } catch (e) { window.location.hash = targetHash; }
+      }
+      if (Array.isArray(window._nbRouteStack)) {
+        if (!fromHistory && window._nbRouteStack[window._nbRouteStack.length - 1] !== targetHash) {
+          window._nbRouteStack.push(targetHash);
+          if (window._nbRouteStack.length > 50) window._nbRouteStack.shift();
+        } else if (window._nbRouteStack.length === 0) {
+          window._nbRouteStack.push(targetHash);
+        }
       }
       nbScrollTopInstant();
       const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -8628,6 +8703,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const inp = (id, label, extra = "") => `<div><label class="mb-1 block text-xs font-medium">${label}</label><input id="${id}" ${extra} class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"></div>`;
       return `
     <section class="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8">
+      ${nbBackBtnHtml('shop', 'mb-4')}
       ${nbPageBannerHtml("diary.webp", `<h1 class="nb-editorial-serif flex items-center gap-2 text-2xl sm:text-3xl font-bold text-[#143324]">${nbSvg('book', 'size-6 text-[#1d4732] shrink-0')}<span>${nbT("Nhật ký ăn uống", "Food diary")}</span></h1>
       <p class="mt-2 text-sm text-[#3c4d35]">${nbT("Ghi lại bữa ăn trong ngày và so với mục tiêu bạn đã lưu ở trang BMI/TDEE.", "Log what you eat and compare it to the goal saved in the BMI/TDEE tool.")}</p>`, "mb-4 p-5 sm:p-7")}
 
@@ -8833,6 +8909,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
 
       return `
     <div class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8 sm:py-12">
+      ${nbBackBtnHtml('shop', 'mb-4')}
       <!-- Tiêu đề trang -->
       ${nbPageBannerHtml("policy.webp", `<div class="text-center max-w-2xl mx-auto">
         <span class="inline-flex items-center gap-1.5 rounded-full bg-white/95 border border-[#234d38]/15 px-3.5 py-1 text-xs font-bold text-[#234d38] uppercase tracking-wider mb-2.5">

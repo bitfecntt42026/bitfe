@@ -937,3 +937,30 @@
   - Smart Combo 3D: `nb-combo-3d-ready=true`, `fallback=false`, tải thật HTTP `200` các model `product-1.glb`, `product-2.glb`, `product-6.glb`.
   - Xác nhận trực quan: 5 medallion danh mục tông botanical dịu (không còn màu chói sky/yellow/orange), các pill Smart Combo (*Ít Calo / Giàu Đạm / Năng Lượng*) sang trọng, khung ảnh sản phẩm `#f3f1e8`, giá `#b94d1e` `tabular-nums`, góc `3D` ngà mờ, bottom nav Mobile chuẩn iOS-grade. Ghi chú: còn 14 class Tailwind arbitrary cũ ở file phụ (`nb-checkout-flow.js` / `nb-nutrition-ai.js`...) không gây lỗi hiển thị trong 12 view đã kiểm.
 - **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo lints/bảo mật.
+
+---
+
+## CHẶNG 39 (`?v=20261219h`, 19/12/2026) — Thống nhất 100% phông không chân (Sans-Serif) + Sửa lỗi Back thoát web & Thêm nút Quay lại
+
+### 1. Các thay đổi CSS, Typography & Điều hướng đã thực hiện
+1. **Thống nhất 100% Sans-Serif & nút `.nb-back-btn` (`3d-effects.css`, +94/-11 dòng):**
+   - Chuyển toàn bộ rule serif/`Playfair`/`Georgia`/`Times`/`italic` (`.nb-editorial-serif`, `.nb-editorial-serif em`, `.nb-editorial-italic`, `.font-serif`) sang phông không chân đứng thẳng `"Be Vietnam Pro", "Inter", system-ui, -apple-system, sans-serif` (giữ `tabular-nums` cho số).
+   - Bổ sung style Quiet Luxury `.nb-back-btn` (`inline-flex`, nền ngà `#fbfaf6`, viền mảnh `rgba(18,44,32,0.14)`, chữ Deep Pine `#122c20`, hover `#f3f1e8` + viền champagne `rgba(182,145,76,0.45)`, icon mũi tên trái trượt `translateX(-2px)` khi hover, `min-height: 36px` desktop / `40px` mobile, hỗ trợ `reduced-motion`).
+   - Giữ vững các bất biến: `0` `Playfair`/`Georgia`/`Times`/`font-style: italic`, `0` `backdrop-filter: blur` hoạt động, `0` `will-change` tĩnh, không đặt `overflow: hidden` trên `.nb-tilt-card`, bảo toàn `transform: none` cho VietQR.
+2. **Gỡ `Playfair Display`, sửa gốc rễ lỗi nút Back thoát web & đồng bộ cache-bust `?v=20261219g` → `?v=20261219h` (`index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`):**
+   - `index.html`: gỡ `Playfair+Display` khỏi cả hai `<link>` Google Fonts (giữ `Be+Vietnam+Pro 500/600/700/800` + `Inter 400/500/600/700`); bỏ class `italic` trên *Organics* ở header/footer; nâng `7` refs `?v=20261219g` → `?v=20261219h`.
+   - `app-core.js`: nâng `8` refs `?v=20261219g` → `?v=20261219h`; sửa nguyên nhân gốc gây thoát app khi bấm Back (`navigate()` trước đó gọi `history.replaceState` thay vì `history.pushState`) sang `history.pushState` + `window._nbRouteStack` + đồng bộ `popstate`/`hashchange` (`{ fromHistory: true }`) + `nbRouteFromHash(hashOverride)` + `window._nbCloseTopOverlay()` + `window.nbGoBack(fallback)`. Bổ sung nút `.nb-back-btn` 5 ngôn ngữ (`Quay lại`/`Back`/`返回`/`뒤로`/`戻る` qua `tr`) trên cả 8 trang con (`renderDetail`, `renderCart`, `renderCheckout`, `renderBuyerOrders`, `renderHealth`, `renderDiary`, `renderCompare`, `renderPolicy`).
+   - `features/nb-shop-ux.js`: nâng `3` refs `?v=20261219g` → `?v=20261219h`.
+   - `food-3d-viewer.js`: chỉ nâng `media-manifest.json?v=20261219h` (giữ nguyên toàn bộ 12 `.glb` thật và `populateComboItems` của Chặng 36).
+3. **Vòng 1 → Vòng 2 tinh chỉnh cuối (`3d-effects.css`, `app-core.js`):**
+   - `3d-effects.css`: bổ sung `header em, footer em, h1 em, h2 em, h3 em, h4 em` vào rule `font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif !important; font-style: normal !important;` để triệt tiêu kiểu nghiêng mặc định của trình duyệt trên *Organics*.
+   - `app-core.js`: bổ sung `nbBackBtnHtml('shop', 'mb-5')` vào nhánh return sớm của `renderCompare()` khi `< 2` món để `#/compare` luôn hiển thị `.nb-back-btn` ở cả trạng thái rỗng và có dữ liệu.
+
+### 2. Kết quả Kiểm tra Thực tế (Round 2 — Desktop `1440×900` & Mobile `390×844`)
+- **Cú pháp, QA & Bất biến:** `node --check` PASS trên toàn bộ 7 file JS đã sửa; `node scripts/qa-check.mjs` **PASS 27/27** (`?v=20261219h` đồng bộ, `i18n zh/ko/ja = 1,396` khóa, `0` `console.log` thừa, `21` media assets OK); `0` `Playfair`, `0` `Georgia`/`Times`, `0` class `font-serif`, `0` chuỗi `20261219g` còn sót, `0` `backdrop-filter: blur` hoạt động, `0` `will-change` tĩnh, `0` `PMREMGenerator` chủ động.
+- **Kiểm tra Computed Font (Round 2):** `header em` (*Organics*), `footer em` (*Organics*), Hero H1/`em`, Smart Combo H2/`em`, `#/detail/1` H1, AI Chef modal `em` đều tính ra `"Be Vietnam Pro"` và `font-style: normal` (không còn chữ nghiêng).
+- **Kiểm tra Nút Back & History Stack (Round 2, server tạm cổng `8770` đã tắt):**
+  - **`0` Console error, `0` Page error**; Mobile `390×844` tràn ngang **`0px`**.
+  - `.nb-back-btn` (*Quay lại*) hiển thị trên `#/detail/1`, `#/cart`, `#/compare`, `#/policy` (`#/checkout`, `#/orders`, `#/health`, `#/diary` chuyển hướng khi chưa đăng nhập/giỏ trống).
+  - Stack lịch sử thực tế: `navigate("shop") → navigate("detail", 1) → navigate("compare") → window.history.back() → #/detail/1 → window.nbGoBack("shop") → #/` (ở lại hoàn toàn trong SPA).
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo lints/bảo mật.
