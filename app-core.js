@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261219c");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261219d");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219c");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219d");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219c")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219d")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219c")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219d")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219c")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219d")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219c")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219d")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219c`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219d`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1678,13 +1678,7 @@
       document.querySelectorAll("[data-nb-showcase-tab]").forEach(btn => {
         const active = btn.getAttribute("data-nb-showcase-tab") === data.key;
         btn.setAttribute("aria-selected", String(active));
-        btn.classList.toggle("bg-[#234d38]", active);
-        btn.classList.toggle("text-white", active);
-        btn.classList.toggle("border-[#234d38]", active);
-        btn.classList.toggle("shadow-xs", active);
-        btn.classList.toggle("bg-white", !active);
-        btn.classList.toggle("text-[#234d38]", !active);
-        btn.classList.toggle("border-[#dce2d4]", !active);
+        btn.classList.toggle("is-active", active);
       });
       if (window.NB3D && typeof window.NB3D.syncSlidingPills === "function") {
         window.NB3D.syncSlidingPills();
@@ -2391,7 +2385,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219c")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219d")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2760,21 +2754,21 @@
           const sc = nbGetShowcaseData(State.showcaseTab);
           if (!bestSellers.length && !todayDeals.length && !newArrivals.length) return "";
           const tabs = [
-            { id: "best", label: `🔥 ${tr("Bán chạy tuần này", "Best Sellers", "本周热销", "주간 베스트", "今週の人気")}` },
-            { id: "deals", label: `⚡ ${tr("Giảm giá hôm nay", "Today's Deals", "今日特惠", "오늘의 특가", "本日のセール")}` },
-            { id: "new", label: `✨ ${tr("Món mới cập nhật", "Fresh Arrivals", "新品上架", "신메뉴", "新着メニュー")}` }
+            { id: "best", icon: "flame", label: tr("Bán chạy tuần này", "Best Sellers", "本周热销", "주간 베스트", "今週の人気") },
+            { id: "deals", icon: "tag", label: tr("Giảm giá hôm nay", "Today's Deals", "今日特惠", "오늘의 특가", "本日のセール") },
+            { id: "new", icon: "sparkles", label: tr("Món mới cập nhật", "Fresh Arrivals", "新品上架", "신메뉴", "新着メニュー") }
           ];
           return `
             <section id="nbShowcaseCarouselSection" class="nb-reveal-3d relative z-10 mb-8">
-              <div class="mb-3.5 flex flex-wrap items-end justify-between gap-3">
+              <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
                 <div class="space-y-2">
-                  <div role="tablist" aria-label="${tr("Khám phá thực đơn", "Explore menu", "探索菜单", "메뉴 둘러보기", "メニューを探す")}" class="flex flex-wrap items-center gap-1.5">
+                  <div role="tablist" aria-label="${tr("Khám phá thực đơn", "Explore menu", "探索菜单", "메뉴 둘러보기", "メニューを探す")}" class="nb-showcase-tab-rail">
                     ${tabs.map(t => {
                       const active = sc.key === t.id;
-                      return `<button type="button" role="tab" aria-selected="${active}" data-nb-showcase-tab="${t.id}" onclick="nbSwitchShowcaseTab('${t.id}')" class="inline-flex min-h-[36px] items-center rounded-full border px-3.5 py-1.5 text-xs sm:text-sm font-bold transition-all cursor-pointer ${active ? 'bg-[#234d38] text-white border-[#234d38] shadow-xs' : 'bg-white text-[#234d38] border-[#dce2d4] hover:border-[#648358]'}">${t.label}</button>`;
+                      return `<button type="button" role="tab" aria-selected="${active}" data-nb-showcase-tab="${t.id}" onclick="nbSwitchShowcaseTab('${t.id}')" class="nb-showcase-tab-btn ${active ? 'is-active' : ''}">${nbSvg(t.icon, "size-3.5 shrink-0")}<span>${t.label}</span></button>`;
                     }).join("")}
                   </div>
-                  <p id="nbShowcaseCarouselSubtitle" class="text-xs text-[#526348]">${sc.subtitle}</p>
+                  <p id="nbShowcaseCarouselSubtitle" class="text-xs text-[#3c4d35] font-medium pl-1">${sc.subtitle}</p>
                 </div>
                 <div class="flex items-center gap-1.5">
                   <button type="button" onclick="const c=document.getElementById('nbShowcaseCarouselTrack');if(c)c.scrollBy({left:-280,behavior:'smooth'})" class="flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] shadow-xs hover:bg-[#e8f5e9] transition-colors cursor-pointer" aria-label="${tr("Cuộn danh sách sang trái", "Scroll left")}">‹</button>
@@ -3256,9 +3250,12 @@
       <!-- Thanh tiến trình 3 bước -->
       ${renderCheckoutSteps(1)}
 
-      <div class="nb-surface-sheet mb-6 rounded-2xl px-4 py-3.5 sm:px-6 sm:py-4">
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#234d38] font-heading">${tr("Giỏ hàng của bạn", "Your shopping bag", "您的购物车", "장바구니", "ショッピングバッグ")}</h1>
-        <p class="mt-1 text-xs sm:text-sm text-[#3c4d35]">${tr("Kiểm tra sản phẩm, khẩu phần dinh dưỡng và tổng tiền trước khi đặt hàng.", "Review items, nutrition facts and totals before ordering.", "在下单前核对餐品清单、营养成分与应付金额。", "주문 전 상품, 영양 성분 및 총 금액을 확인하세요.", "ご注文前に商品・栄養成分・合計金額をご確認ください。")}</p>
+      <div class="nb-surface-sheet nb-cart-header-flex mb-5 rounded-2xl px-4 py-4 sm:px-6 sm:py-5">
+        <div class="min-w-0">
+          <h1 class="nb-editorial-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#143324]">${tr("Giỏ hàng của bạn", "Your shopping bag", "您的购物车", "장바구니", "ショッピングバッグ")}</h1>
+          <p class="mt-1 text-xs sm:text-sm text-[#3c4d35]">${tr("Kiểm tra sản phẩm, khẩu phần dinh dưỡng và tổng tiền trước khi đặt hàng.", "Review items, nutrition facts and totals before ordering.", "在下单前核对餐品清单、营养成分与应付金额。", "주문 전 상품, 영양 성분 및 총 금액을 확인하세요.", "ご注文前に商品・栄養成分・合計金額をご確認ください。")}</p>
+        </div>
+        <div id="nbCartShareSlot"></div>
       </div>
 
       ${items.length ? `
@@ -3327,21 +3324,21 @@
         })()}
         <div class="grid w-full grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           <div class="nb-glass-card nb-specular-edge min-w-0 rounded-3xl border border-[#dce2d4] bg-white/90 px-4 pb-6 sm:px-7">
-            <div class="flex items-center justify-between border-b border-[#e3e7da] py-4">
-              <button onclick="toggleAllCart(${!allSelected})" class="inline-flex min-h-[40px] items-center gap-2.5 rounded-xl border border-[#dce2d4] bg-[#f4f6f0] px-3.5 py-1.5 text-xs font-semibold text-[#234d38] hover:bg-[#e8f5e9] transition-colors cursor-pointer">
-                <span class="flex size-4 items-center justify-center rounded border ${allSelected ? 'border-[#234d38] bg-[#234d38] text-white' : 'border-[#526348] bg-white'}">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3e7da] py-3.5">
+              <button onclick="toggleAllCart(${!allSelected})" class="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-[#dce2d4] bg-[#f4f6f0] px-3 py-1.5 text-xs font-semibold text-[#143324] hover:bg-[#e8f5e9] transition-colors cursor-pointer whitespace-nowrap">
+                <span class="flex size-4 shrink-0 items-center justify-center rounded border ${allSelected ? 'border-[#143324] bg-[#143324] text-white' : 'border-[#526348] bg-white'}">
                   ${allSelected ? `<svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
                 </span>
-                <span>${tr("Chọn / Bỏ chọn tất cả", "Select / Deselect all", "全选 / 取消全选")}</span>
+                <span>${tr("Chọn tất cả", "Select all", "全选", "전체 선택", "すべて選択")}</span>
               </button>
-              <div class="flex items-center gap-2.5">
+              <div class="flex items-center gap-2 shrink-0">
                 ${selected.length > 0 ? `
-                  <button type="button" onclick="deleteSelectedCartItems()" class="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition-colors cursor-pointer" title="${tr("Xóa các món đang được tick chọn", "Delete selected items", "删除已选商品")}">
-                    ${nbSvg("trash", "size-3.5")}
-                    <span>${tr("Xóa món đã chọn", "Delete selected", "删除已选", "선택 삭제", "選択削除")} (${selected.length})</span>
+                  <button type="button" onclick="deleteSelectedCartItems()" class="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-red-200 bg-red-50/80 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition-colors cursor-pointer whitespace-nowrap" title="${tr("Xóa các món đang được tick chọn", "Delete selected items", "删除已选商品", "선택 항목 삭제", "選択項目を削除")}">
+                    ${nbSvg("trash", "size-3.5 shrink-0")}
+                    <span>${tr("Xóa", "Delete", "删除", "삭제", "削除")} (${selected.length})</span>
                   </button>
                 ` : ""}
-                <span class="text-xs text-[#526348]">${selected.length}/${items.length} ${tr("món đã chọn", "selected", "已选中")}</span>
+                <span class="text-xs font-medium text-[#526348] whitespace-nowrap tabular-nums">${selected.length}/${items.length}</span>
               </div>
             </div>
 
@@ -5428,12 +5425,14 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const extra = (vi, en, fn) => `<tr class="border-t border-[#e3e7da]"><th scope="row" class="px-4 py-3 text-left text-xs font-medium text-[#526348]">${nbT(vi, en)}</th>${items.map(p => `<td class="px-4 py-3 text-sm">${fn(p)}</td>`).join("")}</tr>`;
       return `
         <div class="mx-auto w-full max-w-[1100px] px-5 py-10 sm:px-8">
-          <a href="#/" onclick="event.preventDefault(); navigate('shop')" class="mb-5 inline-flex min-h-[44px] items-center text-sm text-[#557448] hover:underline">← ${nbT("Quay lại cửa hàng", "Back to the shop")}</a>
-          ${nbPageBannerHtml("macro.webp", `<h1 class="text-2xl sm:text-3xl font-bold text-[#173727] font-heading">${nbSvg('scale')} ${tr("So sánh dinh dưỡng", "Nutrition comparison", "营养成分对比", "영양 성분 비교", "栄養成分比較")}</h1>`, "mb-4 p-5 sm:p-6")}
-          <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
-            <button type="button" onclick="State.compareMode='serving';renderAll()" class="${!per100 ? "nb-tactile-btn border-[#234d38] bg-[#234d38] text-white shadow-xs" : "nb-tactile-btn-light border-[#dce2d4] bg-white/95 text-[#234d38]"} inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 font-medium transition-colors cursor-pointer">${tr("Mỗi khẩu phần", "Per serving", "每份", "1회 제공량당", "1食あたり")}</button>
-            <button type="button" onclick="State.compareMode='100g';renderAll()" class="${per100 ? "nb-tactile-btn border-[#234d38] bg-[#234d38] text-white shadow-xs" : "nb-tactile-btn-light border-[#dce2d4] bg-white/95 text-[#234d38]"} inline-flex min-h-[44px] items-center rounded-full border px-4 py-2 font-medium transition-colors cursor-pointer">${tr("Mỗi 100 g", "Per 100 g", "每100克", "100g당", "100gあたり")}</button>
-            <span class="text-[#526348] w-full sm:w-auto pt-1 sm:pt-0">${nbT("Ô xanh là giá trị tốt hơn (ít calo/đường/natri, nhiều đạm/xơ).", "Green cells mark the better value (lower kcal/sugar/sodium, higher protein/fiber).")}</span>
+          <div class="nb-surface-sheet mb-5 rounded-3xl p-4 sm:p-6">
+            <a href="#/" onclick="event.preventDefault(); navigate('shop')" class="mb-2 inline-flex min-h-[36px] items-center text-xs sm:text-sm font-medium text-[#143324] hover:underline">← ${nbT("Quay lại cửa hàng", "Back to the shop")}</a>
+            <h1 class="nb-editorial-serif flex items-center gap-2 text-2xl sm:text-3xl font-bold text-[#143324]">${nbSvg('scale', 'size-6 text-[#1d4732] shrink-0')}<span>${tr("So sánh dinh dưỡng", "Nutrition comparison", "营养成分对比", "영양 성분 비교", "栄養成分比較")}</span></h1>
+            <div class="mt-4 flex flex-wrap items-center gap-2 text-xs">
+              <button type="button" onclick="State.compareMode='serving';renderAll()" class="${!per100 ? "nb-tactile-btn border-[#143324] bg-[#143324] text-white shadow-xs" : "nb-tactile-btn-light border-[#dce2d4] bg-white text-[#143324]"} inline-flex min-h-[40px] items-center rounded-full border px-4 py-1.5 font-bold transition-colors cursor-pointer">${tr("Mỗi khẩu phần", "Per serving", "每份", "1회 제공량당", "1食あたり")}</button>
+              <button type="button" onclick="State.compareMode='100g';renderAll()" class="${per100 ? "nb-tactile-btn border-[#143324] bg-[#143324] text-white shadow-xs" : "nb-tactile-btn-light border-[#dce2d4] bg-white text-[#143324]"} inline-flex min-h-[40px] items-center rounded-full border px-4 py-1.5 font-bold transition-colors cursor-pointer">${tr("Mỗi 100 g", "Per 100 g", "每100克", "100g당", "100gあたり")}</button>
+              <span class="text-[#3c4d35] w-full sm:w-auto pt-1 sm:pt-0 sm:pl-1">${nbT("Ô xanh là giá trị tốt hơn (ít calo/đường/natri, nhiều đạm/xơ).", "Green cells mark the better value (lower kcal/sugar/sodium, higher protein/fiber).")}</span>
+            </div>
           </div>
           <div class="nb-glass-card nb-specular-edge nb-reveal-3d mt-5 max-w-full overflow-x-auto rounded-3xl border border-[#dce2d4] bg-white/95 no-scrollbar">
             <table class="w-full border-collapse min-w-[540px]">
@@ -5932,7 +5931,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const opt = (v, cur, label) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${label}</option>`;
       return `
     <div class="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 lg:px-16">
-      ${nbPageBannerHtml("health.webp", `<h1 class="text-2xl sm:text-3xl font-bold text-[#173727] font-heading">${nbT("Công cụ tính BMI, BMR, TDEE & Cân nặng lý tưởng", "Health Calculator: BMI, BMR, TDEE & Ideal Weight")}</h1>
+      ${nbPageBannerHtml("health.webp", `<h1 class="nb-editorial-serif text-2xl sm:text-3xl font-bold text-[#143324]">${nbT("Công cụ tính BMI, BMR, TDEE & Cân nặng lý tưởng", "Health Calculator: BMI, BMR, TDEE & Ideal Weight")}</h1>
       <p class="mt-2 text-sm text-[#3c4d35]">${nbT("Ước tính nhu cầu năng lượng hàng ngày và gợi ý thực đơn từ các món đang bán. Lưu vào hồ sơ để cửa hàng tự cảnh báo dị ứng và gợi ý món hợp mục tiêu.", "Estimate daily energy needs and get menus from products in stock. Save to your profile to get allergen warnings and goal-matched suggestions.")}</p>`, "mb-7 p-5 sm:p-7")}
       <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <form onsubmit="calculateHealthMetrics(event)" class="nb-glass-card nb-specular-edge lg:col-span-5 rounded-3xl border border-[#dce2d4] bg-white/90 p-6 space-y-4">
@@ -6417,20 +6416,22 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       <!-- Thanh tiến trình 3 bước -->
       ${renderCheckoutSteps(3)}
 
-      <a href="#/cart" onclick="event.preventDefault(); navigate('cart')" class="mb-4 inline-flex min-h-[40px] items-center gap-2 text-xs sm:text-sm text-[#557448] hover:underline">← ${nbT("Quay lại giỏ hàng", "Back to your bag", "返回购物车")}</a>
-      <h1 class="mb-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#234d38] font-heading">${nbT("Xác nhận thông tin & Thanh toán", "Checkout & Payment", "配送信息与付款确认")}</h1>
-      <div class="grid w-full grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px] mt-6">
+      <div class="nb-surface-sheet mb-5 rounded-2xl px-4 py-4 sm:px-6 sm:py-5">
+        <a href="#/cart" onclick="event.preventDefault(); navigate('cart')" class="mb-2 inline-flex min-h-[36px] items-center gap-2 text-xs sm:text-sm font-medium text-[#143324] hover:underline">← ${nbT("Quay lại giỏ hàng", "Back to your bag", "返回购物车")}</a>
+        <h1 class="nb-editorial-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#143324]">${nbT("Xác nhận thông tin & Thanh toán", "Checkout & Payment", "配送信息与付款确认")}</h1>
+      </div>
+      <div class="grid w-full grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px] mt-5">
         <form onsubmit="submitCheckout(event)" class="space-y-6">
-          <section class="rounded-2xl border border-[#dce2d4] bg-white p-6">
-            <h2 class="mb-4 text-lg font-semibold text-[#234d38]">01. ${nbT("Người nhận", "Recipient")}</h2>
+          <section class="nb-surface-sheet rounded-2xl p-6">
+            <h2 class="mb-4 text-lg font-bold text-[#143324]"><span class="nb-step-badge-num">01</span>${nbT("Người nhận", "Recipient")}</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               ${field("ck_name", nbT("Họ và tên *", "Full name *"), dv("ck_name", prof.display_name), "required maxlength=100")}
               ${field("ck_phone", nbT("Số điện thoại *", "Phone *"), dv("ck_phone", prof.phone), 'required inputmode="tel" placeholder="09xx xxx xxx"')}
               <div class="sm:col-span-2">${field("ck_email", nbT("Email nhận thông báo", "Contact email"), dv("ck_email", prof.email), 'type="email"')}</div>
             </div>
           </section>
-          <section class="rounded-2xl border border-[#dce2d4] bg-white p-6">
-            <h2 class="mb-4 text-lg font-semibold text-[#234d38]">02. ${nbT("Giao hàng tại Việt Nam", "Delivery in Vietnam")}</h2>
+          <section class="nb-surface-sheet rounded-2xl p-6">
+            <h2 class="mb-4 text-lg font-bold text-[#143324]"><span class="nb-step-badge-num">02</span>${nbT("Giao hàng tại Việt Nam", "Delivery in Vietnam")}</h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div class="sm:col-span-2">${field("ck_addr", nbT("Số nhà, tên đường *", "Street address *"), dv("ck_addr", prof.shipping_address_line1), "required maxlength=200")}</div>
               ${field("ck_ward", nbT("Phường / xã *", "Ward / commune *"), dv("ck_ward", prof.shipping_ward), "required maxlength=100")}
@@ -6457,8 +6458,8 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
               <label class="sm:col-span-2 inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-[#434f3d]"><input id="ck_save" type="checkbox" class="size-4" ${prof.shipping_address_line1 ? "" : "checked"}> ${nbT("Lưu thông tin này vào hồ sơ cho lần sau", "Save these details to my profile for next time")}</label>
             </div>
           </section>
-          <section class="rounded-2xl border border-[#dce2d4] bg-white p-6">
-            <h2 class="mb-4 text-lg font-semibold text-[#234d38]">03. ${nbT("Phương thức thanh toán", "Payment method")}</h2>
+          <section class="nb-surface-sheet rounded-2xl p-6">
+            <h2 class="mb-4 text-lg font-bold text-[#143324]"><span class="nb-step-badge-num">03</span>${nbT("Phương thức thanh toán", "Payment method")}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
               <div onclick="nbSyncCheckoutDraftFromDom();State.paymentMethod='cod';renderAll()" 
                    class="nb-pay-card-3d group relative flex items-center justify-between gap-3 p-4 rounded-2xl border cursor-pointer ${pm === 'cod' ? 'nb-pay-card-active border-[#234d38] bg-[#edf4e7] ring-2 ring-[#234d38]/20' : 'border-[#dce2d4] bg-[#fafaf6] hover:border-[#648358] hover:bg-white'}">
@@ -7308,7 +7309,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const list = nbFilteredOrders();
       return `
     <section class="mx-auto w-full max-w-[1440px] px-5 py-10 sm:px-8 lg:px-16">
-      ${nbPageBannerHtml("orders.webp", `<h1 class="text-2xl sm:text-3xl font-bold text-[#173727] font-heading">${nbT("Đơn hàng của bạn", "Your orders")}</h1>
+      ${nbPageBannerHtml("orders.webp", `<h1 class="nb-editorial-serif text-2xl sm:text-3xl font-bold text-[#143324]">${nbT("Đơn hàng của bạn", "Your orders")}</h1>
       <p class="mt-2 text-sm text-[#3c4d35]">${nbT("Theo dõi đơn, hủy khi còn chờ xác nhận, mua lại, in hóa đơn, đánh giá từng món và nhắn tin với cửa hàng.", "Track orders, cancel while pending, buy again, print invoices, review each item and message the shop.")}</p>`, "mb-6 p-5 sm:p-7")}
       ${State.orders.length ? nbOrderFilterBar() : ""}
       ${list.length ? `<div class="grid w-full grid-cols-1 items-start gap-6 xl:grid-cols-2">${list.map(o => renderOrderCard(o, false)).join("")}</div>`
@@ -8625,7 +8626,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
       const inp = (id, label, extra = "") => `<div><label class="mb-1 block text-xs font-medium">${label}</label><input id="${id}" ${extra} class="min-h-[44px] w-full rounded-xl border border-[#d8dfcf] px-3 py-2 text-sm"></div>`;
       return `
     <section class="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8">
-      ${nbPageBannerHtml("diary.webp", `<h1 class="text-2xl sm:text-3xl font-bold text-[#173727] font-heading">${nbSvg('book')} ${nbT("Nhật ký ăn uống", "Food diary")}</h1>
+      ${nbPageBannerHtml("diary.webp", `<h1 class="nb-editorial-serif flex items-center gap-2 text-2xl sm:text-3xl font-bold text-[#143324]">${nbSvg('book', 'size-6 text-[#1d4732] shrink-0')}<span>${nbT("Nhật ký ăn uống", "Food diary")}</span></h1>
       <p class="mt-2 text-sm text-[#3c4d35]">${nbT("Ghi lại bữa ăn trong ngày và so với mục tiêu bạn đã lưu ở trang BMI/TDEE.", "Log what you eat and compare it to the goal saved in the BMI/TDEE tool.")}</p>`, "mb-4 p-5 sm:p-7")}
 
       <!-- Thẻ tóm tắt tổng kết hôm nay (3D Spatial Glass Card + Vòng tiến độ nổi khối) -->
@@ -8836,7 +8837,7 @@ if (typeof window !== "undefined" && !window._nbSearchClickAttached) {
           ${nbSvg("leaf", "size-3.5")}
           <span>${tr("Chăm sóc & Phục vụ", "Care & Service", "贴心服务与支持", "고객 케어 및 서비스", "サポート＆サービス")}</span>
         </span>
-        <h1 class="text-3xl sm:text-4xl font-extrabold text-[#173727] font-heading tracking-tight">${tr("Chính sách & Liên hệ", "Policies & Contact", "服务政策与联系我们", "정책 및 문의하기", "ポリシー＆お問い合わせ")}</h1>
+        <h1 class="nb-editorial-serif text-3xl sm:text-4xl font-bold text-[#143324] tracking-tight">${tr("Chính sách & Liên hệ", "Policies & Contact", "服务政策与联系我们", "정책 및 문의하기", "ポリシー＆お問い合わせ")}</h1>
         <p class="mt-2 text-sm text-[#3c4d35] leading-relaxed">
           ${tr("NourishBitfe Organics cam kết mang tới cho bạn thực phẩm sạch, an toàn, minh bạch dinh dưỡng và trải nghiệm mua sắm an tâm nhất.", "NourishBitfe Organics is committed to bringing you clean, transparent nutrition and peace of mind every day.", "NourishBitfe Organics 致力于为您提供安全、透明、新鲜的高品质有机轻食。", "NourishBitfe Organics는 깨끗하고 투명한 영양 정보와 안전한 유기농 식품을 매일 전해드립니다.", "NourishBitfe Organicsは、安心・透明な栄養設計と新鮮なオーガニック食材を毎日お届けします。")}
         </p>

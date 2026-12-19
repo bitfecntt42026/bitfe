@@ -370,70 +370,79 @@
 
     const modal = document.createElement("div");
     modal.id = "nbTracePassportModal";
-    modal.className = "fixed inset-0 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]";
+    modal.className = "fixed inset-0 flex items-center justify-center p-4";
+    modal.style.backgroundColor = "rgba(12, 33, 23, 0.62)";
     modal.style.zIndex = "9999";
     modal.setAttribute("role", "dialog");
     modal.setAttribute("aria-modal", "true");
     modal.innerHTML = `
-      <div class="relative w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl border border-[#dce2d4] bg-[#fafaf5] p-5 sm:p-6 shadow-2xl">
-        <button type="button" onclick="nbCloseTracePassport()" aria-label="${tr5("Đóng", "Close", "关闭", "닫기", "閉じる")}"
-          class="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#234d38] hover:bg-[#edf2e7] cursor-pointer">
-          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-
-        <div class="pr-10">
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-[#e8f5e9] px-3 py-1 text-[11px] font-bold text-[#234d38]">
-            🌿 ${tr5("Hộ chiếu thực phẩm sạch Bitfe", "Bitfe Clean Food Passport", "Bitfe 洁净食品溯源护照", "Bitfe 클린 푸드 패스포트", "Bitfe クリーンフードパスポート")}
-          </span>
-          <h2 class="mt-2 text-lg sm:text-xl font-bold text-[#173727] font-heading">${nameTxt}</h2>
-          <p class="mt-1 text-xs font-mono text-[#526348]">${tr5("Mã lô:", "Batch ID:", "批次号：", "로트 번호:", "ロット番号：")} <b class="text-[#234d38]">${escHtml(lotCode)}</b></p>
+      <div class="nb-qr-cert-card relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl overflow-x-hidden">
+        <div class="nb-qr-cert-header relative px-5 pt-4 pb-3 sm:px-6">
+          <button type="button" onclick="nbCloseTracePassport()" aria-label="${tr5("Đóng", "Close", "关闭", "닫기", "閉じる")}"
+            class="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white hover:bg-white/20 cursor-pointer">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+          <div class="pr-10">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-[#d9f99d]/35 bg-white/10 px-3 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#d9f99d]">
+              <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+              <span>${tr5("Hộ chiếu thực phẩm sạch Bitfe", "Bitfe Clean Food Passport", "Bitfe 洁净食品溯源护照", "Bitfe 클린 푸드 패스포트", "Bitfe クリーンフードパスポート")}</span>
+            </span>
+            <h2 class="nb-editorial-serif mt-2.5 text-xl sm:text-2xl font-bold text-white leading-snug">${nameTxt}</h2>
+            <p class="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-[#0a1d13]/60 border border-white/15 px-2.5 py-0.5 text-[11px] font-mono text-[#e6efe8]">
+              <span>${tr5("Mã lô:", "Batch ID:", "批次号：", "로트 번호:", "ロット番号：")}</span>
+              <b class="text-[#d9f99d]">${escHtml(lotCode)}</b>
+            </p>
+          </div>
         </div>
 
-        <div class="mt-4 flex flex-col items-center rounded-2xl border border-[#dce2d4] bg-white p-4">
-          ${qrSvg}
-          <p class="mt-2.5 text-center text-[11px] text-[#526348]">
+        <div class="p-4 sm:p-5">
+          <div class="flex flex-col items-center">
+            <div class="nb-qr-frame">${qrSvg}</div>
+            <p class="mt-2.5 text-center text-[11px] text-[#3c4d35] max-w-xs leading-snug">
+              ${tr5(
+                "Quét bằng camera điện thoại để mở trực tiếp hồ sơ nguồn gốc món ăn",
+                "Scan with your phone camera to open this product's traceability passport",
+                "使用手机相机扫码即可直达该餐品的溯源护照页面",
+                "휴대폰 카메라로 스캔하여 원산지·유통기한 패스포트를 확인하세요",
+                "スマホのカメラで読み取るとこの商品のトレーサビリティ情報が開きます"
+              )}
+            </p>
+            <code class="mt-1.5 block max-w-full truncate rounded-full border border-[#dce2d4] bg-white px-3 py-1 text-[10px] text-[#143324]">${escHtml(traceUrl)}</code>
+          </div>
+
+          <div class="mt-4 space-y-2 text-xs leading-relaxed text-[#232d20]">
+            <div class="flex items-start gap-2 rounded-xl border px-3 py-2 font-semibold ${expCls}">
+              <svg class="size-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>${tr5("Tình trạng hạn dùng:", "Expiry status:", "保质期状态：", "유통기한 상태:", "賞味期限ステータス：")} ${expText}</span>
+            </div>
+            ${originTxt ? `<div class="rounded-xl border border-[#e3e0d3] bg-white px-3 py-2"><b class="text-[#143324]">${tr5("Xuất xứ:", "Origin:", "产地：", "원산지:", "原産地：")}</b> ${originTxt}</div>` : ""}
+            ${ingTxt ? `<div class="rounded-xl border border-[#e3e0d3] bg-white px-3 py-2"><b class="text-[#143324]">${tr5("Thành phần chính:", "Main ingredients:", "主要配料：", "주요 원재료:", "主な原材料：")}</b> ${ingTxt}</div>` : ""}
+            <div class="rounded-xl border border-[#ecd9b0] bg-[#fbf5e4] px-3 py-2 text-[#6b5320]">
+              <b>${tr5("Cảnh báo dị ứng:", "Allergen notice:", "过敏原提示：", "알레르기 주의:", "アレルギー注意：")}</b> ${alTxt}
+            </div>
+            <div class="rounded-xl border border-[#e3e0d3] bg-white px-3 py-2"><b class="text-[#143324]">${tr5("Hướng dẫn bảo quản:", "Storage instructions:", "保存方式：", "보관 방법:", "保存方法：")}</b> ${displayStor}</div>
+          </div>
+
+          <p class="mt-3 text-[10.5px] leading-relaxed text-[#526348] text-center">
             ${tr5(
-              "Quét bằng camera điện thoại để mở trực tiếp hồ sơ nguồn gốc món ăn",
-              "Scan with your phone camera to open this product's traceability passport",
-              "使用手机相机扫码即可直达该餐品的溯源护照页面",
-              "휴대폰 카메라로 스캔하여 원산지·유통기한 패스포트를 확인하세요",
-              "スマホのカメラで読み取るとこの商品のトレーサビリティ情報が開きます"
+              "Thông tin hiển thị từ dữ liệu sản phẩm hiện có trên hệ thống để tham khảo, không phải chứng nhận y tế.",
+              "Information is pulled directly from real catalog records for reference only, not a medical claim.",
+              "以上信息直接读取自商品档案供参考，不构成医疗宣称。",
+              "위 정보는 실제 상품 데이터를 기반으로 제공되며 의학적 효능을 의미하지 않습니다.",
+              "上記情報は登録済みの商品データに基づく参考情報であり、医療的な効能を示すものではありません。"
             )}
           </p>
-          <code class="mt-1.5 block max-w-full truncate rounded-lg bg-[#f4f7ef] px-2.5 py-1 text-[10px] text-[#234d38]">${escHtml(traceUrl)}</code>
-        </div>
 
-        <div class="mt-4 space-y-2.5 text-xs leading-relaxed text-[#232d20]">
-          <div class="rounded-xl border px-3 py-2 font-semibold ${expCls}">
-            ⏱ ${tr5("Tình trạng hạn dùng:", "Expiry status:", "保质期状态：", "유통기한 상태:", "賞味期限ステータス：")} ${expText}
+          <div class="mt-4 flex items-center gap-2.5">
+            <button type="button" id="nbCopyTraceUrlBtn"
+              class="flex-1 inline-flex min-h-[42px] items-center justify-center rounded-full border border-[#143324]/25 bg-white px-4 py-2 text-xs font-bold text-[#143324] hover:bg-[#edf2e7] cursor-pointer">
+              ${tr5("Sao chép link truy xuất", "Copy passport link", "复制溯源链接", "링크 복사", "リンクをコピー")}
+            </button>
+            <button type="button" onclick="nbCloseTracePassport()"
+              class="nb-card-add-btn inline-flex min-h-[42px] items-center justify-center rounded-full px-6 py-2 text-xs font-bold cursor-pointer">
+              ${tr5("Đóng", "Close", "关闭", "닫기", "閉じる")}
+            </button>
           </div>
-          ${originTxt ? `<div class="rounded-xl border border-[#dce2d4] bg-white px-3 py-2"><b class="text-[#234d38]">📍 ${tr5("Xuất xứ:", "Origin:", "产地：", "원산지:", "原産地：")}</b> ${originTxt}</div>` : ""}
-          ${ingTxt ? `<div class="rounded-xl border border-[#dce2d4] bg-white px-3 py-2"><b class="text-[#234d38]">🥗 ${tr5("Thành phần chính:", "Main ingredients:", "主要配料：", "주요 원재료:", "主な原材料：")}</b> ${ingTxt}</div>` : ""}
-          <div class="rounded-xl border border-[#ecd9b0] bg-[#fbf5e4] px-3 py-2 text-[#6b5320]">
-            <b>⚠️ ${tr5("Cảnh báo dị ứng:", "Allergen notice:", "过敏原提示：", "알레르기 주의:", "アレルギー注意：")}</b> ${alTxt}
-          </div>
-          <div class="rounded-xl border border-[#dce2d4] bg-white px-3 py-2"><b class="text-[#234d38]">🧊 ${tr5("Hướng dẫn bảo quản:", "Storage instructions:", "保存方式：", "보관 방법:", "保存方法：")}</b> ${displayStor}</div>
-        </div>
-
-        <p class="mt-3 text-[11px] text-[#526348]">
-          ${tr5(
-            "Thông tin hiển thị từ dữ liệu sản phẩm hiện có trên hệ thống để tham khảo, không phải chứng nhận y tế.",
-            "Information is pulled directly from real catalog records for reference only, not a medical claim.",
-            "以上信息直接读取自商品档案供参考，不构成医疗宣称。",
-            "위 정보는 실제 상품 데이터를 기반으로 제공되며 의학적 효능을 의미하지 않습니다.",
-            "上記情報は登録済みの商品データに基づく参考情報であり、医療的な効能を示すものではありません。"
-          )}
-        </p>
-
-        <div class="mt-4 flex flex-wrap justify-end gap-2">
-          <button type="button" id="nbCopyTraceUrlBtn"
-            class="inline-flex min-h-[40px] items-center rounded-full border border-[#234d38] bg-white px-4 py-2 text-xs font-semibold text-[#234d38] hover:bg-[#edf2e7] cursor-pointer">
-            ${tr5("Sao chép link truy xuất", "Copy passport link", "复制溯源链接", "링크 복사", "リンクをコピー")}
-          </button>
-          <button type="button" onclick="nbCloseTracePassport()"
-            class="inline-flex min-h-[40px] items-center rounded-full bg-[#234d38] px-5 py-2 text-xs font-semibold text-white hover:bg-[#173727] cursor-pointer">
-            ${tr5("Đóng", "Close", "关闭", "닫기", "閉じる")}
-          </button>
         </div>
       </div>`;
 

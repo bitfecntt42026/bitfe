@@ -1634,31 +1634,37 @@
     const prevSelEnd = hadCustomFocus ? prevFocusEl.selectionEnd : null;
 
     root.innerHTML = `
-      <div class="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white p-4 sm:p-6 shadow-2xl border border-[#dce2d4]">
+      <div class="nb-fc-shell relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl">
+        <div class="nb-fc-top-accent" aria-hidden="true"></div>
         <div class="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-lg sm:text-xl font-bold text-[#173727]">🍳 ${t5("Đầu Bếp AI Tủ Lạnh · Chụp & Nấu Eat Clean", "AI Fridge-to-Table Chef", "AI 冰箱大厨 · 拍照配菜", "AI 냉장고 셰프 · 재료 맞춤 요리", "AI冷蔵庫シェフ・食材からレシピ提案")}</h2>
-            <p class="text-xs text-[#526348] mt-0.5">${t5("Chụp nguyên liệu vừa mua hoặc chọn nhanh bên dưới để AI gợi ý món hợp TDEE & tránh dị ứng.", "Snap your groceries or tap ingredients below for TDEE & allergen-safe recipes.", "拍照或点选现有食材，AI 即刻匹配热量目标并避开过敏原。", "식재료 사진이나 아래 재료 칩을 선택하면 TDEE·알레르기 맞춤 레시피를 제안합니다.", "食材写真または下のチップからTDEE・アレルゲン対応レシピを提案します。")}</p>
+          <div class="min-w-0">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#e8f5e9] border border-[#cde0cf] px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider text-[#143324] mb-1.5">
+              ${typeof window.nbSvg === "function" ? window.nbSvg("sparkles", "size-3 text-[#c8521f]") : ""}
+              <span>${t5("Bếp Ăn Lành AI", "AI Clean Kitchen", "AI 健康厨房", "AI 클린 키친", "AIヘルシーキッチン")}</span>
+            </span>
+            <h2 class="nb-editorial-serif text-xl sm:text-2xl font-bold text-[#143324] leading-snug">${t5("Đầu Bếp AI Tủ Lạnh · Chụp & Nấu Eat Clean", "AI Fridge-to-Table Chef", "AI 冰箱大厨 · 拍照配菜", "AI 냉장고 셰프 · 재료 맞춤 요리", "AI冷蔵庫シェフ・食材からレシピ提案")}</h2>
+            <p class="text-xs text-[#526348] mt-1">${t5("Chụp nguyên liệu vừa mua hoặc chọn nhanh bên dưới để AI gợi ý món hợp TDEE & tránh dị ứng.", "Snap your groceries or tap ingredients below for TDEE & allergen-safe recipes.", "拍照或点选现有食材，AI 即刻匹配热量目标并避开过敏原。", "식재료 사진이나 아래 재료 칩을 선택하면 TDEE·알레르기 맞춤 레시피를 제안합니다.", "食材写真または下のチップからTDEE・アレルゲン対応レシピを提案します。")}</p>
           </div>
-          <button type="button" data-fc-action="close" aria-label="${t5("Đóng", "Close", "关闭", "닫기", "閉じる")}" class="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f4f6f0] text-[#526348] hover:bg-emerald-100 hover:text-[#173727] cursor-pointer"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+          <button type="button" data-fc-action="close" aria-label="${t5("Đóng", "Close", "关闭", "닫기", "閉じる")}" class="flex size-9 shrink-0 items-center justify-center rounded-full border border-[#dce2d4] bg-white text-[#143324] hover:bg-[#e8f5e9] cursor-pointer"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
 
         <!-- Synced Health & Allergen Badge -->
-        <div class="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#d6e2cf] bg-[#fafcf7] px-3 py-2 text-[11px] text-[#173727]">
-          <span class="font-bold">🎯 ${t5("Mục tiêu:", "Target:", "目标:", "목표:", "目標:")} ${targetKcal} kcal/${t5("ngày", "day", "天", "일", "日")}</span>
-          <span>·</span>
-          <span class="${userAllergens.length ? "font-bold text-amber-800" : "text-[#526348]"}">🛡️ ${t5("Tránh dị ứng:", "Avoiding allergens:", "避开过敏原:", "제외 알레르기:", "除外アレルゲン:")} ${userAllergens.length ? M2.escHtml(typeof M2.formatAllergenLabels === "function" ? M2.formatAllergenLabels(userAllergens) : userAllergens.join(", ")) : t5("Không có", "None", "无", "없음", "なし")}</span>
+        <div class="mb-3.5 flex flex-wrap items-center gap-2 rounded-2xl border border-[#d6e2cf] bg-white px-3.5 py-2.5 text-[11px] text-[#143324]">
+          <span class="inline-flex items-center gap-1.5 font-bold tabular-nums">${typeof window.nbSvg === "function" ? window.nbSvg("target", "size-3.5 text-[#c8521f]") : ""}<span>${t5("Mục tiêu:", "Target:", "目标:", "목표:", "目標:")} ${targetKcal} kcal/${t5("ngày", "day", "天", "일", "日")}</span></span>
+          <span class="text-[#c5d1bc]">·</span>
+          <span class="inline-flex items-center gap-1.5 ${userAllergens.length ? "font-bold text-amber-800" : "text-[#526348]"}">${typeof window.nbSvg === "function" ? window.nbSvg("info", "size-3.5 shrink-0") : ""}<span>${t5("Tránh dị ứng:", "Avoiding allergens:", "避开过敏原:", "제외 알레르기:", "除外アレルゲン:")} ${userAllergens.length ? M2.escHtml(typeof M2.formatAllergenLabels === "function" ? M2.formatAllergenLabels(userAllergens) : userAllergens.join(", ")) : t5("Không có", "None", "无", "없음", "なし")}</span></span>
         </div>
 
         <!-- Photo Capture + Chips + Custom Input -->
-        <div class="space-y-3">
+        <div class="space-y-3.5">
           <div class="flex flex-wrap items-center gap-3">
-            <label class="nb-m2-chip cursor-pointer">
-              📷 ${t5("Chụp / Tải ảnh nguyên liệu", "Snap / Upload Photo", "拍照/上传食材图", "재료 사진 촬영/업로드", "食材写真を撮影/選択")}
+            <label class="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-dashed border-[#143324]/35 bg-white px-4 py-2 text-xs font-bold text-[#143324] hover:border-[#143324] hover:bg-[#f4f7f1] transition-colors cursor-pointer">
+              <svg class="size-4 text-[#1d4732]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              <span>${t5("Chụp / Tải ảnh nguyên liệu", "Snap / Upload Photo", "拍照/上传食材图", "재료 사진 촬영/업로드", "食材写真を撮影/選択")}</span>
               <input id="nbFcPhotoInput" type="file" accept="image/*" class="hidden">
             </label>
             ${fcState.previewUrl ? `
-              <div class="flex items-center gap-2 rounded-xl border border-[#dce2d4] bg-[#fafcf7] px-2.5 py-1">
+              <div class="flex items-center gap-2 rounded-xl border border-[#dce2d4] bg-white px-2.5 py-1 shadow-2xs">
                 <img src="${fcState.previewUrl}" alt="preview" class="size-10 rounded-lg object-cover">
                 <span class="text-[11px] text-[#526348] max-w-[140px] truncate">${M2.escHtml(fcState.imageName || "photo.jpg")}</span>
                 <button type="button" data-fc-action="clear_photo" aria-label="${t5("Xóa ảnh", "Remove photo", "移除图片", "사진 삭제", "写真を削除")}" class="inline-flex size-6 items-center justify-center rounded-full text-red-600 hover:bg-red-50 cursor-pointer"><svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
@@ -1666,11 +1672,11 @@
           </div>
 
           <div>
-            <p class="text-[11px] font-bold uppercase tracking-wider text-[#234d38] mb-1.5">⚡ ${t5("Gợi ý demo 1 chạm:", "1-tap quick demos:", "一键示例推荐:", "원탭 추천 예시:", "ワンタップ例:")}</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-[#143324] mb-1.5">${t5("Gợi ý demo 1 chạm:", "1-tap quick demos:", "一键示例推荐:", "원탭 추천 예시:", "ワンタップ例:")}</p>
             <div class="flex flex-wrap gap-1.5 mb-3">
               ${DEMO_PRESETS.map(pr => {
                 const isAct = fcState.activePresetId === pr.id;
-                return `<button type="button" data-fc-preset="${pr.id}" data-active="${isAct}" class="nb-m2-chip !text-[11px] !py-1 !px-3 ${isAct ? "!border-[#234d38] !bg-[#234d38] !text-white shadow-xs" : "!border-[#d5dec9] !bg-[#fafbf7] !text-[#3c4d35] hover:!border-[#648358] hover:!bg-[#f1f5ec]"}">${isAct ? "✓ " : "✨ "}${M2.escHtml(t5(pr.vi, pr.en, pr.zh, pr.ko, pr.ja))}</button>`;
+                return `<button type="button" data-fc-preset="${pr.id}" data-active="${isAct}" class="nb-m2-chip !text-[11px] !py-1 !px-3 ${isAct ? "!border-[#143324] !bg-[#143324] !text-white shadow-xs" : "!border-[#d5dec9] !bg-white !text-[#3c4d35] hover:!border-[#143324] hover:!bg-[#f1f5ec]"}">${isAct ? "✓ " : ""}${M2.escHtml(t5(pr.vi, pr.en, pr.zh, pr.ko, pr.ja))}</button>`;
               }).join("")}
             </div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-[#526348] mb-1.5">${t5("Chọn nhanh nguyên liệu có sẵn:", "Quick-pick ingredients:", "快捷选择现有食材:", "재료 빠른 선택:", "手持ち食材をワンタップ選択:")}</p>
@@ -1678,9 +1684,10 @@
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2">
-            <input id="nbFcCustomInput" type="text" value="${M2.escHtml(fcState.customText)}" placeholder="${t5("Gõ thêm nguyên liệu (vd: bông cải xanh, nấm đùi gà...)", "Add extra ingredients (e.g., broccoli, mushrooms...)", "补充其他食材（如：西兰花、杏鲍菇...）", "추가 재료 입력 (예: 브로콜리, 버섯...)", "追加食材を入力（例：ブロッコリー、しめじ）")}" class="min-h-[42px] flex-1 rounded-xl border border-[#dce2d4] bg-white px-3.5 py-2 text-xs text-[#173727] focus:border-[#234d38] focus:outline-none">
-            <button id="nbFcAnalyzeBtn" type="button" data-fc-action="analyze" ${fcState.loading ? 'disabled aria-busy="true"' : ''} class="min-h-[42px] rounded-xl bg-[#234d38] px-5 py-2 text-xs font-bold text-white hover:bg-[#173727] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0">
-              ✨ ${t5("Phân tích & Gợi ý món nấu", "Analyze & Suggest Recipes", "AI 分析并推荐菜谱", "분석 및 레시피 추천", "解析してレシピ提案")}
+            <input id="nbFcCustomInput" type="text" value="${M2.escHtml(fcState.customText)}" placeholder="${t5("Gõ thêm nguyên liệu (vd: bông cải xanh, nấm đùi gà...)", "Add extra ingredients (e.g., broccoli, mushrooms...)", "补充其他食材（如：西兰花、杏鲍菇...）", "추가 재료 입력 (예: 브로콜리, 버섯...)", "追加食材を入力（例：ブロッコリー、しめじ）")}" class="min-h-[44px] flex-1 rounded-xl border border-[#dce2d4] bg-white px-3.5 py-2 text-xs text-[#143324] focus:border-[#143324] focus:outline-none">
+            <button id="nbFcAnalyzeBtn" type="button" data-fc-action="analyze" ${fcState.loading ? 'disabled aria-busy="true"' : ''} class="nb-card-add-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0">
+              ${typeof window.nbSvg === "function" ? window.nbSvg("sparkles", "size-3.5 text-[#d9f99d]") : ""}
+              <span>${t5("Phân tích & Gợi ý món nấu", "Analyze & Suggest Recipes", "AI 分析并推荐菜谱", "분석 및 레시피 추천", "解析してレシピ提案")}</span>
             </button>
           </div>
           <p id="nbFcResyncHint" class="hidden text-[11px] font-semibold text-[#b45309]">🔄 ${t5("Nguyên liệu vừa thay đổi — đang cập nhật gợi ý mới...", "Ingredients updated — refreshing recipe suggestions...", "食材已更改 — 正在更新推荐菜谱...", "재료가 변경되었습니다 — 맞춤 레시피를 업데이트하는 중...", "食材が変更されました — レシピを更新しています...")}</p>

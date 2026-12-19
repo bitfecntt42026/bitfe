@@ -827,3 +827,34 @@
   - Quick View 3D, `#/detail/1` (`3D` ↔ `Video` ↔ `2D`), Hộ chiếu QR SVG, Đầu bếp AI (1-click, bỏ tích chip xóa kết quả cũ ngay, ảnh đề thi không bịa món), Fallback không WebGL (`allHidden: true`), phân quyền (`#/health`, `#/seller_settings`), 5 ngôn ngữ (`leakedVi: false`).
   - Mobile `390×844`: `overflow = 0px` trên trang chủ, `#/policy`, `#/cart`, `#/detail/1`; đổi tab từ `scrollY: 1407` về `scrollY: 0`; **`0` Console error, `0` Page error, `0` Network error**.
 - **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo bảo mật.
+
+---
+
+## CHẶNG 35 (`?v=20261219d`, 19/12/2026) — UI/UX Pro Max Phase 2 (Đồng bộ toàn hệ thống)
+
+### 1. Các khu vực & chi tiết UI/UX Pro Max đã nâng cấp
+1. **Smart Combo & Dải Tab Bán chạy / Giảm giá / Món mới (`features/nb-shop-ux.js`, `app-core.js`, `3d-effects.css`):**
+   - Nâng cấp `wrappedSmartCombos()` sang hệ Editorial Organic: khung `.nb-combo-flagship`, thẻ `.nb-combo-card-editorial` (`.nb-combo-card-active`), tiêu đề `.nb-editorial-serif`, ô icon rừng sâu `#143324` chữ `#d9f99d`, badge `3D Combo Tray`, giá `.nb-price-main` màu terracotta `#c8521f`, nút `+ Thêm trọn bộ` `.nb-card-add-btn` và thay emoji bằng icon SVG (`target`, `bowl`, `leaf`, `flame`, `bag`).
+   - Nâng cấp dải tab `Bán chạy tuần này / Giảm giá hôm nay / Món mới` (`.nb-showcase-tab-rail`, `.nb-showcase-tab-btn.is-active`) đồng bộ trạng thái active mượt trong `nbSwitchShowcaseTab`, thay emoji bằng icon SVG (`flame`, `tag`, `sparkles`).
+2. **Hành trình Giỏ hàng → Thanh toán → Đơn hàng (`app-core.js`, `features/nb-nutrition-ai.js`, `features/nb-checkout-flow.js`, `3d-effects.css`):**
+   - Trang `#/cart`: bố cục `.nb-cart-header-flex` + khe `#nbCartShareSlot` cho nút `"Chia sẻ giỏ hàng đặt nhóm (URL)"` (khắc phục lỗi nút chen giữa `<h1>` và `<p>` trên mobile, thay `🔗` bằng SVG link), tiêu đề `.nb-editorial-serif`, checkbox `Chọn tất cả` `#143324`, thanh công cụ 1 dòng gọn gàng trên mobile (`Chọn tất cả` / `Xóa` / `3/3`).
+   - Trang `#/checkout`: bọc tiêu đề `.nb-editorial-serif` và các bước `01 / 02 / 03` trong `.nb-surface-sheet` kèm huy hiệu bước `.nb-step-badge-num`.
+   - Quick Bag Drawer (`#nbQuickBagDrawer`): tiêu đề `.nb-editorial-serif`, bỏ emoji thừa, thay nút `✕` bằng icon SVG sắc nét có `aria-label` 5 ngôn ngữ qua `t5`.
+3. **Đầu bếp AI, Hộ chiếu QR & Các trang con (`features/nb-fridge-chef.js`, `features/nb-trace-qr.js`, `app-core.js`, `3d-effects.css`):**
+   - **Popup Đầu bếp AI (`#nbFridgeChefModal`):** phong cách tạp chí ẩm thực (`.nb-fc-shell`, dải nhấn `.nb-fc-top-accent` rừng sâu → vàng → terracotta, badge `Bếp Ăn Lành AI`, tiêu đề serif, thay emoji bằng icon SVG, nút preset active `#143324`, nút phân tích `.nb-card-add-btn`).
+   - **Hộ chiếu QR Truy xuất nguồn gốc (`#nbTracePassportModal`):** thiết kế thẻ chứng nhận hữu cơ (`.nb-qr-cert-card`, nền mờ tối đặc `rgba(12, 33, 23, 0.62)` không dùng `backdrop-blur`, header `.nb-qr-cert-header` rừng sâu + chỉ vàng + SVG lá + badge mã lô, khung QR `.nb-qr-frame` `164×164px` kèm 4 góc ngắm, thay emoji bằng icon SVG). Thu gọn khoảng cách để toàn bộ thẻ và 2 nút `Sao chép link truy xuất` / `Đóng` hiển thị trọn vẹn trong `1440×900`.
+   - **Trang `#/compare`, `#/health`, `#/diary`, `#/orders`, `#/policy`:** đồng bộ tiêu đề `.nb-editorial-serif` & màu `#143324`; bọc phần đầu trang `#/compare` trong `.nb-surface-sheet` để tăng độ tương phản trên nền ảnh cỏ, nút `Mỗi khẩu phần` active `#143324` chữ trắng.
+4. **Cầu nối CSS màu thương hiệu & Cache-bust (`3d-effects.css`, `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`):**
+   - Bổ sung cầu nối utility trong `3d-effects.css` cho các mã màu arbitrary (`#143324`, `#c8521f`, `#d9f99d`, `#f4f7f1`, `#fbfaf6`, `#e3e0d3`, `#e6e4da`, `#f0eee6`, `#0a1d13/60`) do `assets/tailwind.min.css` đã biên dịch sẵn.
+   - Đồng bộ `?v=20261219d` trên `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`.
+
+### 2. Kết quả Kiểm tra Thực tế (Desktop `1440×900` & Mobile `390×844`)
+- **Cú pháp, QA & Bất biến:** `node --check` 13/13 file JS PASS; `node scripts/qa-check.mjs` **PASS 27/27** (`?v=20261219d`, `1396` khóa `zh/ko/ja`, `0` mojibake, `0` stray `console.log`); `0` `backdrop-filter: blur` hoạt động và `0` `will-change` tĩnh trong `3d-effects.css`; `0` `PMREMGenerator`.
+- **Kiểm chứng trực quan (`s35-final-desktop-*.png`, `s35-after-desktop-*.png`, `s35-after-mobile-cart.png`):**
+  - Smart Combo & dải tab Showcase sắc nét; `#/cart` căn hàng nút chia sẻ giỏ nhóm, checkbox `#143324` rõ nét và đủ 3 món thêm từ `[onclick*="nbAddPlan"]` (`55%` freeship, `165.300 đ`, `595 kcal`); `#/compare` nền `.nb-surface-sheet` tương phản cao kèm Radar SVG; Hộ chiếu QR vừa trọn `1440×900` không bị cắt nút dưới; Đầu bếp AI & `#/policy` đồng bộ thẩm mỹ tạp chí hữu cơ.
+- **E2E (`e2e_stage33.mjs`, `S35_LOCAL`) & Mobile `390×844`:**
+  - `overflowPx = 0` trên Mobile (`mobHome`, `mobPolicy`, `mobCart`, `mobDetail`); đổi tab từ `scrollY: 1407` tự về `scrollY: 0`.
+  - `mealsFilter` (`Món nấu chín (5 món)`), `nutriCircles` (`10/10 allOk`), `searchQuinoa` (`ddHidden: true`, `panelTop: 122`), `searchChicken` (`1/1: Salad ức gà cải Kale`), `searchCleared` (`footerInView: false`, `count: 12`), Quick View 3D & `#/detail/1` (`3D/Video/2D`), Fallback không WebGL (`allHidden: true`), Đầu bếp AI (1-click, bỏ tích xóa kết quả cũ ngay, không mất focus khi gõ, ảnh đề thi không bịa `Cải Kale`), phân quyền (`#/health`, `#/seller_settings`), 5 ngôn ngữ (`leakedVi: false`).
+  - Ghi chú kịch bản cũ: `comboTest`/`cartCheck` trong `e2e_stage33.mjs` dò selector cũ `nbM2AddCombo` nên đã kiểm chứng thêm bằng `snap_stage35.mjs final` với selector thật `[onclick*="nbAddPlan"]` (thêm đủ 3 món vào giỏ, xác nhận trực quan trên `s35-final-desktop-cart.png`).
+  - **`0` Console error, `0` Page error, `0` Network error**.
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `get_advisors(security)` = `0` cảnh báo.

@@ -748,26 +748,26 @@
         const _hideBuyerTools = (_comboRole === "seller" || _comboRole === "owner" || _comboRole === "staff");
 
         const bmiBadge = _hideBuyerTools ? "" : `
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce2d4] bg-white/80 px-3.5 py-2 text-xs text-[#173727]">
-            <span>${health.hasProfile
-              ? `🎯 ${M2.tr5(`Mục tiêu: <b>${health.target} kcal/ngày</b> (BMI ${health.bmi || "—"})`, `Goal: <b>${health.target} kcal/day</b> (BMI ${health.bmi || "—"})`, `目标：<b>${health.target} 千卡/天</b>`, `목표: <b>${health.target} kcal/일</b>`, `目標: <b>${health.target} kcal/日</b>`)}`
-              : `⚡ ${M2.tr5("Gợi ý Combo theo mục tiêu TDEE của bạn", "Personalize Combos by your TDEE goal", "按 TDEE 定制专属套餐", "TDEE 맞춤 콤보 추천", "TDEEで最適セットを提案")}`}</span>
-            <button type="button" onclick="nbJumpToDockTdee()" class="nb-m2-chip !py-1 !px-2.5 !text-[11px]">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#dce2d4] bg-white px-4 py-2.5 text-xs text-[#143324]">
+            <span class="inline-flex items-center gap-2">${svg("target", "size-4 text-[#c8521f] shrink-0")}<span>${health.hasProfile
+              ? M2.tr5(`Mục tiêu: <b class="tabular-nums">${health.target} kcal/ngày</b> (BMI ${health.bmi || "—"})`, `Goal: <b class="tabular-nums">${health.target} kcal/day</b> (BMI ${health.bmi || "—"})`, `目标：<b>${health.target} 千卡/天</b>`, `목표: <b>${health.target} kcal/일</b>`, `目標: <b>${health.target} kcal/日</b>`)
+              : M2.tr5("Gợi ý Combo theo mục tiêu TDEE của bạn", "Personalize Combos by your TDEE goal", "按 TDEE 定制专属套餐", "TDEE 맞춤 콤보 추천", "TDEEで最適セットを提案")}</span></span>
+            <button type="button" onclick="nbJumpToDockTdee()" class="inline-flex min-h-[34px] items-center rounded-full border border-[#143324]/20 bg-[#f4f7f1] px-3.5 py-1 text-[11px] font-bold text-[#143324] hover:bg-[#143324] hover:text-white transition-colors cursor-pointer">
               ${health.hasProfile ? M2.tr5("Chỉnh BMI/TDEE", "Edit BMI/TDEE", "修改 BMI/TDEE", "BMI/TDEE 수정", "BMI/TDEE変更") : M2.tr5("Tính nhanh TDEE", "Quick TDEE", "快速测算 TDEE", "빠른 TDEE", "TDEE計算")}
             </button>
           </div>`;
 
         return `
-          <div id="nbSmartCombosSection" class="nb-glass-card nb-specular-edge nb-reveal-3d relative z-10 mb-8 rounded-3xl border border-[#dce2d4] bg-gradient-to-br from-[#fafcf7] via-white to-[#f4f7ee] p-5 sm:p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div id="nbSmartCombosSection" class="nb-combo-flagship nb-reveal-3d relative z-10 mb-8 rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-end justify-between gap-2 mb-3.5">
               <div>
-                <h2 class="text-lg sm:text-xl font-bold text-[#234d38] font-heading flex items-center gap-2">
-                  ${svg("bowl", "size-5 text-[#234d38]")}
+                <h2 class="nb-editorial-serif text-xl sm:text-2xl font-bold text-[#143324] flex items-center gap-2.5">
+                  <span class="flex size-8 items-center justify-center rounded-xl bg-[#143324] text-[#d9f99d] shrink-0">${svg("bowl", "size-4")}</span>
                   <span>${M2.tr5("Combo Bữa Ăn Thông Minh 1 Chạm", "1-Tap Smart Meal Combos", "一键加购智能轻食组合", "1터치 스마트 식단 콤보", "ワンタップ スマートミールセット")}</span>
                 </h2>
-                <p class="text-xs text-[#526348] mt-0.5">${M2.tr5("Gợi ý bữa ăn trọn bộ theo BMI/TDEE, đủ chất dinh dưỡng và tối ưu chi phí", "BMI/TDEE-matched nutrient-balanced full meal combos", "结合 BMI/TDEE 的便捷营养轻食套装", "BMI/TDEE 기반 영양 균형 맞춤 식단 세트", "BMI/TDEEに合わせた栄養バランスの良いお得なセット")}</p>
+                <p class="text-xs text-[#526348] mt-1">${M2.tr5("Gợi ý bữa ăn trọn bộ theo BMI/TDEE, đủ chất dinh dưỡng và tối ưu chi phí", "BMI/TDEE-matched nutrient-balanced full meal combos", "结合 BMI/TDEE 的便捷营养轻食套装", "BMI/TDEE 기반 영양 균형 맞춤 식단 세트", "BMI/TDEEに合わせた栄養バランスの良いお得なセット")}</p>
               </div>
-              <span class="nb-pill-3d hidden md:inline-flex items-center gap-1 rounded-full bg-[#e8f5e9] px-3 py-1 text-xs font-bold text-[#234d38]">
+              <span class="nb-pill-3d hidden md:inline-flex items-center gap-1.5 rounded-full bg-[#143324] px-3.5 py-1 text-[11px] font-bold text-[#d9f99d]">
                 ${svg("leaf", "size-3.5")} 3D Combo Tray
               </span>
             </div>
@@ -810,17 +810,17 @@
                 const isAct = cb.id === activeCombo.id;
 
                 return `
-                  <div data-combo-id="${cb.id}" onmouseenter="nbSelectCombo3d('${cb.id}')" onclick="nbSelectCombo3d('${cb.id}')" class="nb-tilt-card nb-glass-card nb-reveal-3d ${isAct ? "nb-combo-card-active" : ""} ${cb.isPersonalized ? "nb-m2-combo-rec" : ""} flex flex-col justify-between rounded-2xl border border-[#e3e7db] bg-white p-4 hover:border-[#648358] transition-all cursor-pointer" style="--nb-stagger:${cbIdx}" data-nb-tilt data-nb-tilt-max="7.5">
+                  <div data-combo-id="${cb.id}" onmouseenter="nbSelectCombo3d('${cb.id}')" onclick="nbSelectCombo3d('${cb.id}')" class="nb-tilt-card nb-combo-card-editorial nb-reveal-3d ${isAct ? "nb-combo-card-active" : ""} ${cb.isPersonalized ? "nb-m2-combo-rec" : ""} flex flex-col justify-between rounded-2xl p-4 sm:p-5 cursor-pointer" style="--nb-stagger:${cbIdx}" data-nb-tilt data-nb-tilt-max="7.5">
                     <div class="nb-tilt-glare-wrap" aria-hidden="true"><div class="nb-tilt-glare"></div></div>
                     <div class="nb-depth-1">
-                      <div class="nb-depth-2 flex items-center justify-between gap-2 mb-1.5">
+                      <div class="nb-depth-2 flex items-center justify-between gap-2 mb-2">
                         <span class="nb-pill-3d rounded-full px-2.5 py-0.5 text-[11px] font-bold ${cb.badgeCls}">${cb.badge}</span>
-                        <span class="nb-price-badge-3d text-sm font-extrabold text-[#ea580c] tabular-nums">${M2.fmtMoney(totPrice)}</span>
+                        <span class="nb-price-badge-3d nb-price-main text-base font-extrabold">${M2.fmtMoney(totPrice)}</span>
                       </div>
-                      <h3 class="text-sm font-bold text-[#234d38] font-heading">${cb.title}</h3>
-                      <p class="text-[11px] text-[#526348] leading-relaxed mt-1 line-clamp-2">${cb.sub}</p>
+                      <h3 class="text-sm sm:text-base font-bold text-[#143324] font-heading">${cb.title}</h3>
+                      <p class="text-xs text-[#526348] leading-relaxed mt-1 line-clamp-2">${cb.sub}</p>
 
-                      <div class="mt-3 space-y-1.5 border-t border-[#f0f3eb] pt-2.5">
+                      <div class="mt-3 space-y-1.5 border-t border-[#f0eee6] pt-2.5">
                         ${cb.items.map(p => `
                           <div class="flex items-center justify-between gap-2 text-xs">
                             <span class="text-[#30382e] truncate">• ${M2.escHtml(nameOf(p))}</span>
@@ -830,13 +830,13 @@
                       </div>
                     </div>
 
-                    <div class="nb-depth-2 mt-4 border-t border-[#f0f3eb] pt-3">
-                      <div class="flex items-center justify-between text-[11px] text-[#526348] mb-2 tabular-nums">
-                        <span>${svg("flame", "size-3 text-[#ea580c] inline-block")} <b>${totKcal}</b> kcal</span>
+                    <div class="nb-depth-2 mt-4 border-t border-[#f0eee6] pt-3">
+                      <div class="flex items-center justify-between text-[11px] text-[#526348] mb-2.5 tabular-nums">
+                        <span class="inline-flex items-center gap-1">${svg("flame", "size-3 text-[#c8521f]")} <b>${totKcal}</b> kcal</span>
                         <span><b>${totPro.toFixed(0)}g</b> P · <b>${totCarbs.toFixed(0)}g</b> C · <b>${totFat.toFixed(0)}g</b> F</span>
                       </div>
-                      <button type="button" data-nb-magnetic onclick="event.stopPropagation(); nbSelectCombo3d('${cb.id}'); nbAddPlan([${ids.join(",")}]); nbTriggerCartBump();" class="nb-btn-shine nb-tactile-btn inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#234d38] px-3 py-2 text-xs font-bold text-white hover:bg-[#173727] cursor-pointer">
-                        ${svg("bag")} ${M2.tr5("+ Thêm trọn bộ", "+ Add whole combo", "+ 一键加购整套", "+ 세트 일괄 담기", "+ セットをまとめて追加")}
+                      <button type="button" data-nb-magnetic onclick="event.stopPropagation(); nbSelectCombo3d('${cb.id}'); nbAddPlan([${ids.join(",")}]); nbTriggerCartBump();" class="nb-btn-shine nb-tactile-btn nb-card-add-btn inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer">
+                        ${svg("bag", "size-4")} ${M2.tr5("+ Thêm trọn bộ", "+ Add whole combo", "+ 一键加购整套", "+ 세트 일괄 담기", "+ セットをまとめて追加")}
                       </button>
                     </div>
                   </div>`;
@@ -2860,7 +2860,7 @@
             // Earlier script tag may have executed before window.NBM2 was ready; reload cleanly.
             try { existing.remove(); } catch (_) {}
             const s = document.createElement("script");
-            s.src = "./features/nb-fridge-chef.js?v=20261219c";
+            s.src = "./features/nb-fridge-chef.js?v=20261219d";
             s.async = true;
             s.onload = () => waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
               _fridgeChefPromise = null;
@@ -2875,7 +2875,7 @@
         return;
       }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261219c";
+      s.src = "./features/nb-fridge-chef.js?v=20261219d";
       s.async = true;
       s.onload = () => {
         waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
@@ -2923,7 +2923,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261219c";
+      s.src = "./features/nb-cheat-rescue.js?v=20261219d";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

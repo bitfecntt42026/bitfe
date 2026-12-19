@@ -3203,14 +3203,17 @@
         const cartItems = typeof window.getCartItems === "function" ? window.getCartItems() : [];
         if (!cartItems.length) return html;
         const shareBtn = `
-          <div class="mt-3 flex justify-end">
-            <button type="button" onclick="nbShareCurrentCart()" class="nb-tactile-btn-light inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#dce2d4] bg-white px-4 py-1.5 text-xs font-semibold text-[#234d38] hover:border-[#234d38] cursor-pointer">
-              🔗 ${tr5("Chia sẻ giỏ hàng đặt nhóm (URL)", "Share group cart link (URL)", "分享拼单购物车链接", "그룹 장바구니 링크 공유", "グループカートリンクを共有")}
-            </button>
-          </div>`;
+          <button type="button" onclick="nbShareCurrentCart()" class="nb-tactile-btn-light shrink-0 inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#143324]/20 bg-white px-4 py-1.5 text-xs font-bold text-[#143324] hover:border-[#143324] hover:bg-[#f4f7f1] transition-colors cursor-pointer">
+            <svg class="size-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>${tr5("Chia sẻ giỏ hàng đặt nhóm (URL)", "Share group cart link (URL)", "分享拼单购物车链接", "그룹 장바구니 링크 공유", "グループカートリンクを共有")}</span>
+          </button>`;
+        const slotToken = '<div id="nbCartShareSlot"></div>';
+        if (html.includes(slotToken)) {
+          return html.replace(slotToken, `<div id="nbCartShareSlot" class="shrink-0">${shareBtn}</div>`);
+        }
         const h1End = html.indexOf("</h1>");
         if (h1End !== -1) {
-          return html.slice(0, h1End + 5) + shareBtn + html.slice(h1End + 5);
+          return html.slice(0, h1End + 5) + `<div class="mt-3 flex justify-end">${shareBtn}</div>` + html.slice(h1End + 5);
         }
         return html + shareBtn;
       };

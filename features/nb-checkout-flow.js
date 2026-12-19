@@ -1161,11 +1161,11 @@
       <div class="ml-auto flex h-full w-full max-w-md flex-col bg-[#fafaf5] shadow-2xl border-l border-[#dce2d4]">
         <div class="flex items-center justify-between border-b border-[#e2eadc] bg-white px-5 py-4">
           <div>
-            <h3 class="text-base font-extrabold text-[#173727]">🛍️ ${t5("Giỏ dinh dưỡng nhanh", "Quick Nutrition Bag", "快捷营养购物袋", "빠른 영양 장바구니", "クイック栄養バッグ")}</h3>
+            <h3 class="nb-editorial-serif text-lg font-bold text-[#143324]">${t5("Giỏ dinh dưỡng nhanh", "Quick Nutrition Bag", "快捷营养购物袋", "빠른 영양 장바구니", "クイック栄養バッグ")}</h3>
             <p class="text-xs text-[#526348] tabular-nums">${s.units} ${t5("món", "items", "件", "개", "点")} · ${s.kcal} kcal · ${s.protein}g ${t5("Đạm", "Protein", "蛋白", "단백질", "P")}</p>
           </div>
-          <button type="button" onclick="nbCloseQuickBagDrawer()" aria-label="Close"
-            class="inline-flex size-11 items-center justify-center rounded-full border border-[#dce2d4] bg-[#fafaf5] text-sm font-bold text-[#234d38] hover:bg-[#e8f5e9] cursor-pointer">✕</button>
+          <button type="button" onclick="nbCloseQuickBagDrawer()" aria-label="${t5("Đóng", "Close", "关闭", "닫기", "閉じる")}"
+            class="inline-flex size-10 items-center justify-center rounded-full border border-[#dce2d4] bg-[#fafaf5] text-[#143324] hover:bg-[#e8f5e9] cursor-pointer"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
         </div>
 
         <!-- Macro Summary Pills -->
