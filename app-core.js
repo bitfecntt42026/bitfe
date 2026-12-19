@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261219f");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261219g");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219f");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219g");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219f")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219g")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219f")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219g")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219f")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219g")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219f")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219g")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219f`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219g`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1763,7 +1763,7 @@
           title: tr("Combo Giảm Cân Nhẹ Bụng", "Low-Cal Fit Combo", "轻盈减脂低卡套餐", "가벼운 저칼로리 감량 콤보", "軽やか低カロリー減量セット"),
           sub: tr("Thanh mát, giàu chất xơ, hỗ trợ thâm hụt calo lành mạnh", "Fresh, high fiber for clean calorie deficit", "清爽高纤，轻松维持健康热量缺口", "신선하고 식이섬유가 풍부하여 가벼운 칼로리 관리", "爽やかで食物繊維たっぷり、健康的なカロリーコントロール"),
           badge: tr("Ít Calo", "Low Cal", "低热量", "저칼로리", "低カロリー"),
-          badgeCls: "bg-emerald-100 text-emerald-800",
+          badgeCls: "nb-lux-pill-sage",
           items: c1Items
         },
         {
@@ -1771,7 +1771,7 @@
           title: tr("Combo Tăng Cơ Giàu Đạm", "High-Protein Power Combo", "增肌高蛋白能量套餐", "고단백 벌크업 파워 콤보", "高タンパク筋力アップセット"),
           sub: tr("Tối ưu phục hồi cơ bắp với lượng đạm dồi dào từ thực phẩm sạch", "Maximum muscle recovery with clean lean protein", "精选优质蛋白质，高效赋能运动增肌", "신선한 클린 식단으로 근육 회복과 성장 지원", "クリーンな食材から良質タンパク質をたっぷり補給"),
           badge: tr("Giàu Đạm", "High Protein", "高蛋白", "고단백", "高タンパク"),
-          badgeCls: "bg-orange-100 text-orange-800",
+          badgeCls: "nb-lux-pill-pine",
           items: c2Items
         },
         {
@@ -1779,7 +1779,7 @@
           title: tr("Combo Bữa Sáng & Văn Phòng", "Office Morning Boost Combo", "元气早餐与办公赋能套餐", "모닝 부스트 & 오피스 콤보", "朝食＆オフィスエナジーセット"),
           sub: tr("Tập trung năng lượng làm việc suốt ngày dài, tiện lợi nhanh gọn", "All-day focus and clean energy for busy workdays", "提神赋能、饱腹少负担，职场白领首选", "바쁜 일상과 업무 집중을 위한 활력 충전 간편식", "忙しい毎日の集中力と活力を支える手軽な朝食セット"),
           badge: tr("Năng Lượng", "Office Boost", "元气满满", "활력 충전", "エネルギー補給"),
-          badgeCls: "bg-indigo-100 text-indigo-800",
+          badgeCls: "nb-lux-pill-champagne",
           items: c3Items
         }
       ];
@@ -2386,7 +2386,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219f")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219g")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
@@ -2428,42 +2428,42 @@
       const filtered = getFilteredProducts();
       const hasNutrientFilter = State.search !== "" || State.vitaminQuery !== "" || State.maxCalories !== "";
 
-      // Định nghĩa 5 danh mục hình tròn màu pastel với biểu tượng SVG nét mảnh
+      // Định nghĩa 5 danh mục hình tròn botanical Quiet Luxury với biểu tượng SVG nét mảnh
       const CATEGORY_CIRCLES = [
         {
           id: "all",
           vi: "Tất cả món", en: "All items", zh: "全部菜单", ko: "전체 메뉴", ja: "全メニュー",
-          bg: "#f4f6f0",
-          border: "#dce2d4",
-          icon: `<svg class="size-6 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>`
+          bg: "#f5f3ec",
+          border: "#e0dbce",
+          icon: `<svg class="size-6 text-[#122c20]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>`
         },
         {
           id: "meals",
           vi: "Món nấu chín", en: "Ready meals", zh: "熟食便当", ko: "식사 도시락", ja: "お弁当・主食",
-          bg: "#e8f5e9",
-          border: "#c8e6c9",
-          icon: `<svg class="size-6 text-[#234d38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 8v2"/><path d="M12 7v3"/><path d="M17 8v2"/></svg>`
+          bg: "#edf2ec",
+          border: "#d3dfd0",
+          icon: `<svg class="size-6 text-[#183929]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/><path d="M7 8v2"/><path d="M12 7v3"/><path d="M17 8v2"/></svg>`
         },
         {
           id: "snacks",
           vi: "Đồ ăn nhẹ", en: "Snacks", zh: "健康零食", ko: "간식", ja: "スナック",
-          bg: "#fff3e0",
-          border: "#ffe0b2",
-          icon: `<svg class="size-6 text-[#ea580c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><circle cx="10" cy="15" r="1" fill="currentColor"/><circle cx="14" cy="14" r="1.5" fill="currentColor"/></svg>`
+          bg: "#f7f1e6",
+          border: "#e5d8c0",
+          icon: `<svg class="size-6" style="color:#9a5b2c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><circle cx="10" cy="15" r="1" fill="currentColor"/><circle cx="14" cy="14" r="1.5" fill="currentColor"/></svg>`
         },
         {
           id: "supplements",
           vi: "Bổ sung", en: "Supplements", zh: "营养补充", ko: "영양 보충", ja: "サプリメント",
-          bg: "#e0f2fe",
-          border: "#bae6fd",
-          icon: `<svg class="size-6 text-[#0284c7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`
+          bg: "#eef1f0",
+          border: "#d3dad7",
+          icon: `<svg class="size-6" style="color:#2c4e43" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`
         },
         {
           id: "ingredients",
           vi: "Gia vị", en: "Spices", zh: "烹饪佐料", ko: "양념/소스", ja: "調味料",
-          bg: "#fef9c3",
-          border: "#fef08a",
-          icon: `<svg class="size-6 text-[#ca8a04]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`
+          bg: "#f6f2e4",
+          border: "#e3d9b8",
+          icon: `<svg class="size-6 text-[#7c6a46]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`
         }
       ];
 
@@ -2618,8 +2618,8 @@
           return `
             <button type="button" data-nb-cat-btn="${cat.id}" onclick="State.category='${cat.id}';nbRefreshShopGrid()" 
                     class="group flex flex-col items-center gap-2 focus:outline-none flex-shrink-0 cursor-pointer">
-              <div class="nb-cat-orb-3d size-16 sm:size-20 rounded-full flex items-center justify-center border-2 ${active ? 'border-[#234d38] ring-4 ring-[#234d38]/15 scale-105' : 'border-white/80'}" 
-                   style="background-color: ${cat.bg};">
+              <div class="nb-cat-orb-3d nb-cat-lux-circle size-16 sm:size-20 rounded-full flex items-center justify-center border ${active ? 'scale-105' : ''}" 
+                   style="background-color: ${cat.bg}; border-color: ${active ? '#122c20' : cat.border};${active ? ' box-shadow: 0 0 0 2px rgba(182,145,76,0.42);' : ''}">
                 ${cat.icon}
               </div>
               <span data-nb-cat-lbl class="inline-block rounded-full border px-2.5 py-0.5 text-xs sm:text-sm font-bold transition-colors shadow-2xs ${active ? 'border-[#234d38] bg-[#234d38] text-white' : 'border-[#dce2d4] bg-white/95 text-[#173727] group-hover:border-[#234d38] group-hover:bg-white'}">

@@ -3608,3 +3608,264 @@ article[data-product-id]:hover .nb-tactile-btn {
     transform: none !important;
   }
 }
+
+/* ============================================================================
+   CHẶNG 38: ĐẸP – SANG – XỊN – MỊN (QUIET LUXURY FLAGSHIP)
+   Muted Botanical Pills · Velvety 420ms Motion · Champagne Focus · iOS Mobile Nav
+   Invariants: 0 backdrop-filter: blur, 0 static will-change, 0 overflow on .nb-tilt-card
+   ============================================================================ */
+
+/* --- 1. Bespoke Muted Botanical Smart Combo Pills & Category Circles --- */
+.nb-lux-pill-pine,
+.nb-lux-pill-champagne,
+.nb-lux-pill-sage {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 9999px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  padding: 0.28rem 0.7rem;
+  white-space: nowrap;
+  transition: border-color 220ms ease, background-color 220ms ease, color 220ms ease;
+}
+.nb-lux-pill-pine {
+  background-color: rgba(18, 44, 32, 0.065) !important;
+  color: #122c20 !important;
+  border: 1px solid rgba(18, 44, 32, 0.14) !important;
+}
+.nb-lux-pill-champagne {
+  background-color: #f7f1e1 !important;
+  color: #6f5629 !important;
+  border: 1px solid rgba(182, 145, 76, 0.36) !important;
+}
+.nb-lux-pill-sage {
+  background-color: #eef1ea !important;
+  color: #2f4538 !important;
+  border: 1px solid rgba(47, 69, 56, 0.16) !important;
+}
+
+/* Muted botanical harmonization for any legacy pastel badges inside Smart Combo cards */
+.nb-combo-card-editorial span.bg-emerald-100,
+.nb-combo-card-editorial span.bg-green-100 {
+  background-color: rgba(18, 44, 32, 0.065) !important;
+  color: #122c20 !important;
+  border: 1px solid rgba(18, 44, 32, 0.14) !important;
+}
+.nb-combo-card-editorial span.bg-orange-100,
+.nb-combo-card-editorial span.bg-amber-100,
+.nb-combo-card-editorial span.bg-yellow-100 {
+  background-color: #f7f1e1 !important;
+  color: #6f5629 !important;
+  border: 1px solid rgba(182, 145, 76, 0.36) !important;
+}
+.nb-combo-card-editorial span.bg-indigo-100,
+.nb-combo-card-editorial span.bg-purple-100,
+.nb-combo-card-editorial span.bg-sky-100 {
+  background-color: #eef1ea !important;
+  color: #2f4538 !important;
+  border: 1px solid rgba(47, 69, 56, 0.16) !important;
+}
+
+/* Cohesive Quiet Luxury Category Quick-Filter Circles */
+.nb-cat-lux-circle {
+  background: linear-gradient(155deg, #fbfaf6 0%, #f2efe5 100%) !important;
+  color: #122c20 !important;
+  border: 1px solid rgba(18, 44, 32, 0.10) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 2px 6px -2px rgba(18, 44, 32, 0.07),
+    0 8px 18px -10px rgba(18, 44, 32, 0.08) !important;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms ease,
+    box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.nb-cat-circle-item:nth-child(5n+2) .nb-cat-lux-circle {
+  background: linear-gradient(155deg, #f9f6ec 0%, #efe8d6 100%) !important;
+}
+.nb-cat-circle-item:nth-child(5n+3) .nb-cat-lux-circle {
+  background: linear-gradient(155deg, #f4f6f0 0%, #e6ebe1 100%) !important;
+}
+.nb-cat-circle-item:nth-child(5n+4) .nb-cat-lux-circle {
+  background: linear-gradient(155deg, #faf7f2 0%, #efe7dc 100%) !important;
+}
+.nb-cat-circle-item:nth-child(5n+5) .nb-cat-lux-circle {
+  background: linear-gradient(155deg, #f2f5f2 0%, #e4eae4 100%) !important;
+}
+.nb-cat-circle-item:hover .nb-cat-lux-circle,
+.nb-cat-circle-item:focus-visible .nb-cat-lux-circle {
+  border-color: rgba(182, 145, 76, 0.48) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 0 0 3px rgba(182, 145, 76, 0.12),
+    0 12px 24px -12px rgba(18, 44, 32, 0.16) !important;
+}
+@media (hover: hover) {
+  .nb-cat-circle-item:hover .nb-cat-lux-circle {
+    transform: translateY(-2.5px) scale(1.03);
+  }
+}
+
+/* --- 2. Velvety "Mịn" 420ms Hover Lift & Silky Tactile Press --- */
+#nbShopGridArea article[data-product-id],
+#nbShowcaseCarouselTrack article[data-product-id],
+section[id^="carousel_"] article[data-product-id],
+.nb-combo-card-editorial {
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  #nbShopGridArea article[data-product-id]:not(.nb-tilting):hover,
+  #nbShowcaseCarouselTrack article[data-product-id]:not(.nb-tilting):hover,
+  section[id^="carousel_"] article[data-product-id]:not(.nb-tilting):hover,
+  .nb-combo-card-editorial:hover {
+    transform: translateY(-3px);
+    border-color: rgba(182, 145, 76, 0.38) !important;
+    box-shadow:
+      0 2px 6px rgba(18, 44, 32, 0.04),
+      0 18px 40px -16px rgba(18, 44, 32, 0.12),
+      0 32px 60px -28px rgba(18, 44, 32, 0.08) !important;
+  }
+}
+.nb-card-add-btn:active:not(:disabled),
+.nb-tactile-btn:active:not(:disabled),
+.nb-tactile-btn-light:active:not(:disabled),
+.nb-combo-card-editorial:active,
+.nb-showcase-tab-btn:active {
+  transform: scale(0.985) !important;
+  transition-duration: 120ms !important;
+}
+
+/* Crisp corner 3D pill — refined ivory translucent (0 blur) */
+.nb-card-3d-pill {
+  background: rgba(251, 250, 246, 0.94) !important;
+  color: #122c20 !important;
+  border: 1px solid rgba(182, 145, 76, 0.40) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 2px 8px -2px rgba(18, 44, 32, 0.12) !important;
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms ease,
+    color 240ms ease,
+    border-color 240ms ease;
+}
+
+/* --- 3. Refined Inner Frame Hairlines & Velvety Champagne Focus Rings --- */
+#nbCombo3dStage,
+.nb-combo-3d-stage {
+  box-shadow:
+    inset 0 0 0 1px rgba(182, 145, 76, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 18px 40px -22px rgba(18, 44, 32, 0.16);
+}
+.nb-qv-3d-panel,
+.nb-qv-stage {
+  box-shadow:
+    inset 0 0 0 1px rgba(182, 145, 76, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 14px 32px -20px rgba(18, 44, 32, 0.16);
+}
+.nb-surface-sheet,
+.nb-fc-shell,
+.nb-qr-cert-card,
+.nb-cart-3d-banner,
+.nb-pay-card-3d {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.65),
+    0 1px 2px rgba(18, 44, 32, 0.04),
+    0 12px 32px -12px rgba(18, 44, 32, 0.08);
+}
+
+/* Velvety Champagne Focus-Visible Ring */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+.nb-qv-preset-btn:focus-visible,
+.nb-qv-spin-btn:focus-visible,
+.nb-qv-reset-btn:focus-visible,
+.nb-card-3d-pill:focus-visible,
+.nb-quick-chip-3d:focus-visible,
+.nb-tactile-btn:focus-visible,
+.nb-card-add-btn:focus-visible {
+  outline: 2px solid rgba(182, 145, 76, 0.55) !important;
+  outline-offset: 2px !important;
+}
+
+/* Subtle empty state & scroll bar refinement */
+.nb-spa-morph-in {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- 4. Flagship iOS-Grade Mobile Bottom Nav & Floating Buttons (390x844) --- */
+#nbMobileBottomNav nav,
+#nbMobileBottomNav > div {
+  background-color: rgba(251, 250, 246, 0.98) !important;
+  border-top: 1px solid rgba(182, 145, 76, 0.28) !important;
+  box-shadow: 0 -8px 24px -12px rgba(18, 44, 32, 0.14) !important;
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+}
+#nbMobileBottomNav a,
+#nbMobileBottomNav button {
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 12px;
+  transition: color 200ms ease, background-color 200ms ease, transform 140ms ease;
+}
+#nbMobileBottomNav a:active,
+#nbMobileBottomNav button:active {
+  transform: scale(0.95);
+}
+
+#nbFloatingSupport button,
+#nbFloatingSupport a {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid rgba(182, 145, 76, 0.38) !important;
+  box-shadow:
+    0 4px 12px -4px rgba(12, 32, 23, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease !important;
+}
+#nbFloatingSupport button:active,
+#nbFloatingSupport a:active {
+  transform: scale(0.94) !important;
+}
+@media (max-width: 767px) {
+  #nbFloatingSupport {
+    max-width: calc(100vw - 1.5rem);
+  }
+  #nbShopGridArea article[data-product-id]:hover,
+  #nbShowcaseCarouselTrack article[data-product-id]:hover,
+  section[id^="carousel_"] article[data-product-id]:hover,
+  .nb-combo-card-editorial:hover {
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-cat-lux-circle,
+  .nb-combo-card-editorial,
+  .nb-card-3d-pill,
+  #nbFloatingSupport button,
+  #nbMobileBottomNav a,
+  #nbMobileBottomNav button {
+    transition: none !important;
+    transform: none !important;
+  }
+}

@@ -700,7 +700,7 @@
             title: M2.tr5("Combo Giảm Cân Nhẹ Bụng", "Low-Cal Fit Combo", "轻盈减脂低卡套餐", "가벼운 저칼로리 감량 콤보", "軽やか低カロリー減量セット"),
             sub: M2.tr5("Thanh mát, giàu chất xơ, hỗ trợ thâm hụt calo lành mạnh", "Fresh, high fiber for clean calorie deficit", "清爽高纤，轻松维持健康热量缺口", "신선하고 식이섬유가 풍부하여 가벼운 칼로리 관리", "爽やかで食物繊維たっぷり、健康的なカロリーコントロール"),
             badge: M2.tr5("Ít Calo", "Low Cal", "低热量", "저칼로리", "低カロリー"),
-            badgeCls: "bg-emerald-100 text-emerald-800",
+            badgeCls: "nb-lux-pill-sage",
             items: c1Items
           },
           {
@@ -708,7 +708,7 @@
             title: M2.tr5("Combo Tăng Cơ Giàu Đạm", "High-Protein Power Combo", "增肌高蛋白能量套餐", "고단백 벌크업 파워 콤보", "高タンパク筋力アップセット"),
             sub: M2.tr5("Tối ưu phục hồi cơ bắp với lượng đạm dồi dào từ thực phẩm sạch", "Maximum muscle recovery with clean lean protein", "精选优质蛋白质，高效赋能运动增肌", "신선한 클린 식단으로 근육 회복과 성장 지원", "クリーンな食材から良質タンパク質をたっぷり補給"),
             badge: M2.tr5("Giàu Đạm", "High Protein", "高蛋白", "고단백", "高タンパク"),
-            badgeCls: "bg-orange-100 text-orange-800",
+            badgeCls: "nb-lux-pill-pine",
             items: c2Items
           },
           {
@@ -716,7 +716,7 @@
             title: M2.tr5("Combo Bữa Sáng & Văn Phòng", "Office Morning Boost Combo", "元气早餐与办公赋能套餐", "모닝 부스트 & 오피스 콤보", "朝食＆オフィスエナジーセット"),
             sub: M2.tr5("Tập trung năng lượng làm việc suốt ngày dài, tiện lợi nhanh gọn", "All-day focus and clean energy for busy workdays", "提神赋能、饱腹少负担，职场白领首选", "바쁜 일상과 업무 집중을 위한 활력 충전 간편식", "忙しい毎日の集中力と活力を支える手軽な朝食セット"),
             badge: M2.tr5("Năng Lượng", "Office Boost", "元气满满", "활력 충전", "エネルギー補給"),
-            badgeCls: "bg-indigo-100 text-indigo-800",
+            badgeCls: "nb-lux-pill-champagne",
             items: c3Items
           }
         );
@@ -2861,7 +2861,7 @@
             // Earlier script tag may have executed before window.NBM2 was ready; reload cleanly.
             try { existing.remove(); } catch (_) {}
             const s = document.createElement("script");
-            s.src = "./features/nb-fridge-chef.js?v=20261219f";
+            s.src = "./features/nb-fridge-chef.js?v=20261219g";
             s.async = true;
             s.onload = () => waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
               _fridgeChefPromise = null;
@@ -2876,7 +2876,7 @@
         return;
       }
       const s = document.createElement("script");
-      s.src = "./features/nb-fridge-chef.js?v=20261219f";
+      s.src = "./features/nb-fridge-chef.js?v=20261219g";
       s.async = true;
       s.onload = () => {
         waitForOpenFridgeChef(4000).then(resolve).catch((err) => {
@@ -2924,7 +2924,7 @@
     if (_cheatRescuePromise) return _cheatRescuePromise;
     _cheatRescuePromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "./features/nb-cheat-rescue.js?v=20261219f";
+      s.src = "./features/nb-cheat-rescue.js?v=20261219g";
       s.async = true;
       s.onload = () => resolve();
       s.onerror = () => {

@@ -910,3 +910,30 @@
   - Smart Combo 3D: `nb-combo-3d-ready=true`, `fallback=false`, tải thật HTTP `200` các model `product-1.glb`, `product-2.glb`, `product-6.glb`.
   - Xác nhận trực quan trên Desktop (Hero, Product Grid, Smart Combo 3D, Quick View 3D, `#/detail/1`, AI Chef `#nbFridgeChefModal`, `#/cart`, Footer) và Mobile (Hero, Grid, Smart Combo, Cart): tương phản ivory/champagne trên nền deep-pine sắc nét ở mọi nút và badge, wordmark *Organics* & `.nb-eyebrow` màu `#d4b572` nổi bật ở footer, bề mặt warm ivory đồng nhất.
 - **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo lints/bảo mật.
+
+---
+
+## CHẶNG 38 (`?v=20261219g`, 19/12/2026) — Tổng lực nâng tầm Đẹp – Sang – Xịn – Mịn (Quiet Luxury Flagship)
+
+### 1. Các nâng cấp CSS & Markup đã thực hiện
+1. **Block `Stage 38` Quiet Luxury Flagship (`3d-effects.css`, +261 dòng):**
+   - Bổ sung bộ helper badge Smart Combo tông botanical dịu mắt (`.nb-lux-pill-pine`, `.nb-lux-pill-champagne`, `.nb-lux-pill-sage`) kèm override cho các badge pastel cũ.
+   - Đồng bộ 5 nút lọc nhanh danh mục (`.nb-cat-lux-circle`) theo bảng màu botanical dịu với chu kỳ 5 sắc độ và viền hover champagne gold.
+   - Nâng cấp chuyển động mượt kiểu gallery: `420ms cubic-bezier(0.22,1,0.36,1)` hover lift (`translateY(-3px)` + đường viền hairline champagne + bóng đa lớp siêu mịn), góc `3D` ngà mờ thanh lịch (`0` blur), và phản hồi nhấn `scale(0.985)`.
+   - Tinh chỉnh hairline khung trong cho `#nbCombo3dStage`, Quick View, Detail, AI Chef, QR Passport, Cart, Checkout cùng vòng focus champagne (`2px solid rgba(182,145,76,0.55)`).
+   - Hoàn thiện Mobile `390×844` cho `#nbMobileBottomNav` và `#nbFloatingSupport` (chuẩn iOS-grade: touch target `>= 44px`, safe-area inset, hairline champagne).
+   - Giữ vững bất biến: `0` `backdrop-filter: blur` hoạt động, `0` `will-change` tĩnh, không đặt `overflow: hidden` trên `.nb-tilt-card`, bảo toàn `transform: none` cho VietQR. Kiểm toán 8 file HTML/JS: `Missing (0): []`.
+2. **Nâng cấp Markup & đồng bộ cache-bust `?v=20261219f` → `?v=20261219g` (`index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`):**
+   - `index.html`: nâng `7` refs `?v=20261219f` → `?v=20261219g`.
+   - `app-core.js`: nâng `8` refs `?v=20261219f` → `?v=20261219g`; đổi `badgeCls` của Smart Combo pastel sang `.nb-lux-pill-sage` / `.nb-lux-pill-pine` / `.nb-lux-pill-champagne`; tinh chỉnh 5 `CATEGORY_CIRCLES` sang tông botanical dịu với `.nb-cat-lux-circle`, viền active champagne inline & màu SVG (`#9a5b2c`, `#2c4e43`).
+   - `features/nb-shop-ux.js`: nâng `3` refs `?v=20261219f` → `?v=20261219g`; đổi `badgeCls` của Smart Combo sang `.nb-lux-pill-sage` / `.nb-lux-pill-pine` / `.nb-lux-pill-champagne`.
+   - `food-3d-viewer.js`: chỉ nâng `media-manifest.json?v=20261219g` (giữ nguyên toàn bộ 12 `.glb` thật và `populateComboItems` của Chặng 36).
+
+### 2. Kết quả Kiểm tra Thực tế (Desktop `1440×900` WebGL & Mobile `390×844`)
+- **Cú pháp, QA & Bất biến:** `node --check` PASS trên toàn bộ 7 file JS đã sửa; `node scripts/qa-check.mjs` **PASS 27/27** (`?v=20261219g` đồng bộ, `i18n zh/ko/ja = 1,396` khóa, `0` `console.log` thừa, `21` media assets OK); `0` `backdrop-filter: blur` hoạt động trong `3d-effects.css`, `0` `will-change` tĩnh, `0` `PMREMGenerator` chủ động, `0` chuỗi `20261219f` còn sót.
+- **Trình duyệt Chrome WebGL (server tạm cổng `8770` đã tắt):**
+  - **`0` Console error, `0` Page error, `0` Network `>= 400`**.
+  - Mobile `390×844`: tràn ngang **`0px`** trên Hero, Product Grid, Smart Combo, Cart (Desktop: `-15px`).
+  - Smart Combo 3D: `nb-combo-3d-ready=true`, `fallback=false`, tải thật HTTP `200` các model `product-1.glb`, `product-2.glb`, `product-6.glb`.
+  - Xác nhận trực quan: 5 medallion danh mục tông botanical dịu (không còn màu chói sky/yellow/orange), các pill Smart Combo (*Ít Calo / Giàu Đạm / Năng Lượng*) sang trọng, khung ảnh sản phẩm `#f3f1e8`, giá `#b94d1e` `tabular-nums`, góc `3D` ngà mờ, bottom nav Mobile chuẩn iOS-grade. Ghi chú: còn 14 class Tailwind arbitrary cũ ở file phụ (`nb-checkout-flow.js` / `nb-nutrition-ai.js`...) không gây lỗi hiển thị trong 12 view đã kiểm.
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo lints/bảo mật.
