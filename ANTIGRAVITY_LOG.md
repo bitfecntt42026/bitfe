@@ -964,3 +964,25 @@
   - `.nb-back-btn` (*Quay lại*) hiển thị trên `#/detail/1`, `#/cart`, `#/compare`, `#/policy` (`#/checkout`, `#/orders`, `#/health`, `#/diary` chuyển hướng khi chưa đăng nhập/giỏ trống).
   - Stack lịch sử thực tế: `navigate("shop") → navigate("detail", 1) → navigate("compare") → window.history.back() → #/detail/1 → window.nbGoBack("shop") → #/` (ở lại hoàn toàn trong SPA).
 - **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo lints/bảo mật.
+
+---
+
+## CHẶNG 40 (`?v=20261219i`, 19/12/2026) — Sửa Banner Freeship (Tương phản nút mã + Bố cục Mobile không cắt chữ)
+
+### 1. Các thay đổi đã thực hiện
+1. **Sửa `renderSlimPromoBanner()` (`app-core.js`):**
+   - Đổi container sang `flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3` (2 hàng gọn gàng trên Mobile, 1 hàng trên Desktop).
+   - Bỏ class `truncate` ở `<p>` mô tả, đổi sang `leading-snug text-[#122c20]` để đọc trọn vẹn 100% nội dung trên Mobile `390×844` lẫn Desktop `1440×900`.
+   - Đổi hàng nút bên dưới sang `flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0` (nút mã bên trái, dots + mũi tên `< >` bên phải).
+   - Đổi cả 2 nút mã (`isCoupon` và `FREESHIP`/`FAST2H`) từ `nb-tactile-btn` (bị ép nền `#122c20` che chữ) sang `nb-tactile-btn-light` nền trắng ngà `#ffffff`/`#fbfaf6`, viền mảnh `border-[#122c20]/20 hover:border-[#b6914c]`, chữ & icon `#122c20` tương phản sắc nét; hiển thị `FAST2H`/`FREESHIP` cả trên Mobile để hàng nút cân đối.
+2. **Gia cố CSS (`3d-effects.css`):**
+   - Bổ sung rule `#nbPromoBannerBox .nb-tactile-btn-light` và `:hover` đảm bảo nền sáng `#ffffff` / `#fbfaf6`, chữ `#122c20` và viền hover `#b6914c`.
+3. **Đồng bộ cache-bust `?v=20261219h` → `?v=20261219i`** tại `index.html`, `app-core.js`, `features/nb-shop-ux.js`, `food-3d-viewer.js`.
+
+### 2. Kết quả Kiểm tra Thực tế (Desktop `1440×900` & Mobile `390×844`)
+- **Cú pháp, QA & Bất biến:** `node --check app-core.js` PASS; `node scripts/qa-check.mjs` **PASS 27/27** (`?v=20261219i`, `1396` khóa `zh/ko/ja`, `0` mojibake, `0` `console.log` thừa); `0` `backdrop-filter: blur` hoạt động, `0` `will-change` tĩnh, `0` `Playfair`/`Georgia`/`Times New`.
+- **Trình duyệt Chrome (Desktop `1440×900` & Mobile `390×844`, `s40-desktop-s0.png`, `s40-desktop-s1.png`, `s40-mobile-s0.png`):**
+  - Mobile: câu *"Tự động miễn phí giao hàng cho đơn từ 300.000 ₫"* hiển thị trọn vẹn 2 dòng (`hasTruncate: false`, `scrollEqClient: true`), nút `FREESHIP >` sáng rõ bên trái (`rgb(18, 44, 32)`), dots + `< >` bên phải, **`overflow: 0px`**.
+  - Desktop: cả nút `FREESHIP >` và `FAST2H >` nền trắng ngà sắc nét, bấm mũi tên `>` chuyển slide mượt. *(Môi trường local không nạp coupon `FREESHIP300` hoạt động từ Supabase nên slide 0 hiển thị slide `FREESHIP` mặc định; nhánh `isCoupon` dùng cùng class `nb-tactile-btn-light` + toast sao chép.)*
+  - **`0` Console error, `0` Page error, `0` Network error**.
+- **Supabase (`ezerqiqwaxmnifvqvlul`):** Không thay đổi backend; Edge Function `nb-ai-nutrition` v28 `ACTIVE`, `0` cảnh báo bảo mật.

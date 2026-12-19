@@ -19,10 +19,10 @@
       if (_nbSellerOpsPromise) return _nbSellerOpsPromise;
       _nbSellerOpsPromise = (async () => {
         if (!window.__nbSellerCoreLoaded) {
-          await nbLoadClassicScript("./app-seller-core.js?v=20261219h");
+          await nbLoadClassicScript("./app-seller-core.js?v=20261219i");
         }
         if (!window.__nbSellerOpsLoaded) {
-          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219h");
+          await nbLoadClassicScript("./features/nb-seller-ops.js?v=20261219i");
         }
         _nbSellerOpsLoaded = true;
         window.__nbSellerOpsLoaded = true;
@@ -50,7 +50,7 @@
         return Promise.resolve(true);
       }
       if (_nbNutritionAiPromise) return _nbNutritionAiPromise;
-      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219h")
+      _nbNutritionAiPromise = nbLoadClassicScript("./features/nb-nutrition-ai.js?v=20261219i")
         .then(() => {
           _nbNutritionAiLoaded = true;
           window.__nbNutritionAiLoaded = true;
@@ -83,7 +83,7 @@
         return Promise.resolve(true);
       }
       if (_nbCheckoutFlowPromise) return _nbCheckoutFlowPromise;
-      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219h")
+      _nbCheckoutFlowPromise = nbLoadClassicScript("./features/nb-checkout-flow.js?v=20261219i")
         .then(() => {
           _nbCheckoutFlowLoaded = true;
           window.__nbCheckoutFlowLoaded = true;
@@ -119,7 +119,7 @@
         return Promise.resolve(window.NBFood3D || true);
       }
       if (_nb3dViewerPromise) return _nb3dViewerPromise;
-      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219h")
+      _nb3dViewerPromise = nbLoadClassicScript("./food-3d-viewer.js?v=20261219i")
         .then(() => {
           _nb3dViewerLoaded = true;
           return window.NBFood3D || true;
@@ -140,7 +140,7 @@
         return Promise.resolve(true);
       }
       if (_nbTraceQrPromise) return _nbTraceQrPromise;
-      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219h")
+      _nbTraceQrPromise = nbLoadClassicScript("./features/nb-trace-qr.js?v=20261219i")
         .then(() => {
           _nbTraceQrLoaded = true;
           return true;
@@ -778,7 +778,7 @@
       if (!["zh", "ko", "ja"].includes(lang)) return;
       if (_nbLoadedDicts[lang]) return;
       if (_nbDictInflight[lang]) return _nbDictInflight[lang];
-      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219h`)
+      _nbDictInflight[lang] = fetch(`./i18n/${lang}.json?v=20261219i`)
         .then(r => { if (!r.ok) throw new Error("i18n HTTP " + r.status); return r.json(); })
         .then(data => {
           if (lang === "zh") ZH_DICT = window.ZH_DICT = data || {};
@@ -1573,42 +1573,44 @@
       const cur = promoMessages[idx % promoMessages.length];
 
       return `
-        <div class="relative z-10 mb-6 overflow-hidden rounded-2xl border border-[#dce2d4] nb-specular-edge bg-gradient-to-r from-[#e8f5e9] via-[#fff3e0] to-[#f4f6f0] p-3 sm:px-6 sm:py-3.5 shadow-sm flex items-center justify-between gap-3 min-h-[72px] sm:min-h-[80px] transition-all duration-300 nb-promo-animate">
+        <div class="relative z-10 mb-6 overflow-hidden rounded-2xl border border-[#dce2d4] nb-specular-edge bg-gradient-to-r from-[#e8f5e9] via-[#fff3e0] to-[#f4f6f0] p-3.5 sm:px-6 sm:py-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 min-h-[72px] sm:min-h-[80px] transition-all duration-300 nb-promo-animate">
           <div class="flex items-center gap-3 min-w-0">
             <div class="nb-cat-orb-3d flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white shadow-xs">
               ${cur.icon}
             </div>
-            <p class="text-xs sm:text-sm text-[#234d38] font-medium truncate sm:whitespace-normal">
+            <p class="text-xs sm:text-sm text-[#122c20] font-medium leading-snug">
               ${trf(cur.text_vi, cur.text_en, cur.text_zh, cur.text_ko, cur.text_ja)}
             </p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
             ${cur.isCoupon ? `
               <button type="button" data-nb-magnetic onclick="navigator.clipboard?.writeText('${cur.badge}'); State.coupon='${cur.badge}'; showToast('${tr("Đã sao chép & lưu mã ưu đãi: ", "Coupon copied & saved: ", "已复制并保存优惠码: ", "쿠폰 코드 복사 및 저장 완료: ", "クーポンコードをコピー＆保存しました: ")}${cur.badge}', 'success')" 
-                      class="nb-tactile-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#234d38]/20 bg-white/90 px-3 py-1.5 text-xs font-bold text-[#234d38] hover:bg-white shadow-xs transition-colors cursor-pointer nb-btn-shine" title="${tr("Sao chép mã", "Copy code", "复制优惠码", "코드 복사", "コードをコピー")}">
+                      class="nb-tactile-btn-light inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#122c20]/20 bg-white px-3.5 py-1.5 text-xs font-bold text-[#122c20] hover:border-[#b6914c] hover:bg-[#fbfaf6] shadow-xs transition-colors cursor-pointer nb-btn-shine" title="${tr("Sao chép mã", "Copy code", "复制优惠码", "코드 복사", "コードをコピー")}">
                 <span>${cur.badge}</span>
-                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                <svg class="size-3.5 text-[#122c20]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
               </button>
             ` : `
               <button type="button" data-nb-magnetic onclick="navigate('policy')" 
-                      class="nb-tactile-btn hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#234d38]/20 bg-white/90 px-3 py-1.5 text-xs font-bold text-[#234d38] hover:bg-white shadow-xs transition-colors cursor-pointer" title="${tr("Xem chính sách giao hàng", "View delivery policy", "查看配送政策", "배송 정책 보기", "配送ポリシーを見る")}">
+                      class="nb-tactile-btn-light inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#122c20]/20 bg-white px-3.5 py-1.5 text-xs font-bold text-[#122c20] hover:border-[#b6914c] hover:bg-[#fbfaf6] shadow-xs transition-colors cursor-pointer" title="${tr("Xem chính sách giao hàng", "View delivery policy", "查看配送政策", "배송 정책 보기", "配送ポリシーを見る")}">
                 <span>${cur.badge}</span>
-                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+                <svg class="size-3.5 text-[#122c20]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
               </button>
             ` }
-            <!-- Dots Indicator -->
-            <div class="flex items-center gap-1.5 px-1.5">
-              ${promoMessages.map((_, dotIdx) => `
-                <button type="button" onclick="State.promoIndex=${dotIdx};const b=document.getElementById('nbPromoBannerBox');if(b)b.innerHTML=renderSlimPromoBanner();else renderAll()" class="size-2 rounded-full transition-all ${dotIdx === (idx % promoMessages.length) ? 'bg-[#234d38] w-4' : 'bg-[#234d38]/30 hover:bg-[#234d38]/60'}" aria-label="Slide ${dotIdx+1}"></button>
-              `).join("")}
-            </div>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="State.promoIndex=((${idx}-1+${promoMessages.length})%${promoMessages.length});const b=document.getElementById('nbPromoBannerBox');if(b)b.innerHTML=renderSlimPromoBanner();else renderAll()" class="flex size-8 items-center justify-center rounded-full bg-white/80 hover:bg-white text-[#234d38] shadow-xs cursor-pointer" aria-label="Previous">
-                ‹
-              </button>
-              <button type="button" onclick="State.promoIndex=((${idx}+1)%${promoMessages.length});const b=document.getElementById('nbPromoBannerBox');if(b)b.innerHTML=renderSlimPromoBanner();else renderAll()" class="flex size-8 items-center justify-center rounded-full bg-white/80 hover:bg-white text-[#234d38] shadow-xs cursor-pointer" aria-label="Next">
-                ›
-              </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <!-- Dots Indicator -->
+              <div class="flex items-center gap-1.5 px-1.5">
+                ${promoMessages.map((_, dotIdx) => `
+                  <button type="button" onclick="State.promoIndex=${dotIdx};const b=document.getElementById('nbPromoBannerBox');if(b)b.innerHTML=renderSlimPromoBanner();else renderAll()" class="size-2 rounded-full transition-all ${dotIdx === (idx % promoMessages.length) ? 'bg-[#122c20] w-4' : 'bg-[#122c20]/30 hover:bg-[#122c20]/60'}" aria-label="Slide ${dotIdx+1}"></button>
+                `).join("")}
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="State.promoIndex=((${idx}-1+${promoMessages.length})%${promoMessages.length});const b=document.getElementById('nbPromoBannerBox');if(b)b.innerHTML=renderSlimPromoBanner();else renderAll()" class="flex size-8 items-center justify-center rounded-full bg-white/90 hover:bg-white text-[#122c20] border border-[#122c20]/10 shadow-xs cursor-pointer" aria-label="Previous">
+                  ‹
+                </button>
+                <button type="button" onclick="State.promoIndex=((${idx}+1)%${promoMessages.length});const b=document.getElementById('nbPromoBannerBox');if(b)b.innerHTML=renderSlimPromoBanner();else renderAll()" class="flex size-8 items-center justify-center rounded-full bg-white/90 hover:bg-white text-[#122c20] border border-[#122c20]/10 shadow-xs cursor-pointer" aria-label="Next">
+                  ›
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -2386,7 +2388,7 @@
             if (stale && (!window.NBM2 || typeof window.NBM2.openFridgeChef !== "function")) {
               stale.remove();
             }
-            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219h")
+            return nbLoadClassicScript("./features/nb-fridge-chef.js?v=20261219i")
               .then(() => nbWaitForOpenFridgeChef(4000));
           })
           .catch((err) => {
